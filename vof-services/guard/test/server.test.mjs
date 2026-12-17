@@ -1,0 +1,254 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, readdir } from "node:fs/promises";
+import http from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+
+// Fake Stoat API: tokens "staff", "verified", "member" map to users.
+const users = {
+  staff: { _id: "U_STAFF", username: "Jen" },
+  verified: { _id: "U_VER", username: "Val" },
+  member: { _id: "U_MEM", username: "Max" },
+  admin: { _id: "U_ADMIN", username: "Jeremy", privileged: true },
+};
+const roles = { U_STAFF: ["R_MOD"], U_VER: ["R_VERIFIED"], U_MEM: [] };
+const forwarded = [];
+
+const api = http.createServer((req, res) => {
+  const token = req.headers["x-session-token"];
+  const me = users[token];
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", () => {
+    const send = (s, o) => {
+      res.writeHead(s, { "content-type": "application/json" });
+      res.end(JSON.stringify(o));
+    };
+    if (req.method === "GET" && req.url === "/users/@me")
+      return me ? send(200, me) : send(401, { type: "NotAuthenticated" });
+    let m = /^\/servers\/S1\/members\/(\w+)$/.exec(req.url);
+    if (req.method === "GET" && m)
+      return roles[m[1]]
+        ? send(200, { roles: roles[m[1]] })
+        : send(404, { type: "NotFound" });
+    m = /^\/users\/(\w+)$/.exec(req.url);
+    if (req.method === "GET" && m)
+      return send(200, {
+        _id: m[1],
+        relationship: m[1] === "U_ASKER" ? "Incoming" : "None",
+      });
+    forwarded.push({
+      method: req.method,
+      url: req.url,
+      body,
+      ip: req.headers["x-forwarded-for"],
+    });
+    if (req.url === "/auth/session/login")
+      return send(200, {
+        result: "Success",
+        user_id: "U_MEM",
+        token: "SECRET",
+      });
+    send(200, { ok: true });
+  });
+});
+
+let guard, base, logDir;
+before(async () => {
+  await new Promise((r) => api.listen(0, r));
+  logDir = await mkdtemp(join(tmpdir(), "guard-"));
+  Object.assign(process.env, {
+    UPSTREAM: `http://127.0.0.1:${api.address().port}`,
+    VOF_SERVER_ID: "S1",
+    STAFF_ROLE_IDS: "R_MOD",
+    VERIFIED_ROLE_ID: "R_VERIFIED",
+    LOG_DIR: logDir,
+    PORT: "0",
+  });
+  const mod = await import("../server.mjs");
+  guard = mod.start();
+  await new Promise((r) => guard.once("listening", r));
+  base = `http://127.0.0.1:${guard.address().port}`;
+});
+after(() => {
+  guard.close();
+  api.close();
+});
+
+const call = (method, path, token, json) =>
+  fetch(base + path, {
+    method,
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { "x-session-token": token } : {}),
+      "x-forwarded-for": "203.0.113.9",
+    },
+    body: json ? JSON.stringify(json) : undefined,
+  }).then(async (r) => ({ status: r.status, body: await r.json() }));
+
+test("member cannot take a staff display name, staff can", async () => {
+  const r = await call("PATCH", "/users/@me", "member", {
+    display_name: "MarkZ",
+  });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.type, "VofBlocked");
+  assert.equal(
+    (await call("PATCH", "/users/@me", "staff", { display_name: "Mod Jen" }))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await call("PATCH", "/users/@me", "member", { display_name: "Max" }))
+      .status,
+    200,
+  );
+});
+
+test("nicknames and usernames are checked", async () => {
+  assert.equal(
+    (
+      await call("PATCH", "/servers/S1/members/U_MEM", "member", {
+        nickname: "VOF Admin",
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await call("PATCH", "/users/@me/username", "member", {
+        username: "markz",
+        password: "x",
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await call("POST", "/onboard/complete", "member", { username: "M4rkZ" }))
+      .status,
+    403,
+  );
+  assert.equal(
+    (
+      await call("PATCH", "/users/@me/username", "admin", {
+        username: "MarkZ",
+        password: "x",
+      })
+    ).status,
+    200,
+  );
+});
+
+test("links and uploads need Verified", async () => {
+  assert.equal(
+    (
+      await call("POST", "/channels/C1/messages", "member", {
+        content: "go to dinar-cash.com",
+      })
+    ).body.reason,
+    "links",
+  );
+  assert.equal(
+    (
+      await call("POST", "/channels/C1/messages", "member", {
+        content: "hi",
+        attachments: ["A"],
+      })
+    ).body.reason,
+    "uploads",
+  );
+  assert.equal(
+    (
+      await call("PATCH", "/channels/C1/messages/M1", "member", {
+        content: "https://x.io",
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await call("POST", "/channels/C1/messages", "member", {
+        content: "hello all",
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await call("POST", "/channels/C1/messages", "verified", {
+        content: "https://x.io",
+        attachments: ["A"],
+      })
+    ).status,
+    200,
+  );
+});
+
+test("masquerade is staff only", async () => {
+  assert.equal(
+    (
+      await call("POST", "/channels/C1/messages", "verified", {
+        content: "hi",
+        masquerade: { name: "MarkZ" },
+      })
+    ).body.reason,
+    "masquerade",
+  );
+  assert.equal(
+    (
+      await call("POST", "/channels/C1/messages", "staff", {
+        content: "hi",
+        masquerade: { name: "VOF" },
+      })
+    ).status,
+    200,
+  );
+});
+
+test("friend requests need Verified, accepting is fine", async () => {
+  assert.equal(
+    (await call("POST", "/users/friend", "member", { username: "Jen#1234" }))
+      .body.reason,
+    "friends",
+  );
+  assert.equal(
+    (await call("PUT", "/users/U_OTHER/friend", "member")).status,
+    403,
+  );
+  assert.equal(
+    (await call("PUT", "/users/U_ASKER/friend", "member")).status,
+    200,
+  );
+  assert.equal(
+    (await call("POST", "/users/friend", "verified", { username: "Jen#1234" }))
+      .status,
+    200,
+  );
+});
+
+test("bots are staff only", async () => {
+  assert.equal(
+    (await call("POST", "/bots/create", "verified", { name: "b" })).status,
+    403,
+  );
+  assert.equal(
+    (await call("POST", "/bots/create", "staff", { name: "b" })).status,
+    200,
+  );
+});
+
+test("logins are recorded without passwords or tokens", async () => {
+  const r = await call("POST", "/auth/session/login", null, {
+    email: "a@b.c",
+    password: "hunter2",
+  });
+  assert.equal(r.body.token, "SECRET");
+  const files = await readdir(logDir);
+  const text = (
+    await Promise.all(files.map((f) => readFile(join(logDir, f), "utf8")))
+  ).join("");
+  assert.match(text, /"event":"login","user_id":"U_MEM","ip":"203.0.113.9"/);
+  assert.doesNotMatch(text, /hunter2|SECRET/);
+  assert.match(text, /"event":"blocked","reason":"links"/);
+  assert.equal(forwarded.at(-1).ip, "203.0.113.9");
+});

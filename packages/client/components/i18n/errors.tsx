@@ -4,6 +4,7 @@ import { Trans, useLingui } from "@lingui/solid/macro";
 import { API } from "stoat.js";
 
 import { AuthError } from "@revolt/state/stores/Auth";
+import { vofBlockedReason } from "@revolt/state/stores/Draft";
 
 const RE_BREAK = /\s*\n\s*/g;
 
@@ -35,6 +36,10 @@ export function useError() {
     console.error(error);
 
     // TODO: HTTP errors
+
+    // VOF Guard refusals carry their own message
+    const vofReason = vofBlockedReason(error);
+    if (vofReason) return vofReason;
 
     // handle Revolt API errors
     if (typeof (error as { type: never })?.type === "string") {

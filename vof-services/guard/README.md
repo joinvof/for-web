@@ -1,0 +1,64 @@
+# VOF Guard
+
+A small service that sits between Caddy and the Stoat API on chat.joinvof.com.
+It enforces VOF's anti-impostor rules without forking the Stoat backend, and
+keeps the sign-up and login records the Privacy page describes.
+
+It is our own code and has no dependencies beyond Node.js.
+
+## What it does
+
+| Rule | Who it applies to | Env switch |
+| --- | --- | --- |
+| Usernames, display names and server nicknames can't look like staff (MarkZ, Admin, Mod, Support, VOF, Official, look-alikes such as `M4rkZ` or Cyrillic letters) | Everyone except staff | `ENFORCE_NAMES` |
+| No links in messages or edits (joinvof.com is allowed) | Members without the Verified role | `ENFORCE_LINKS` |
+| No images or files in messages, DMs included | Members without the Verified role | `ENFORCE_UPLOADS` |
+| Can't send friend requests (accepting one is fine). Stoat already only lets friends DM each other, so this means only Verified members and staff can start a DM | Members without the Verified role | `ENFORCE_FRIEND_REQUESTS` |
+| Can't post under another name ("masquerade"), which Stoat allows in DMs by default | Everyone except staff | `ENFORCE_MASQUERADE` |
+| Can't create bots | Everyone except staff | `ENFORCE_BOTS` |
+
+Staff means instance admins (`privileged`) and anyone holding a role listed in
+`STAFF_ROLE_IDS` in the MarkZ server (`VOF_SERVER_ID`). Verified means the
+role in `VERIFIED_ROLE_ID`, or staff. Bots (requests with `x-bot-token`) are not
+checked.
+
+A refused request gets HTTP 403 with
+`{"type":"VofBlocked","reason":"links","message":"..."}`. The VOF web app shows
+the message.
+
+## Records
+
+Each line in `/data/logs/YYYY-MM-DD.jsonl` is one event: `account_create`
+(email, invite code, IP), `login`, `login_failed`, `onboard`, `seen` (first
+request per user per IP per day), name changes and `blocked` actions. Passwords
+and session tokens are never written. Files older than `RETENTION_DAYS`
+(default 90) are deleted automatically.
+
+Look someone up on the droplet:
+
+```bash
+cd /root/stoat
+docker compose exec vof-guard node lookup.mjs 01MA10H9C3BDWXGDZSYYC32XZV
+docker compose exec vof-guard node lookup.mjs 203.0.113.9
+```
+
+## Install on the droplet
+
+```bash
+curl -fsSLo /tmp/vof-guard-install.sh https://raw.githubusercontent.com/joinvof/for-web/vof/vof-services/guard/install.sh
+bash /tmp/vof-guard-install.sh
+```
+
+The script reads the MarkZ server's role ids from Mongo, writes
+`vof-guard.env` and `compose.override.yml`, adds a route to the Caddyfile
+(after taking a backup), builds the service and reloads Caddy. It prints an
+undo command at the end.
+
+Only the guarded routes (POST, PUT or PATCH on the paths in the Caddy matcher)
+pass through the guard. Everything else goes straight to the API as before.
+
+## Develop
+
+```bash
+npm test
+```

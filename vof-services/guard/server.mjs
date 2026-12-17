@@ -1,0 +1,507 @@
+// VOF Guard: a small proxy that sits between Caddy and the Stoat API for a
+// handful of write routes. It enforces VOF's anti-impostor rules without
+// forking the Stoat backend, and keeps login / sign-up records.
+//
+// Caddy only sends the guarded routes here (see README.md). Anything else
+// that reaches this service is passed straight through.
+
+import { appendFile, mkdir, readdir, unlink } from "node:fs/promises";
+import http from "node:http";
+import { join } from "node:path";
+
+import { makeLinkChecker } from "./links.mjs";
+import { makeNameChecker } from "./names.mjs";
+
+const env = process.env;
+const flag = (name, def = true) =>
+  env[name] === undefined ? def : !/^(0|false|no|off)$/i.test(env[name]);
+
+export const config = {
+  port: Number(env.PORT || 8080),
+  upstream: new URL(env.UPSTREAM || "http://api:14702"),
+  serverId: env.VOF_SERVER_ID || "",
+  staffRoleIds: (env.STAFF_ROLE_IDS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+  verifiedRoleId: (env.VERIFIED_ROLE_ID || "").trim(),
+  logDir: env.LOG_DIR || "/data/logs",
+  retentionDays: Number(env.RETENTION_DAYS || 90),
+  enforceNames: flag("ENFORCE_NAMES"),
+  enforceLinks: flag("ENFORCE_LINKS"),
+  enforceUploads: flag("ENFORCE_UPLOADS"),
+  enforceFriendRequests: flag("ENFORCE_FRIEND_REQUESTS"),
+  enforceMasquerade: flag("ENFORCE_MASQUERADE"),
+  enforceBots: flag("ENFORCE_BOTS"),
+  allowedLinkDomains: (env.ALLOWED_LINK_DOMAINS ?? "joinvof.com").split(","),
+};
+
+const reservedHit = makeNameChecker({
+  contains: env.RESERVED_CONTAINS,
+  words: env.RESERVED_WORDS,
+});
+const hasLink = makeLinkChecker(config.allowedLinkDomains);
+
+const MESSAGES = {
+  name: "That name is reserved for VOF staff. Please choose a different name.",
+  links:
+    "Links are for Verified members only. Get Verified to share links, or ask a moderator.",
+  uploads:
+    "Images and files are for Verified members only. Get Verified to share them.",
+  friends:
+    "Only Verified members can send friend requests. You can still accept requests sent to you.",
+  masquerade: "Posting under another name is not allowed.",
+  bots: "Only VOF staff can create bots.",
+};
+
+// ---------------------------------------------------------------- logging
+
+function today(d = new Date()) {
+  return d.toISOString().slice(0, 10);
+}
+
+let logDirReady = null;
+export async function record(event) {
+  try {
+    logDirReady ??= mkdir(config.logDir, { recursive: true });
+    await logDirReady;
+    const line = JSON.stringify({ at: new Date().toISOString(), ...event });
+    await appendFile(join(config.logDir, `${today()}.jsonl`), line + "\n");
+  } catch (err) {
+    console.error("[guard] could not write record", err);
+  }
+}
+
+export async function pruneLogs(now = Date.now()) {
+  const cutoff = today(new Date(now - config.retentionDays * 86400_000));
+  let files = [];
+  try {
+    files = await readdir(config.logDir);
+  } catch {
+    return;
+  }
+  for (const f of files) {
+    const m = /^(\d{4}-\d{2}-\d{2})\.jsonl$/.exec(f);
+    if (m && m[1] < cutoff)
+      await unlink(join(config.logDir, f)).catch(() => {});
+  }
+}
+
+// "Seen" records: the first request per user, per IP, per day.
+const seen = new Set();
+let seenDay = today();
+function markSeen(userId, ip, ua) {
+  const day = today();
+  if (day !== seenDay) {
+    seen.clear();
+    seenDay = day;
+  }
+  const key = `${userId}|${ip}`;
+  if (seen.has(key)) return;
+  seen.add(key);
+  record({ event: "seen", user_id: userId, ip, ua });
+}
+
+// ---------------------------------------------------------------- upstream
+
+/**
+ * Call the Stoat API.
+ * @returns {Promise<{ status: number, headers: http.IncomingHttpHeaders, body: Buffer }>}
+ */
+function upstreamRequest(method, path, headers, body) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        hostname: config.upstream.hostname,
+        port: config.upstream.port || 80,
+        method,
+        path,
+        headers,
+      },
+      (res) => {
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () =>
+          resolve({
+            status: res.statusCode ?? 502,
+            headers: res.headers,
+            body: Buffer.concat(chunks),
+          }),
+        );
+        res.on("error", reject);
+      },
+    );
+    req.on("error", reject);
+    if (body?.length) req.write(body);
+    req.end();
+  });
+}
+
+async function apiGet(path, token) {
+  const res = await upstreamRequest("GET", path, {
+    "x-session-token": token,
+    accept: "application/json",
+  });
+  if (res.status < 200 || res.status >= 300) return null;
+  try {
+    return JSON.parse(res.body.toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+// Who is calling, and which VOF roles they hold. Cached for a minute.
+const identityCache = new Map();
+async function identify(token) {
+  if (!token) return null;
+  const hit = identityCache.get(token);
+  if (hit && hit.exp > Date.now()) return hit.value;
+
+  const user = await apiGet("/users/@me", token);
+  if (!user?._id) return null;
+
+  let roles = [];
+  if (config.serverId) {
+    const member = await apiGet(
+      `/servers/${encodeURIComponent(config.serverId)}/members/${encodeURIComponent(user._id)}`,
+      token,
+    );
+    roles = Array.isArray(member?.roles) ? member.roles : [];
+  }
+
+  const staff =
+    Boolean(user.privileged) ||
+    roles.some((r) => config.staffRoleIds.includes(r));
+  const verified =
+    staff ||
+    (config.verifiedRoleId !== "" && roles.includes(config.verifiedRoleId));
+  const value = { id: user._id, username: user.username, staff, verified };
+
+  if (identityCache.size > 20000) identityCache.clear();
+  identityCache.set(token, { value, exp: Date.now() + 60_000 });
+  return value;
+}
+
+// ---------------------------------------------------------------- rules
+
+/**
+ * Each rule: method, path pattern, optional check (returns a reason key to
+ * block) and optional after hook (sees the API's reply, for records).
+ */
+export const rules = [
+  {
+    method: "POST",
+    re: /^\/auth\/account\/create$/,
+    after: (ctx, res, out) =>
+      record({
+        event: res.status < 300 ? "account_create" : "account_create_failed",
+        status: res.status,
+        email: ctx.json?.email,
+        invite: ctx.json?.invite,
+        ip: ctx.ip,
+        ua: ctx.ua,
+      }),
+  },
+  {
+    method: "POST",
+    re: /^\/auth\/session\/login$/,
+    after: (ctx, res, out) => {
+      if (out?.user_id) {
+        record({
+          event: "login",
+          user_id: out.user_id,
+          ip: ctx.ip,
+          ua: ctx.ua,
+          result: out.result,
+        });
+      } else {
+        record({
+          event: out?.result === "MFA" ? "login_mfa_required" : "login_failed",
+          status: res.status,
+          email: ctx.json?.email,
+          ip: ctx.ip,
+          ua: ctx.ua,
+        });
+      }
+    },
+  },
+  {
+    method: "POST",
+    re: /^\/onboard\/complete$/,
+    check: (ctx) =>
+      config.enforceNames && reservedHit(ctx.json?.username) ? "name" : null,
+    after: (ctx, res, out) =>
+      res.status < 300 &&
+      record({
+        event: "onboard",
+        user_id: out?._id,
+        username: ctx.json?.username,
+        ip: ctx.ip,
+        ua: ctx.ua,
+      }),
+  },
+  {
+    method: "PATCH",
+    re: /^\/users\/@me\/username$/,
+    identify: true,
+    check: (ctx) =>
+      config.enforceNames && !ctx.who?.staff && reservedHit(ctx.json?.username)
+        ? "name"
+        : null,
+    after: (ctx, res) =>
+      res.status < 300 &&
+      record({
+        event: "username_change",
+        user_id: ctx.who?.id,
+        username: ctx.json?.username,
+        ip: ctx.ip,
+      }),
+  },
+  {
+    method: "PATCH",
+    re: /^\/users\/([^/]+)$/,
+    identify: true,
+    check: (ctx) =>
+      config.enforceNames &&
+      !ctx.who?.staff &&
+      typeof ctx.json?.display_name === "string" &&
+      reservedHit(ctx.json.display_name)
+        ? "name"
+        : null,
+    after: (ctx, res) =>
+      res.status < 300 &&
+      ctx.json?.display_name !== undefined &&
+      record({
+        event: "display_name_change",
+        user_id: ctx.who?.id,
+        display_name: ctx.json.display_name,
+        ip: ctx.ip,
+      }),
+  },
+  {
+    method: "PATCH",
+    re: /^\/servers\/([^/]+)\/members\/([^/]+)$/,
+    identify: true,
+    check: (ctx) =>
+      config.enforceNames &&
+      !ctx.who?.staff &&
+      typeof ctx.json?.nickname === "string" &&
+      reservedHit(ctx.json.nickname)
+        ? "name"
+        : null,
+    after: (ctx, res) =>
+      res.status < 300 &&
+      ctx.json?.nickname !== undefined &&
+      record({
+        event: "nickname_change",
+        by: ctx.who?.id,
+        server: ctx.params[0],
+        member: ctx.params[1],
+        nickname: ctx.json.nickname,
+      }),
+  },
+  {
+    method: "POST",
+    re: /^\/users\/friend$/,
+    identify: true,
+    check: (ctx) =>
+      config.enforceFriendRequests && !ctx.who?.verified ? "friends" : null,
+  },
+  {
+    method: "PUT",
+    re: /^\/users\/([^/]+)\/friend$/,
+    identify: true,
+    check: async (ctx) => {
+      if (!config.enforceFriendRequests || ctx.who?.verified) return null;
+      // Accepting a request someone sent you is always fine.
+      const target = await apiGet(
+        `/users/${encodeURIComponent(ctx.params[0])}`,
+        ctx.token,
+      );
+      return target?.relationship === "Incoming" ? null : "friends";
+    },
+  },
+  {
+    method: "POST",
+    re: /^\/channels\/([^/]+)\/messages$/,
+    identify: true,
+    check: (ctx) => messageCheck(ctx, true),
+  },
+  {
+    method: "PATCH",
+    re: /^\/channels\/([^/]+)\/messages\/([^/]+)$/,
+    identify: true,
+    check: (ctx) => messageCheck(ctx, false),
+  },
+  {
+    method: "POST",
+    re: /^\/bots\/create$/,
+    identify: true,
+    check: (ctx) => (config.enforceBots && !ctx.who?.staff ? "bots" : null),
+  },
+];
+
+function messageCheck(ctx, isNew) {
+  const who = ctx.who;
+  const m = ctx.json ?? {};
+  if (isNew && config.enforceMasquerade && !who?.staff && m.masquerade)
+    return "masquerade";
+  if (who?.verified) return null;
+  if (
+    config.enforceLinks &&
+    (hasLink(m.content) || (Array.isArray(m.embeds) && m.embeds.length))
+  )
+    return "links";
+  if (
+    isNew &&
+    config.enforceUploads &&
+    Array.isArray(m.attachments) &&
+    m.attachments.length
+  )
+    return "uploads";
+  return null;
+}
+
+// ---------------------------------------------------------------- server
+
+function clientIp(req) {
+  const xff = req.headers["x-forwarded-for"];
+  const first = (Array.isArray(xff) ? xff[0] : xff)?.split(",")[0]?.trim();
+  return first || req.socket.remoteAddress || "";
+}
+
+function readBody(req, limit = 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > limit) {
+        reject(Object.assign(new Error("body too large"), { status: 413 }));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
+
+function sendJson(res, status, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(status, {
+    "content-type": "application/json",
+    "content-length": Buffer.byteLength(body),
+  });
+  res.end(body);
+}
+
+const HOP = new Set([
+  "connection",
+  "keep-alive",
+  "transfer-encoding",
+  "upgrade",
+  "content-length",
+]);
+
+export async function handle(req, res) {
+  const path = (req.url || "/").split("?")[0];
+
+  if (path === "/__guard/health") return sendJson(res, 200, { ok: true });
+
+  let params = null;
+  const rule = rules.find(
+    (r) => r.method === req.method && (params = r.re.exec(path)),
+  );
+
+  const body = await readBody(req);
+  const ctx = {
+    path,
+    params: params ? params.slice(1).map(decodeURIComponent) : [],
+    ip: clientIp(req),
+    ua: String(req.headers["user-agent"] || "").slice(0, 300),
+    token: req.headers["x-session-token"],
+    bot: Boolean(req.headers["x-bot-token"]),
+    json: null,
+    who: null,
+  };
+  try {
+    ctx.json = body.length ? JSON.parse(body.toString("utf8")) : null;
+  } catch {
+    ctx.json = null;
+  }
+
+  if (rule && !ctx.bot) {
+    if (rule.identify && ctx.token) {
+      ctx.who = await identify(String(ctx.token));
+      if (ctx.who) markSeen(ctx.who.id, ctx.ip, ctx.ua);
+    }
+    const reason = rule.check ? await rule.check(ctx) : null;
+    if (reason) {
+      record({
+        event: "blocked",
+        reason,
+        path,
+        user_id: ctx.who?.id,
+        ip: ctx.ip,
+      });
+      return sendJson(res, 403, {
+        type: "VofBlocked",
+        reason,
+        message: MESSAGES[reason],
+      });
+    }
+  }
+
+  const headers = {};
+  for (const [k, v] of Object.entries(req.headers))
+    if (!HOP.has(k)) headers[k] = v;
+  if (body.length) headers["content-length"] = String(body.length);
+
+  const up = await upstreamRequest(req.method, req.url, headers, body);
+
+  if (rule?.after) {
+    let out = null;
+    try {
+      out = JSON.parse(up.body.toString("utf8"));
+    } catch {
+      /* not json */
+    }
+    try {
+      await rule.after(ctx, up, out);
+    } catch (err) {
+      console.error("[guard] after hook failed", err);
+    }
+  }
+
+  const outHeaders = {};
+  for (const [k, v] of Object.entries(up.headers))
+    if (!HOP.has(k)) outHeaders[k] = v;
+  outHeaders["content-length"] = String(up.body.length);
+  res.writeHead(up.status, outHeaders);
+  res.end(up.body);
+}
+
+export function start() {
+  const server = http.createServer((req, res) => {
+    handle(req, res).catch((err) => {
+      console.error("[guard] request failed", err);
+      if (!res.headersSent)
+        sendJson(res, err.status || 502, {
+          type: "InternalError",
+          location: "vof-guard",
+        });
+      else res.end();
+    });
+  });
+  server.listen(config.port, () => {
+    console.log(
+      `[guard] listening on :${config.port}, upstream ${config.upstream.origin}, server ${config.serverId || "(none)"}, ` +
+        `staff roles ${config.staffRoleIds.length}, verified role ${config.verifiedRoleId || "(none)"}`,
+    );
+  });
+  pruneLogs();
+  setInterval(pruneLogs, 6 * 3600_000).unref();
+  return server;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) start();
