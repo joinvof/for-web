@@ -134,7 +134,7 @@ export class Theme extends AbstractStore<"theme", TypeTheme> {
       preset: "you",
       mode: "system",
 
-      m3Accent: "#5470ec",
+      m3Accent: "#0E214D",
       m3Contrast: 0.0,
       m3Variant: "tonal_spot",
 

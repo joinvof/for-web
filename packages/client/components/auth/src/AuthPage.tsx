@@ -30,8 +30,6 @@ import Wordmark from "../../../public/assets/web/wordmark.svg?component-solid";
 import { AppUpsell } from "./AppUpsell";
 import { BubbleMood, BubbleProvider, FlowBase, FlowBubble } from "./flows/Flow";
 
-import Bluesky from "./flows/bluesky.svg?component-solid";
-import GitHub from "./flows/github.svg?component-solid";
 
 const root = css({
   width: "100%",
@@ -78,7 +76,7 @@ const Hero = styled("section", {
     padding: "clamp(32px, 4vw, 62px)",
     color: "#fff",
     background:
-      "linear-gradient(145deg, #33294b 0%, #262038 62%, #211b31 100%)",
+      "linear-gradient(145deg, #1a3170 0%, #0e214d 62%, #08142f 100%)",
     borderRadius: "clamp(28px, 3vw, 48px)",
 
     "@media (max-width: 980px)": {
@@ -259,20 +257,6 @@ const Footer = styled("footer", {
       flexDirection: "column",
       gap: "14px",
       paddingTop: "12px",
-    },
-  },
-});
-
-const Socials = styled("nav", {
-  base: {
-    "& a": {
-      display: "grid",
-      height: "28px",
-      placeItems: "center",
-    },
-
-    "& svg": {
-      color: "inherit",
     },
   },
 });
@@ -541,7 +525,7 @@ export function AuthPage(props: { children: JSX.Element }) {
                 fallback={
                   <>
                     <span>
-                      <Trans>New to Stoat?</Trans>
+                      <Trans>New to VOF?</Trans>
                     </span>
                     <A href="/login/create">
                       <Trans>Create account</Trans>
@@ -632,33 +616,11 @@ export function AuthPage(props: { children: JSX.Element }) {
           </div>
 
           <Footer>
-            <nav aria-label="Legal">
-              <a href="https://stoat.chat/terms" target="_blank">
-                <Trans>Terms</Trans>
-              </a>
-              <a href="https://stoat.chat/privacy" target="_blank">
-                <Trans>Privacy</Trans>
-              </a>
-              <a href="https://support.stoat.chat/" target="_blank">
-                <Trans>Help</Trans>
+            <nav aria-label="Source">
+              <a href="https://github.com/joinvof/for-web" target="_blank">
+                <Trans>Source code</Trans>
               </a>
             </nav>
-            <Socials aria-label="Social links">
-              <a
-                href="https://github.com/stoatchat"
-                target="_blank"
-                aria-label="GitHub"
-              >
-                <GitHub width={20} height={20} />
-              </a>
-              <a
-                href="https://bsky.app/profile/stoat.chat"
-                target="_blank"
-                aria-label="Bluesky"
-              >
-                <Bluesky width={20} height={20} />
-              </a>
-            </Socials>
           </Footer>
         </Content>
       </Page>

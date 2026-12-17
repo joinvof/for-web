@@ -176,6 +176,7 @@ export function HomePage() {
                 </CategoryButton>
               </Match>
             </Switch>
+            <Show when={instance.isStoat}>
             <CategoryButton
               variant="tertiary"
               onClick={() => window.open("https://ko-fi.com/stoatchat")}
@@ -186,6 +187,7 @@ export function HomePage() {
             >
               <Trans>Donate to Stoat</Trans>
             </CategoryButton>
+            </Show>
           </SeparatedColumn>
           <SeparatedColumn>
             <Show when={instance.isStoat}>
@@ -201,6 +203,7 @@ export function HomePage() {
                 <Trans>Discover Stoat</Trans>
               </CategoryButton>
             </Show>
+            <Show when={instance.isStoat}>
             <CategoryButton
               onClick={() =>
                 openModal({
@@ -218,6 +221,7 @@ export function HomePage() {
             >
               <Trans>Give feedback on Stoat</Trans>
             </CategoryButton>
+            </Show>
             <CategoryButton
               onClick={() => openModal({ type: "settings", config: "user" })}
               description={

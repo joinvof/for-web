@@ -275,7 +275,7 @@ export function AppUpsell() {
           <Copy>
             <h2>
               <Trans>
-                Stoat, right on <span>your desktop.</span>
+                VOF, right on <span>your desktop.</span>
               </Trans>
             </h2>
             <p>

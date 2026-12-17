@@ -114,7 +114,7 @@ export default function Native() {
           onClick={toggleAutostart}
           icon={<Symbol>exit_to_app</Symbol>}
           description={
-            <Trans>Launch Stoat when you log into your computer.</Trans>
+            <Trans>Launch VOF when you log into your computer.</Trans>
           }
         >
           <Trans>Start with Computer</Trans>
@@ -170,7 +170,7 @@ export default function Native() {
             </>
           }
         >
-          <Trans>Stoat for Desktop</Trans>
+          <Trans>VOF for Desktop</Trans>
         </CategoryButton>
       </CategoryButton.Group>
     </Column>
