@@ -175,7 +175,7 @@ function generateMaterialYouScheme(
       break;
   }
 
-  return {
+  const colours: MaterialColours = {
     primary: hexFromArgb(scheme.primary),
     "on-primary": hexFromArgb(scheme.onPrimary),
     "primary-container": hexFromArgb(scheme.primaryContainer),
@@ -228,4 +228,77 @@ function generateMaterialYouScheme(
     scrim: hexFromArgb(scheme.scrim),
     shadow: hexFromArgb(scheme.shadow),
   };
+
+  // VOF: the default accent uses our fixed brand palette instead of the
+  // generated one; a member who picks their own accent gets Material You.
+  if (accent.toUpperCase() === VOF_ACCENT) {
+    return { ...colours, ...(darkMode ? VOF_DARK : VOF_LIGHT) };
+  }
+
+  return colours;
 }
+
+/** Default accent that switches on the VOF palette */
+const VOF_ACCENT = "#0E214D";
+
+/** VOF "Midnight Navy": dark navy surfaces with gold accents */
+const VOF_DARK: Partial<MaterialColours> = {
+  primary: "#E3B93C",
+  "on-primary": "#1A1400",
+  "primary-container": "#16295C",
+  "on-primary-container": "#E8ECF7",
+  secondary: "#B5C5FB",
+  "on-secondary": "#0E214D",
+  "secondary-container": "#1D3470",
+  "on-secondary-container": "#DCE3F5",
+  tertiary: "#E0475B",
+  "on-tertiary": "#FFFFFF",
+  "tertiary-container": "#5A1220",
+  "on-tertiary-container": "#FFD9DE",
+  "surface-dim": "#060E22",
+  surface: "#0A1633",
+  "surface-bright": "#1D3470",
+  "surface-container-lowest": "#060E22",
+  "surface-container-low": "#0A1633",
+  "surface-container": "#0E1C40",
+  "surface-container-high": "#16295C",
+  "surface-container-highest": "#1D3470",
+  "on-surface": "#E8ECF7",
+  "on-surface-variant": "#9AA6C7",
+  outline: "#5A6A99",
+  "outline-variant": "#1F3267",
+  "inverse-surface": "#E8ECF7",
+  "inverse-on-surface": "#0E214D",
+  "inverse-primary": "#6B5400",
+};
+
+/** VOF "Clean Light": white surfaces, navy primary, red and gold touches */
+const VOF_LIGHT: Partial<MaterialColours> = {
+  primary: "#0E214D",
+  "on-primary": "#FFFFFF",
+  "primary-container": "#DCE3F5",
+  "on-primary-container": "#0E214D",
+  secondary: "#5B6788",
+  "on-secondary": "#FFFFFF",
+  "secondary-container": "#E6EBF7",
+  "on-secondary-container": "#0E214D",
+  tertiary: "#B22234",
+  "on-tertiary": "#FFFFFF",
+  "tertiary-container": "#FFDADC",
+  "on-tertiary-container": "#410009",
+  "surface-dim": "#E6EBF7",
+  surface: "#FFFFFF",
+  "surface-bright": "#FFFFFF",
+  "surface-container-lowest": "#FFFFFF",
+  "surface-container-low": "#F7F8FC",
+  "surface-container": "#F3F5FB",
+  "surface-container-high": "#ECEFF7",
+  "surface-container-highest": "#E6EBF7",
+  "on-surface": "#0E1A38",
+  "on-surface-variant": "#5B6788",
+  outline: "#7A86A6",
+  "outline-variant": "#E1E6F2",
+  "inverse-surface": "#0E214D",
+  "inverse-on-surface": "#F3F5FB",
+  "inverse-primary": "#E3B93C",
+};
