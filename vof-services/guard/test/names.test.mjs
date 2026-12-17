@@ -60,6 +60,8 @@ test("finds links", () => {
     "visit dinar-exchange.com now",
     "dinar-exchange(dot)com",
     "dinar-exchange[.]com",
+    "freedomforged.coffee",
+    "scam.money",
     "t.me/fakemarkz",
     "wa.me/15551234",
     "[click](http://x.y)",
