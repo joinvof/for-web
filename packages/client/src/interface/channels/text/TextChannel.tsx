@@ -31,6 +31,7 @@ import { ChannelHeader } from "../ChannelHeader";
 import { ChannelPageProps } from "../ChannelPage";
 
 import { Channel } from "stoat.js";
+import { ChannelTabs } from "./ChannelTabs";
 import { MessageComposition } from "./Composition";
 import { isLargeServer } from "./largeServer";
 import { MemberSidebar } from "./MemberSidebar";
@@ -201,6 +202,7 @@ export function TextChannel(props: ChannelPageProps) {
       </Header>
       <Content>
         <main class={main()}>
+          <ChannelTabs channel={props.channel} />
           <Show
             when={canConnect()}
             fallback={
