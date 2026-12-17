@@ -131,8 +131,8 @@ export function HomePage() {
               }
               description={
                 <Trans>
-                  Invite all of your friends, some cool bots, and throw a big
-                  party.
+                  Start a space for your group, team or show, and invite
+                  verified members.
                 </Trans>
               }
               icon={<MdAddCircle />}
