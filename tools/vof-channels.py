@@ -140,7 +140,7 @@ def main():
                     existing[ch["name"].lower()] = cid
                     print(f"  + {ch['name']}")
                 if ch["readonly"]:
-                    call("PUT", f"/channels/{cid}/permissions/default", {"permissions": {"a": 0, "d": SEND_MESSAGE}})
+                    call("PUT", f"/channels/{cid}/permissions/default", {"permissions": {"allow": 0, "deny": SEND_MESSAGE}})
                     print(f"    read-only set on {ch['name']}")
                 ids.append(cid)
                 placed.add(cid)
