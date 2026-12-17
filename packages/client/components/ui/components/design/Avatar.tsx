@@ -6,6 +6,7 @@ import { styled } from "styled-system/jsx";
 import { Initials } from "../utils";
 
 import { Ripple } from "./Ripple";
+import { vofAvatarSrc } from "./vofDefaultAvatar";
 
 export type Props = {
   /**
@@ -173,7 +174,7 @@ export function Avatar(props: Props) {
                 </FallbackBase>
               }
             >
-              <Image src={props.src} draggable={false} />
+              <Image src={vofAvatarSrc(props.src)} draggable={false} />
             </Show>
           </Shape>
         </foreignObject>
