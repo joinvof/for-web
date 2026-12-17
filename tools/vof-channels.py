@@ -21,7 +21,7 @@ Layout file:
     rules (read-only) | Read before posting   <- text after | = description
 Re-running is safe: channels that already exist (same name) are reused, not duplicated.
 """
-import getpass, json, os, random, re, string, sys, urllib.request, urllib.error
+import getpass, json, os, random, re, string, sys, time, urllib.request, urllib.error
 
 API = os.environ.get("VOF_API", "https://chat.joinvof.com/api").rstrip("/")
 TOKEN = None
@@ -40,13 +40,23 @@ def call(method, path, body=None):
     req.add_header("User-Agent", "vof-channels/1.0")
     if TOKEN:
         req.add_header("x-session-token", TOKEN)
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            raw = r.read()
-            return json.loads(raw) if raw else None
-    except urllib.error.HTTPError as e:
-        msg = e.read().decode(errors="replace")
-        sys.exit(f"\nAPI error {e.code} on {method} {path}: {msg}")
+    for attempt in range(20):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                raw = r.read()
+                return json.loads(raw) if raw else None
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode(errors="replace")
+            if e.code == 429:
+                try:
+                    wait = json.loads(msg).get("retry_after", 10000) / 1000
+                except ValueError:
+                    wait = 10
+                print(f"    (rate limited, waiting {wait:.0f}s...)", flush=True)
+                time.sleep(wait + 0.5)
+                continue
+            sys.exit(f"\nAPI error {e.code} on {method} {path}: {msg[:300]}")
+    sys.exit(f"\nGave up after repeated rate limits on {method} {path}")
 
 
 def login():
