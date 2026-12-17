@@ -70,6 +70,9 @@ export function DraftMessage(props: Props) {
       <BreakText>
         <Markdown content={props.draft.content!} />
       </BreakText>
+      <Show when={props.draft.error}>
+        <Text class="label">{props.draft.error}</Text>
+      </Show>
       <For each={props.draft.files}>
         {(id) => {
           const file = state.draft.getFile(id);

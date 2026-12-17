@@ -37,6 +37,11 @@ export type UnsentMessage = {
    * Status
    */
   status: "sending" | "unsent" | "failed";
+
+  /**
+   * Reason the server gave for refusing the message, if any
+   */
+  error?: string;
 } & DraftData;
 
 export interface TextSelection {
@@ -395,7 +400,8 @@ export class Draft extends AbstractStore<"draft", TypeDraft> {
           (entry) => entry.idempotencyKey !== idempotencyKey,
         ),
       );
-    } catch {
+    } catch (error) {
+      const reason = vofBlockedReason(error);
       this.set(
         "outbox",
         channel.id,
@@ -404,6 +410,7 @@ export class Draft extends AbstractStore<"draft", TypeDraft> {
             ? {
                 ...entry,
                 status: "failed",
+                error: reason,
               }
             : entry,
         ),
@@ -764,4 +771,26 @@ export class Draft extends AbstractStore<"draft", TypeDraft> {
   get editingMessageContent() {
     return this.get().editingMessageContent;
   }
+}
+
+/**
+ * Pull the human-readable reason out of a VOF Guard refusal
+ * (e.g. links or images from members who aren't Verified yet)
+ * @param error Error thrown by the API client
+ * @returns Message to show, if this was a VOF Guard refusal
+ */
+export function vofBlockedReason(error: unknown): string | undefined {
+  let value = error;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  }
+
+  const err = value as { type?: unknown; message?: unknown } | null;
+  return err?.type === "VofBlocked" && typeof err.message === "string"
+    ? err.message
+    : undefined;
 }

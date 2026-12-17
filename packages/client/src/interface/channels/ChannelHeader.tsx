@@ -127,8 +127,20 @@ export function ChannelHeader(props: Props) {
             <Symbol>alternate_email</Symbol>
           </HeaderIcon>
           <OverflowingText>
-            <TextWithEmoji content={props.channel.recipient?.username} />
+            <TextWithEmoji content={props.channel.recipient?.displayName} />
           </OverflowingText>
+          <span
+            class={dmUserTag}
+            use:floating={{
+              tooltip: {
+                placement: "bottom",
+                content: t`This tag is permanent and can't be copied. Check it before trusting anyone. VOF staff never DM you first about money.`,
+              },
+            }}
+          >
+            {props.channel.recipient?.username}#
+            {props.channel.recipient?.discriminator}
+          </span>
           <UserStatus status={props.channel.recipient?.presence} size="8px" />
         </Match>
         <Match when={props.channel.type === "SavedMessages"}>
@@ -330,4 +342,15 @@ const mobileOverflow = css({
     overflow: "hidden",
     textOverflow: "ellipsis",
   },
+});
+
+/**
+ * Permanent username#tag of the person you're messaging
+ */
+const dmUserTag = css({
+  flexShrink: 0,
+  opacity: 0.6,
+  fontSize: "0.85em",
+  whiteSpace: "nowrap",
+  cursor: "help",
 });

@@ -303,8 +303,24 @@ function Entry(
             </Show>
           }
         />
-        <OverflowingText>{local.user.displayName}</OverflowingText>
+        <OverflowingText>
+          {local.user.displayName}{" "}
+          <UserTag>
+            {local.user.username}#{local.user.discriminator}
+          </UserTag>
+        </OverflowingText>
       </ListItem>
     </a>
   );
 }
+
+/**
+ * Permanent username#tag, shown next to display names so impostors
+ * using a staff display name can be told apart
+ */
+const UserTag = styled("span", {
+  base: {
+    opacity: 0.6,
+    fontSize: "0.85em",
+  },
+});
