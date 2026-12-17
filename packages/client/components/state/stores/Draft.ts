@@ -415,6 +415,15 @@ export class Draft extends AbstractStore<"draft", TypeDraft> {
             : entry,
         ),
       );
+
+      // Messages VOF Guard refused will never send, so clear them away
+      // once the member has had time to read why
+      if (reason) {
+        setTimeout(
+          () => this.cancelSend(channel, idempotencyKey),
+          BLOCKED_MESSAGE_TIMEOUT,
+        );
+      }
     }
   }
 
@@ -772,6 +781,11 @@ export class Draft extends AbstractStore<"draft", TypeDraft> {
     return this.get().editingMessageContent;
   }
 }
+
+/**
+ * How long a message refused by VOF Guard stays on screen, in ms
+ */
+const BLOCKED_MESSAGE_TIMEOUT = 20_000;
 
 /**
  * Pull the human-readable reason out of a VOF Guard refusal
