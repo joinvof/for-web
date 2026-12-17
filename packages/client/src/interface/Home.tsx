@@ -1,4 +1,4 @@
-import { Match, Show, Switch } from "solid-js";
+import { Match, Show, Switch, createEffect } from "solid-js";
 
 import { Trans } from "@lingui/solid/macro";
 import { PublicChannelInvite } from "stoat.js";
@@ -9,6 +9,7 @@ import { IS_DEV, useClient } from "@revolt/client";
 import { useInstance } from "@revolt/instance";
 import { useModals } from "@revolt/modal";
 import { useNavigate } from "@revolt/routing";
+import { useState } from "@revolt/state";
 import {
   Button,
   CategoryButton,
@@ -89,6 +90,9 @@ const SeparatedColumn = styled(Column, {
   },
 });
 
+/** Whether the app has already sent the member to a server this session */
+let landedOnServer = false;
+
 /**
  * Home page
  */
@@ -97,6 +101,18 @@ export function HomePage() {
   const navigate = useNavigate();
   const client = useClient();
   const instance = useInstance();
+  const state = useState();
+
+  // VOF: when the app first opens, go straight to the member's first server
+  // (the community) instead of this page. Home stays reachable for DMs.
+  createEffect(() => {
+    if (landedOnServer) return;
+    const first = state.ordering.orderedServers(client())[0];
+    if (first) {
+      landedOnServer = true;
+      navigate(`/server/${first.id}`, { replace: true });
+    }
+  });
 
   // check if we're stoat.chat; if so, check if the user is in the Lounge
   const showLoungeButton = instance.isStoat;
