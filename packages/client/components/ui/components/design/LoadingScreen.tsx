@@ -14,8 +14,7 @@ const STATUS_PAGE_URL = "https://status.stoat.chat";
 /**
  * Connection troubleshooting knowledge base article
  */
-const TROUBLESHOOTING_URL =
-  "/legal/help.html";
+const TROUBLESHOOTING_URL = "/legal/help.html";
 
 /**
  * Status API queried when the client is slow to connect

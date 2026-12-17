@@ -250,11 +250,7 @@ export function TranslatedError(props: TranslatedErrorProps) {
           <Match when={(errorString() as API.Error).type === "BlockedByShield"}>
             <Trans>
               This sign up is marked as spam. Please see{" "}
-              <a
-                href="/legal/help.html"
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a href="/legal/help.html" target="_blank" rel="noreferrer">
                 this support article.
               </a>
             </Trans>

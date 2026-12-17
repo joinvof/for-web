@@ -30,7 +30,6 @@ import Wordmark from "../../../public/assets/web/wordmark.svg?component-solid";
 import { AppUpsell } from "./AppUpsell";
 import { BubbleMood, BubbleProvider, FlowBase, FlowBubble } from "./flows/Flow";
 
-
 const root = css({
   width: "100%",
   height: "100%",

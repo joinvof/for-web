@@ -123,23 +123,23 @@ export function HomePage() {
         <Buttons>
           <SeparatedColumn>
             <Show when={client().user?.privileged}>
-            <CategoryButton
-              onClick={() =>
-                openModal({
-                  type: "create_group_or_server",
-                  client: client()!,
-                })
-              }
-              description={
-                <Trans>
-                  Start a space for your group, team or show, and invite
-                  verified members.
-                </Trans>
-              }
-              icon={<MdAddCircle />}
-            >
-              <Trans>Create a group or server</Trans>
-            </CategoryButton>
+              <CategoryButton
+                onClick={() =>
+                  openModal({
+                    type: "create_group_or_server",
+                    client: client()!,
+                  })
+                }
+                description={
+                  <Trans>
+                    Start a space for your group, team or show, and invite
+                    verified members.
+                  </Trans>
+                }
+                icon={<MdAddCircle />}
+              >
+                <Trans>Create a group or server</Trans>
+              </CategoryButton>
             </Show>
             <Switch fallback={null}>
               <Match when={showLoungeButton && isInLounge}>
@@ -179,16 +179,16 @@ export function HomePage() {
               </Match>
             </Switch>
             <Show when={instance.isStoat}>
-            <CategoryButton
-              variant="tertiary"
-              onClick={() => window.open("https://ko-fi.com/stoatchat")}
-              description={
-                <Trans>Support the project by donating - thank you!</Trans>
-              }
-              icon={<MdPayments />}
-            >
-              <Trans>Donate to Stoat</Trans>
-            </CategoryButton>
+              <CategoryButton
+                variant="tertiary"
+                onClick={() => window.open("https://ko-fi.com/stoatchat")}
+                description={
+                  <Trans>Support the project by donating - thank you!</Trans>
+                }
+                icon={<MdPayments />}
+              >
+                <Trans>Donate to Stoat</Trans>
+              </CategoryButton>
             </Show>
           </SeparatedColumn>
           <SeparatedColumn>
@@ -206,23 +206,24 @@ export function HomePage() {
               </CategoryButton>
             </Show>
             <Show when={instance.isStoat}>
-            <CategoryButton
-              onClick={() =>
-                openModal({
-                  type: "settings",
-                  config: "user",
-                  context: { page: "feedback" },
-                })
-              }
-              description={
-                <Trans>
-                  Let us know how we can improve our app by giving us feedback.
-                </Trans>
-              }
-              icon={<MdRateReview {...iconSize(22)} />}
-            >
-              <Trans>Give feedback on Stoat</Trans>
-            </CategoryButton>
+              <CategoryButton
+                onClick={() =>
+                  openModal({
+                    type: "settings",
+                    config: "user",
+                    context: { page: "feedback" },
+                  })
+                }
+                description={
+                  <Trans>
+                    Let us know how we can improve our app by giving us
+                    feedback.
+                  </Trans>
+                }
+                icon={<MdRateReview {...iconSize(22)} />}
+              >
+                <Trans>Give feedback on Stoat</Trans>
+              </CategoryButton>
             </Show>
             <CategoryButton
               onClick={() => openModal({ type: "settings", config: "user" })}

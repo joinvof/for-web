@@ -147,25 +147,25 @@ export const HomeSidebar = (props: Props) => {
             Direct Messages
             {/* VOF: only admins can create groups */}
             <Show when={client().user?.privileged}>
-            <a
-              class={css({ cursor: "pointer" })}
-              onClick={() =>
-                openModal({
-                  type: "create_group",
-                  client: client(),
-                })
-              }
-              use:floating={{
-                tooltip: {
-                  placement: "right",
-                  content: t`Create a new group`,
-                },
-              }}
-            >
-              <Symbol size={20} marginTop="2px">
-                add
-              </Symbol>
-            </a>
+              <a
+                class={css({ cursor: "pointer" })}
+                onClick={() =>
+                  openModal({
+                    type: "create_group",
+                    client: client(),
+                  })
+                }
+                use:floating={{
+                  tooltip: {
+                    placement: "right",
+                    content: t`Create a new group`,
+                  },
+                }}
+              >
+                <Symbol size={20} marginTop="2px">
+                  add
+                </Symbol>
+              </a>
             </Show>
           </Category>
 
