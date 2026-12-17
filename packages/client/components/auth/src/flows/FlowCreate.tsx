@@ -47,7 +47,7 @@ function EmailPrivacyHint() {
           </Trans>
         </p>
         <a
-          href="https://stoat.chat/privacy"
+          href="/legal/privacy.html"
           target="_blank"
           rel="noopener noreferrer"
           tabIndex={-1} // redundant for kb nav -> another link in footer

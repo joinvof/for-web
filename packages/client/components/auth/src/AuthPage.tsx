@@ -616,7 +616,16 @@ export function AuthPage(props: { children: JSX.Element }) {
           </div>
 
           <Footer>
-            <nav aria-label="Source">
+            <nav aria-label="Legal">
+              <a href="/legal/terms.html" target="_blank">
+                <Trans>Terms</Trans>
+              </a>
+              <a href="/legal/privacy.html" target="_blank">
+                <Trans>Privacy</Trans>
+              </a>
+              <a href="/legal/help.html" target="_blank">
+                <Trans>Help</Trans>
+              </a>
               <a href="https://github.com/joinvof/for-web" target="_blank">
                 <Trans>Source code</Trans>
               </a>

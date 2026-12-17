@@ -251,7 +251,7 @@ export function TranslatedError(props: TranslatedErrorProps) {
             <Trans>
               This sign up is marked as spam. Please see{" "}
               <a
-                href="https://support.stoat.chat/kb/safety/blocked-for-spam"
+                href="/legal/help.html"
                 target="_blank"
                 rel="noreferrer"
               >

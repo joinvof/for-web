@@ -23,6 +23,9 @@ export interface ChangelogResponse {
 const CHANGELOG_ENDPOINT = "https://changelog.stoat.chat/v1/changelogs/latest";
 
 export async function fetchLatestChangelog(): Promise<ChangelogResponse | null> {
+  // VOF: Stoat's changelog feed is not relevant to our members
+  return null;
+  // eslint-disable-next-line no-unreachable
   try {
     const response = await fetch(CHANGELOG_ENDPOINT, {
       headers: { Accept: "application/json" },

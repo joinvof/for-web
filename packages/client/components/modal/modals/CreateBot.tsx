@@ -59,7 +59,7 @@ export function CreateBotModal(
             <Trans>
               By creating this bot, you agree to the{" "}
               <a
-                href="https://stoat.chat/legal/community-guidelines"
+                href="/legal/terms.html"
                 target="_blank"
                 rel="noreferrer"
                 style={{
