@@ -5,6 +5,10 @@ on:
     branches: [vof]
   workflow_dispatch:
 
+concurrency:
+  group: vof-image
+  cancel-in-progress: true
+
 permissions:
   contents: read
   packages: write
