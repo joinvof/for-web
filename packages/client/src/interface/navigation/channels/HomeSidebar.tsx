@@ -145,6 +145,8 @@ export const HomeSidebar = (props: Props) => {
 
           <Category>
             Direct Messages
+            {/* VOF: only admins can create groups */}
+            <Show when={client().user?.privileged}>
             <a
               class={css({ cursor: "pointer" })}
               onClick={() =>
@@ -164,6 +166,7 @@ export const HomeSidebar = (props: Props) => {
                 add
               </Symbol>
             </a>
+            </Show>
           </Category>
 
           <Deferred>

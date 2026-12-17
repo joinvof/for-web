@@ -122,6 +122,7 @@ export function HomePage() {
         </Column>
         <Buttons>
           <SeparatedColumn>
+            <Show when={client().user?.privileged}>
             <CategoryButton
               onClick={() =>
                 openModal({
@@ -139,6 +140,7 @@ export function HomePage() {
             >
               <Trans>Create a group or server</Trans>
             </CategoryButton>
+            </Show>
             <Switch fallback={null}>
               <Match when={showLoungeButton && isInLounge}>
                 <CategoryButton
