@@ -97,8 +97,8 @@ export function NotFoundPage() {
       <Code>404</Code>
       <Title>Looks like you've been HasselVOF'd.</Title>
       <Body>
-        This page doesn't exist, or it was moved. The night patrol will give
-        you a lift back to the community.
+        This page doesn't exist, or it was moved. The night patrol will give you
+        a lift back to the community.
       </Body>
       <Actions>
         <Button onPress={goHome}>Back to the community</Button>
