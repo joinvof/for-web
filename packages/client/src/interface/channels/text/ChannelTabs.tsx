@@ -187,9 +187,18 @@ export function ChannelTabs(props: {
             }
           }}
         >
-          <For each={groups().pinned}>{renderTab}</For>
-          <Show when={groups().pinned.length && groups().recent.length}>
-            <Divider placement={props.placement} aria-hidden />
+          <Show when={groups().pinned.length}>
+            <Pinned placement={props.placement} aria-label="Pinned channels">
+              <PinMark aria-hidden>
+                <svg viewBox="0 0 24 24" width="12" height="12">
+                  <path
+                    fill="currentColor"
+                    d="M16 3H8v2h1v6l-3 3v2h5v5l1 1 1-1v-5h5v-2l-3-3V5h1z"
+                  />
+                </svg>
+              </PinMark>
+              <For each={groups().pinned}>{renderTab}</For>
+            </Pinned>
           </Show>
           <For each={groups().recent}>{renderTab}</For>
         </List>
@@ -348,16 +357,36 @@ const Tab = styled("button", {
   },
 });
 
-const Divider = styled("div", {
+const Pinned = styled("div", {
   base: {
+    position: "relative",
     flexShrink: 0,
-    background: "var(--md-sys-color-outline-variant)",
+    display: "flex",
+    gap: "2px",
+    borderRadius: "var(--borderRadius-lg)",
+    background: "var(--md-sys-color-surface-container-high)",
   },
   variants: {
     placement: {
-      top: { width: "1px", marginBlock: "10px", marginInline: "4px" },
-      side: { height: "1px", marginBlock: "6px", marginInline: "8px" },
+      top: { marginBlock: "4px", marginInlineEnd: "6px", paddingInline: "4px" },
+      side: {
+        flexDirection: "column",
+        paddingBlock: "4px",
+        marginBottom: "6px",
+      },
     },
+  },
+});
+
+const PinMark = styled("span", {
+  base: {
+    position: "absolute",
+    top: "4px",
+    left: "5px",
+    display: "flex",
+    color: "var(--md-sys-color-on-surface-variant)",
+    opacity: 0.7,
+    pointerEvents: "none",
   },
 });
 
