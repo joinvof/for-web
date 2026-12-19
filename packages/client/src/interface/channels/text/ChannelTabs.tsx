@@ -9,6 +9,8 @@ import { useState } from "@revolt/state";
 
 import { orderedCategories } from "../../navigation/channels/ordering";
 
+import { allOpen, setAllOpen } from "./allFeed";
+
 /**
  * Layout key remembering whether tabs sit on the left instead of on top
  */
@@ -206,9 +208,12 @@ export function ChannelTabs(props: {
       type="button"
       placement={props.placement}
       data-channel={ch.id}
-      aria-selected={ch.id === props.channel.id}
-      data-active={ch.id === props.channel.id ? "" : undefined}
-      onClick={() => navigate(`/server/${ch.serverId}/channel/${ch.id}`)}
+      aria-selected={!allOpen() && ch.id === props.channel.id}
+      data-active={!allOpen() && ch.id === props.channel.id ? "" : undefined}
+      onClick={() => {
+        setAllOpen(false);
+        navigate(`/server/${ch.serverId}/channel/${ch.id}`);
+      }}
     >
       <Show when={splitEmoji(ch.name)} fallback={<Name>{ch.name}</Name>}>
         {(parts) => (
@@ -344,6 +349,23 @@ export function ChannelTabs(props: {
             }
           }}
         >
+          <Tab
+            role="tab"
+            type="button"
+            placement={props.placement}
+            aria-selected={allOpen()}
+            data-active={allOpen() ? "" : undefined}
+            onClick={() => setAllOpen(true)}
+          >
+            <Emoji placement={props.placement}>
+              <img
+                src="/emoji-anim/1f4ac.webp"
+                alt="\u{1F4AC}"
+                draggable={false}
+              />
+            </Emoji>
+            <Name>All</Name>
+          </Tab>
           <Show when={groups().pinned.length}>
             <Pinned placement={props.placement} aria-label="Pinned channels">
               <PinMark aria-hidden>

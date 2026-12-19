@@ -31,6 +31,7 @@ import { ChannelHeader } from "../ChannelHeader";
 import { ChannelPageProps } from "../ChannelPage";
 
 import { Channel } from "stoat.js";
+import { AllFeed, allOpen, setAllOpen } from "./allFeed";
 import { ChannelTabs } from "./ChannelTabs";
 import { MessageComposition } from "./Composition";
 import { isLargeServer } from "./largeServer";
@@ -191,56 +192,74 @@ export function TextChannel(props: ChannelPageProps) {
     ),
   );
 
+  // VOF: the All tab is only for servers; picking any channel closes it
+  const allActive = () => allOpen() && !!props.channel.server;
+  if (params().messageId) setAllOpen(false);
+  createEffect(
+    on(
+      () => props.channel.id,
+      () => setAllOpen(false),
+      { defer: true },
+    ),
+  );
+
   return (
     <>
       <Header placement="primary">
-        <ChannelHeader
-          channel={props.channel}
-          sidebarState={sidebarState}
-          setSidebarState={setSidebarState}
-        />
+        <Show when={!allActive()} fallback={<AllTitle>All messages</AllTitle>}>
+          <ChannelHeader
+            channel={props.channel}
+            sidebarState={sidebarState}
+            setSidebarState={setSidebarState}
+          />
+        </Show>
       </Header>
       <Content>
         <ChannelTabs channel={props.channel} placement="side" />
         <main class={main()}>
           <ChannelTabs channel={props.channel} placement="top" />
           <Show
-            when={canConnect()}
-            fallback={
-              <BelowFloatingHeader>
-                <div>
-                  <NewMessages
-                    lastId={lastId}
-                    jumpBack={() => navigate(lastId()!)}
-                    dismiss={() => setLastId()}
-                  />
-                </div>
-              </BelowFloatingHeader>
-            }
+            when={!allActive()}
+            fallback={<AllFeed server={props.channel.server!} />}
           >
-            <VoiceChannelCallCardMount channel={props.channel} />
+            <Show
+              when={canConnect()}
+              fallback={
+                <BelowFloatingHeader>
+                  <div>
+                    <NewMessages
+                      lastId={lastId}
+                      jumpBack={() => navigate(lastId()!)}
+                      dismiss={() => setLastId()}
+                    />
+                  </div>
+                </BelowFloatingHeader>
+              }
+            >
+              <VoiceChannelCallCardMount channel={props.channel} />
+            </Show>
+
+            <Messages
+              channel={props.channel}
+              lastReadId={lastId}
+              pendingMessages={(pendingProps) => (
+                <DraftMessages
+                  channel={props.channel}
+                  tail={pendingProps.tail}
+                  sentIds={pendingProps.ids}
+                />
+              )}
+              highlightedMessageId={highlightMessageId}
+              clearHighlightedMessage={() => navigate(".")}
+              jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
+              atEnd={[atEnd, setEnd]}
+            />
+
+            <MessageComposition
+              channel={props.channel}
+              onMessageSend={() => jumpToBottomRef?.()}
+            />
           </Show>
-
-          <Messages
-            channel={props.channel}
-            lastReadId={lastId}
-            pendingMessages={(pendingProps) => (
-              <DraftMessages
-                channel={props.channel}
-                tail={pendingProps.tail}
-                sentIds={pendingProps.ids}
-              />
-            )}
-            highlightedMessageId={highlightMessageId}
-            clearHighlightedMessage={() => navigate(".")}
-            jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
-            atEnd={[atEnd, setEnd]}
-          />
-
-          <MessageComposition
-            channel={props.channel}
-            onMessageSend={() => jumpToBottomRef?.()}
-          />
         </main>
         <Show
           when={
@@ -318,6 +337,14 @@ export function TextChannel(props: ChannelPageProps) {
 /**
  * Main content row layout
  */
+const AllTitle = styled("div", {
+  base: {
+    paddingInline: "var(--gap-md)",
+    fontSize: "16px",
+    fontWeight: 600,
+  },
+});
+
 const Content = styled("div", {
   base: {
     display: "flex",
