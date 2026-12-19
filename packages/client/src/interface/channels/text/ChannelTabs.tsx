@@ -40,8 +40,7 @@ export function ChannelTabs(props: {
   const toggle = () => state.layout.toggleSectionState(SIDE_KEY, false);
 
   /**
-   * Pinned channels (those in a category whose title has a 📌 or says
-   * "pinned") stay first in server order, the same for everyone. The rest
+   * Pinned channels (those in a category named "Pinned") stay first in server order, the same for everyone. The rest
    * follow with the most recently active channel on top, like Telegram.
    */
   const groups = createMemo(() => {
@@ -58,8 +57,7 @@ export function ChannelTabs(props: {
       server.categories,
       server.channels.map((ch) => ch.id),
     );
-    const isPinned = (title: string) =>
-      title.includes("\u{1F4CC}") || /pinned/i.test(title);
+    const isPinned = (title: string) => /\bpinned\b/i.test(title);
 
     const pinned = pick(
       categories
