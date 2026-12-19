@@ -29,7 +29,7 @@ const CONFIG = {
   VOF_CHANNEL_NAME: 'Daily Links',               // found by name; or paste the ID below
   VOF_CHANNEL_ID: '',
   ALERT_CHANNEL_NAME: '',   // optional staff-only channel for error alerts (alerts always go by email too)
-  MSG_LIMIT: 1900,          // VOF allows 2000 characters per message; leave headroom
+  MSG_LIMIT: 1900,          // VOF allows 2000 per message, counted in UTF-8 bytes; leave headroom
 
   // ---- Gmail ----
   SENDER_FILTER: 'theoriginalmarkz@gmail.com',
@@ -140,7 +140,7 @@ function testLatest() {
   console.log(describe_(p.msg, parsed));
   validate_(parsed);
   buildMessages_(parsed, p.msg.getDate(), p.msg.getSubject()).forEach((t, i, all) =>
-    console.log(`----- message ${i + 1} of ${all.length} (${t.length} chars) -----\n${t}`));
+    console.log(`----- message ${i + 1} of ${all.length} (${bytes_(t)} bytes) -----\n${t}`));
 }
 
 /** Posts the newest email to Daily Links now. Safe to re-run: an email already posted is skipped. */
@@ -455,9 +455,9 @@ function buildMessages_(parsed, date, subject) {
   const parts = [];
   let cur = header;
   // Every part keeps room for the footer, so the last part always takes it (no footer-only message).
-  const room = CONFIG.MSG_LIMIT - FOOTER_MD.length;
+  const room = CONFIG.MSG_LIMIT - bytes_(FOOTER_MD);
   lines.forEach(line => {
-    if ((cur + line).length > room) {
+    if (bytes_(cur + line) > room) {
       parts.push(cur.replace(/\n+$/, ''));
       cur = `🔗 **Daily Links (cont.)**\n`;
     }
@@ -470,6 +470,8 @@ function buildMessages_(parsed, date, subject) {
 /** Escape characters that VOF's Markdown would treat as formatting ($ = math, || = spoiler, < = mentions). */
 function mdText_(s) { return String(s).replace(/([\\`*_~|$<>\[\]])/g, '\\$1'); }
 function mdUrl_(u) { return String(u).replace(/[<>\s()]/g, c => encodeURIComponent(c)); }
+/** UTF-8 byte length (the server's limit is in bytes: emojis are 4, dashes and curly quotes 3). */
+function bytes_(s) { return unescape(encodeURIComponent(s)).length; }
 function clip_(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 
 function periodFor_(subject, date) {
