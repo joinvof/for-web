@@ -25,7 +25,7 @@ export function useNotifications() {
     settings.resetNotificationsState("denied");
     if (showModal) {
       showError(
-        t`Failed to enable notifications. Stoat does not have notification permission.`,
+        t`Failed to enable notifications. VOF does not have notification permission.`,
       );
     }
     await killServiceWorkerSubscription(getClient());
@@ -195,7 +195,21 @@ async function setUpServiceWorkerSubscription(client: Client) {
 
 function arrayBufferToBase64URL(buffer: ArrayBuffer): string {
   const intArray = new Uint8Array(buffer);
-  return intArray.toBase64({ alphabet: "base64url" });
+  // VOF: Uint8Array.toBase64 only exists in newer browsers; older Chrome
+  // threw here, which showed "Failed to enable push notifications"
+  if (typeof intArray.toBase64 === "function") {
+    return intArray.toBase64({ alphabet: "base64url" });
+  }
+
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 async function getPushWorker(client: Client) {

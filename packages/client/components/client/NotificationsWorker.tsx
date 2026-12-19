@@ -228,6 +228,10 @@ export function NotificationsWorker() {
    * Handle page click to request notifications
    */
   function tryRequest() {
+    // VOF: don't ask for notification permission while the welcome tour is
+    // open (it would pop over the cards); ask on a click after it closes
+    if (document.querySelector("[data-vof-tour]")) return;
+
     document.removeEventListener("click", tryRequest);
 
     initNotifications();
