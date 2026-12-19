@@ -1,0 +1,36 @@
+# MarkZ Daily Links bot (VOF)
+
+Posts Mark's daily links emails to the **🔗 Daily Links** channel of the MarkZ VOF server on chat.joinvof.com.
+
+It is a Google Apps Script that runs in the Google account that receives Mark's emails. It replaces the Telegram version: the Gmail parsing, YouTube video matching and de-duplication are the same, and only the posting side changed. It is VOF's own code and talks to the chat server only through the bot API, the same way any outside bot does.
+
+## How it works
+
+- Every 15 minutes, it searches Gmail for `from:theoriginalmarkz@gmail.com` mail from the last day or so. It uses a dated search, not a label, so the old Gmail filter isn't needed and old mail isn't scanned. That old scanning is what used up the daily Gmail quota.
+- It keeps emails whose subject starts with a weekday or says "links". It skips Reset Intelligence, Fwd: and Re:.
+- It pulls out the links (at least 3, with no garbled titles) and finds that day's show on Mark's YouTube channel. It waits up to 3 hours for the show to go up.
+- It posts Markdown through `POST /channels/{id}/messages` with `x-bot-token`. VOF allows 2,000 characters per message, so a long list is split into 2–3 messages, and the reminder footer goes on the last one.
+  - Article links are written `[title](<url>)`, so VOF doesn't add a preview card for each one. Only the video link gets a preview.
+  - Each part is sent with an `Idempotency-Key`, so a retry can't post it twice.
+- The "already posted" state is kept in Script Properties as `vof_<gmailMessageId>` (`ok` / `partial` / `err`). Each email also gets the Gmail label `VOF-Posted` or `VOF-Error`.
+- Failures are emailed to the script owner. If `ALERT_CHANNEL_NAME` is set, they're also posted to that staff channel.
+- VOF Guard lets requests made with a bot token through, so the bot's links aren't blocked.
+
+## Setup
+
+1. **Create the bot on VOF.** Go to Settings → My Bots → Create Bot. Then open the bot → Invite Bot → MarkZ VOF.
+2. **Let it post in Daily Links.**
+   - In the server settings, open Roles and create a `Bots` role. Give that role to the bot under Members.
+   - In 🔗 Daily Links, open Edit channel → Permissions → `Bots`. Set **Send Messages** and **Send Embeds** to allow.
+3. **Store the token.**
+   - Open the bot in My Bots and click Copy Token.
+   - In the Apps Script project, go to Project Settings → Script properties and add `VOF_BOT_TOKEN`.
+   - Don't paste the token anywhere else.
+4. **Replace the code.** Replace `Code.gs` in the Apps Script project with this folder's `Code.gs`. `appsscript.json` is unchanged.
+5. **Run these in order** from the function dropdown:
+   1. `checkSetup`
+   2. `testLatest` (prints the post in the log)
+   3. `postLatest` (posts the newest email for real)
+   4. `installTriggers` (goes live)
+
+`dryRunBackfill` and `startBackfill` post older emails since `BACKFILL_SINCE`, oldest first and paced. Run them only if you want the backlog posted.
