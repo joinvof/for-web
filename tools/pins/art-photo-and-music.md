@@ -2,17 +2,18 @@ channel: Art, Photo, and Music
 ---
 ## 🎨 Art, Photo, and Music
 
-**Purpose:** Share and enjoy art, photography, and music.
+**Purpose:** A place to share the beauty that lifts us up: inspiring images, poetry, songs, and great works from around the world.
 
 💡 **What's welcome here:**
-- Art, photos, and music you love.
-- Creative inspiration from around the web.
+- Paintings, photography, and art that moves you.
+- Poems, songs, and performances worth sharing.
+- Uplifting images and the stories behind them.
+- Made it yourself? Post it in 🖼️ **Community Created Art**, where your work gets the spotlight.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- Mods and admins will **NEVER DM** you first.
+- Keep it family-friendly, and credit the artist when you can.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** *All works belong to their creators. Shared here for enjoyment and inspiration only.*
 
-✨ Create freely.
+✨ Beauty feeds the spirit. Share what inspires you.

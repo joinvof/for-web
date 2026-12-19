@@ -1,18 +1,18 @@
 channel: Nesara / Gesara
+image: nesara-gesara.png
 ---
-## 🏛️ Nesara / Gesara
+## 📜 NESARA / GESARA Resource Hub
 
-**Purpose:** Discussion of NESARA/GESARA news and theories.
+Welcome to the dedicated channel for **NESARA** (*National Economic Security and Recovery Act*) **and GESARA** (*Global Economic Security and Reformation Act*).
 
-💡 **What's welcome here:**
-- News, sources, and respectful discussion.
-- Questions and community research.
+📑 **Here you'll find:**
+- Key documents and reference materials
+- Historical background and timelines
+- Space for discussion and exploration
 
-🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+⚠️ **Reminder:**
+- This channel is for **education and community discussion only**
+- Nothing here is financial, legal, or investment advice
+- Keep conversation respectful and constructive
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
-
-✨ Seek truth, share sources.
+✨ Knowledge empowers freedom. Dive into the documents and share your thoughts.

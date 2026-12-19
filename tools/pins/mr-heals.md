@@ -1,18 +1,20 @@
 channel: Mr. Heals
+image: mr-heals.png
 ---
-## 💚 Mr. Heals
+## 🌿 Mr Heals Wellness
 
-**Purpose:** Wellness insights and Q&A with Mr. Heals.
+**Purpose:** Discussions about CBD, THC edibles, wellness stacks, and natural health tools from Mr Heals.
 
 💡 **What's welcome here:**
-- Questions and discussion with Mr. Heals.
-- Health tips and member stories.
+- Product questions, experiences, and education.
+- Wellness ideas and stacks.
+- Humor and community engagement around health.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- Mr Heals staff will **NEVER DM** you.
+- **Official shop:** [mrheals.com](https://mrheals.com). Do not buy or share personal details in DMs.
+- Use code "MZ5" for 5% off regular priced items.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** *For educational and discussion purposes only. Not medical advice. Always consult professionals where needed.*
 
-✨ Heal well, live well.
+✨ Clean Ingredients. Rogue Intent.

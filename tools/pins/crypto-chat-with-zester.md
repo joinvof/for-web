@@ -1,18 +1,19 @@
 channel: Crypto Chat with Zester
+image: crypto-chat-with-zester.png
 ---
 ## ₿ Crypto Chat with Zester
 
-**Purpose:** Crypto talk with Zester: markets, projects, and education.
+**Purpose:** A dedicated space for Zester's crypto livestreams, insights, and community discussion around digital assets.
 
 💡 **What's welcome here:**
-- Crypto news, charts, and learning.
-- Questions for Zester and the community.
+- Questions and respectful discussion about blockchain, tokens, and markets.
+- Sharing knowledge, strategies, and lessons learned.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- Zester and staff will **NEVER DM** you with investment offers or "*special deals*."
+- No financial solicitations, outside promos, or private trading groups.
+- All official content comes directly from Zester's streams.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** *This is a community discussion space only. Nothing here is financial advice. Always do your own research before investing.*
 
-✨ DYOR and never share your keys.
+✨ Learn, share, and forge ahead into the future of finance with confidence.

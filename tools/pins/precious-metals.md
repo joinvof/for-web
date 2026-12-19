@@ -2,17 +2,28 @@ channel: Precious Metals
 ---
 ## 🪙 Precious Metals
 
-**Purpose:** Gold, silver, and everything precious metals.
+**Purpose:** A dedicated space to discuss all things gold, silver, and beyond.
 
 💡 **What's welcome here:**
-- Market news, stacking tips, and finds.
-- Dealer reviews and storage ideas.
+- Market news and price updates
+- Historical context and trends
+- Collecting, stacking, and investing tips
+- Storage, security, and sourcing discussions
+
+🏛️ **Official Precious Metals Partner:**
+***Miles Franklin Precious Metals***, led by **Andy Schectman**, is **our official resource** and expert for metals education, IRA rollovers, and private sales.
+
+Whether you have a question or need guidance, you can reach the Miles Franklin team directly:
+📧 info@milesfranklin.com
+📞 1-952-929-7006
+
+**Be sure to let them know you're with the MarkZ community!**
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- Admins and sponsors will **NEVER DM** you for sales.
+- No private offers. Buy/sell only through trusted, verified sources.
+- Share information openly; avoid back-channel deals.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** *This chat is for education and discussion only. Nothing here is financial advice. Always do your own research before making investment decisions.*
 
-✨ Stack smart.
+✨ ***Hard assets. Strong community.***

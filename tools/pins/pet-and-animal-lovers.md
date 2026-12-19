@@ -1,18 +1,18 @@
 channel: Pet and Animal Lovers
 ---
-## 🐶 Pet and Animal Lovers
+## 🐾 Pets & Animal Lovers
 
-**Purpose:** For the animal lovers of the VOF family.
+**Purpose:** A warm space to share, celebrate, and support our four-legged (or feathered, finned, and scaled) friends.
 
 💡 **What's welcome here:**
-- Pet photos, stories, and care tips.
-- Rescue stories and animal news.
+📸 Photos, stories, and updates of your pets.
+‼️ Tips on care, nutrition, and training.
+💐 Memorial posts for beloved pets who've crossed the rainbow bridge.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+🚫 No selling, breeding, or rehoming posts.
+⚠️ Keep photos wholesome and family-friendly.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** This is a community-driven space. Veterinary or medical advice shared here is personal experience. Always consult a professional for your pet's health.
 
-✨ Paws, claws, and good vibes only.
+✨ ***Because life's better with paws, claws, and unconditional love.***

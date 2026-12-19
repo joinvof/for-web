@@ -1,18 +1,18 @@
 channel: Rabbit Hole Conspiracies
 ---
-## 🐇 Rabbit Hole Conspiracies
+## 🧩 Rabbit Hole Conspiracy Talk
 
-**Purpose:** Down the rabbit hole: theories, research, and open-minded debate.
+**Purpose:** A space to explore alternative ideas, theories, and lesser-known history respectfully.
 
 💡 **What's welcome here:**
-- Theories, research, and sources.
-- Respectful debate and open minds.
+- Critical thinking and curiosity-driven discussions.
+- Historical or political mysteries, analyzed calmly.
+- Sharing insights, links, and observations responsibly.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- No **fearmongering** or "**doomposting**."
+- Respect others' boundaries and perspectives.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** This is a community discussion space only. All opinions are individual and shared respectfully.
 
-✨ Question everything, respect everyone.
+✨ ***Curiosity leads to clarity. Explore, question, and stay grounded.***

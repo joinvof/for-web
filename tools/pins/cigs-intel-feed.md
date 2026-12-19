@@ -1,17 +1,15 @@
 channel: CIGS Intel Feed
+image: cigs-intel-feed.png
 ---
-## 🎯 CIGS Intel Feed
+## 🔍 CIGS: Community Intel Gathering Service
 
-**Purpose:** Intel updates from CIGS, shared for the community.
+Found something the community needs to see? Submit it!
 
-💡 **What's welcome here:**
-- Admin posts only.
-- CIGS reports and summaries.
+Share your link in 𝕏 **Community Finds on X** or mention a moderator:
+🐦 X/Twitter posts
+🗽 Truth Social posts
+🌐 Web articles & news
 
-🚨 **Safety Reminder:**
-- Admins will **NEVER DM** you first about money, offers, or private info.
-- All official updates are posted here or on themarkzshow.com.
+Approved submissions get published here with credit to you.
 
-⚠️ **Disclaimer:** *Do not trust outside sources claiming to be "official." Always check here or themarkzshow.com. Nothing here is financial, medical, or legal advice.*
-
-✨ Know what's real.
+🚨 **Safety Reminder:** Staff will **NEVER DM** you first. Submit in public, never in private messages.

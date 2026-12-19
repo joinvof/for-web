@@ -1,18 +1,18 @@
 channel: Humanitarian Aide
+image: humanitarian-aide.png
 ---
-## 🤲 Humanitarian Aide
+## 🌍 Humanitarian Aid & Post-RV Projects
 
-**Purpose:** Humanitarian projects and ways to give back.
+**Purpose:** A space to share and discuss plans for giving back and rebuilding after the RV. This is where members can talk about humanitarian projects, community aid, and big-picture goals tied to currency revaluation.
 
 💡 **What's welcome here:**
-- Humanitarian ideas, charities, and volunteer work.
-- Stories of community impact.
+- Humanitarian project ideas (schools, shelters, food programs, clinics, etc.).
+- How you plan to use RV funds to uplift others.
+- Brainstorming with like-minded community members.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- Admins, MarkZ, Zester, or sponsors will **NEVER DM** you.
+- Do not send money or personal info to anyone in private messages.
+- Only discuss ideas here in public. If someone asks for donations in DM, it's a scam.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
-
-✨ Prosperity with purpose.
+⚠️ **Disclaimer:** *This is a community discussion space only. No financial advice is being given. Always do your own research and planning before taking action.*
