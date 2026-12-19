@@ -21,7 +21,10 @@ interface Card {
   body: JSX.Element;
 }
 
-const CARDS: Card[] = [
+/**
+ * Tour cards (a function so it runs after the styled parts below exist)
+ */
+const cards = (): Card[] => [
   {
     icon: "/assets/web/android-chrome-192x192.png",
     title: (
@@ -127,6 +130,7 @@ export function WelcomeTour() {
   const state = useState();
   const [open, setOpen] = createSignal(false);
   const [index, setIndex] = createSignal(0);
+  const CARDS = cards();
   let touchX: number | undefined;
 
   onMount(() => {
