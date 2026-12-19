@@ -30,7 +30,8 @@ export const ProfileCard = styled("div", {
         gridColumn: "1 / 3",
       },
       3: {
-        gridColumn: "1 / 4",
+        // VOF: span every column (the phone profile uses two)
+        gridColumn: "1 / -1",
       },
     },
     constraint: {

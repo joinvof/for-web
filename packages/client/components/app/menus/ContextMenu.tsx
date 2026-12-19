@@ -188,7 +188,7 @@ export function ContextMenuSubMenu(
   const position = useFloating(anchor, ref, {
     placement: "right-start",
     whileElementsMounted: autoUpdate,
-    middleware: [offset(5), shift()],
+    middleware: [offset(5), shift({ padding: 8 })],
   });
 
   return (

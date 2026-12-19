@@ -871,6 +871,8 @@ export function Messages(props: Props) {
           !isEqual(message.masquerade, next.masquerade) ||
           // ensure all system messages render independently
           message.systemMessage ||
+          // VOF: always show bot name + avatar so official posts are clear
+          message.author?.bot ||
           next.systemMessage ||
           // replies present on current message
           message.replyIds?.length ||

@@ -61,8 +61,9 @@ export function Dialog(props: Props) {
             >
               <Container
                 style={{
+                  // VOF: never wider than a phone screen
                   "min-width": props.minWidth
-                    ? `${props.minWidth}px`
+                    ? `min(${props.minWidth}px, calc(100vw - 32px))`
                     : undefined,
                   padding: props.padding ? `${props.padding}px` : undefined,
                 }}
@@ -208,8 +209,8 @@ const ScrimSurface = styled("div", {
 const Container = styled("div", {
   base: {
     padding: "24px",
-    minWidth: "280px",
-    maxWidth: "560px",
+    minWidth: "min(280px, calc(100vw - 32px))",
+    maxWidth: "min(560px, calc(100vw - 32px))",
     borderRadius: "28px",
 
     display: "flex",

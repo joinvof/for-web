@@ -28,6 +28,11 @@ const EDIT_PINS_KEY = "VOF_CHANNEL_TABS_EDIT_PINS";
 const isPinned = (title: string) => /\bpinned\b/i.test(title);
 
 /**
+ * VOF: the "General" channel always sits right below the pinned group
+ */
+const isGeneral = (name: string) => /(^|[^\p{L}])general$/iu.test(name.trim());
+
+/**
  * Emoji with an animated version bundled in public/emoji-anim
  * (Noto Emoji Animation by Google, CC BY 4.0)
  */
@@ -150,6 +155,9 @@ export function ChannelTabs(props: {
     )
       .map((ch, index) => ({ ch, index }))
       .sort((a, b) => {
+        const ga = isGeneral(a.ch.name ?? "");
+        const gb = isGeneral(b.ch.name ?? "");
+        if (ga !== gb) return ga ? -1 : 1;
         const x = a.ch.lastMessageId ?? "";
         const y = b.ch.lastMessageId ?? "";
         if (x !== y) return x < y ? 1 : -1;
@@ -420,7 +428,7 @@ const Emoji = styled("span", {
         width: "28px",
         height: "28px",
         fontSize: "24px",
-        _phone: { width: "26px", height: "26px", fontSize: "22px" },
+        _phone: { width: "24px", height: "24px", fontSize: "20px" },
       },
     },
   },
@@ -458,15 +466,15 @@ const Tabs = styled("div", {
       },
       side: {
         flexDirection: "column",
-        width: "112px",
-        padding: "var(--gap-sm)",
+        // VOF: thin Telegram-style rail (desktop and phone)
+        width: "80px",
+        padding: "4px",
         margin: "0 var(--gap-md) var(--gap-md) 0",
         borderRadius: "var(--borderRadius-xl)",
         background: "var(--md-sys-color-surface-container-low)",
-        // VOF: thin Telegram-style rail on phones so messages get the width
         _phone: {
-          width: "68px",
-          padding: "3px",
+          width: "60px",
+          padding: "2px",
           margin: "0 2px 6px 0",
         },
       },
@@ -526,15 +534,12 @@ const Switcher = styled("button", {
       side: {
         flexDirection: "column",
         gap: "2px",
-        padding: "8px 4px",
         marginBottom: "4px",
         fontSize: "11px",
         textAlign: "center",
         borderBottom: "1px solid var(--md-sys-color-outline-variant)",
-        _phone: {
-          padding: "8px 2px",
-          "& > span": { display: "none" },
-        },
+        padding: "8px 2px",
+        "& > span": { display: "none" },
       },
     },
   },
@@ -572,22 +577,21 @@ const Tab = styled("button", {
       side: {
         flexDirection: "column",
         textAlign: "center",
-        gap: "4px",
-        fontSize: "12px",
-        lineHeight: 1.2,
-        padding: "10px 4px",
+        padding: "7px 2px",
+        gap: "3px",
+        fontSize: "11px",
+        lineHeight: 1.15,
         borderRadius: "var(--borderRadius-md)",
+        "& .vof-tab-name": {
+          display: "-webkit-box",
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: "vertical",
+          width: "100%",
+        },
         _phone: {
           gap: "2px",
           padding: "6px 1px",
-          fontSize: "10.5px",
-          lineHeight: 1.15,
-          "& .vof-tab-name": {
-            display: "-webkit-box",
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: "vertical",
-            width: "100%",
-          },
+          fontSize: "10px",
         },
         "&:hover": { background: "var(--md-sys-color-surface-container)" },
         "&[data-active]": {

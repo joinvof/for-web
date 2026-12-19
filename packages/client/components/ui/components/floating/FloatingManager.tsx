@@ -146,9 +146,13 @@ function Floating(props: FloatingElement & { mouseX: number; mouseY: number }) {
 
   const position = useFloating(element, floating, {
     placement: placement(),
-    middleware: [offset(5), flip(), shift()],
+    // VOF: keep popups 8px inside the screen, and re-place the profile card
+    // once its content has loaded (it could spill off phones otherwise)
+    middleware: [offset(5), flip(), shift({ padding: 8, crossAxis: true })],
     whileElementsMounted:
-      props.show()?.tooltip || props.show()?.autoComplete
+      props.show()?.tooltip ||
+      props.show()?.autoComplete ||
+      props.show()?.userCard
         ? autoUpdate
         : undefined,
   });

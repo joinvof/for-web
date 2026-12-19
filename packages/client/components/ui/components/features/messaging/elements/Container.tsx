@@ -225,6 +225,8 @@ const Info = styled("div", {
       true: {},
       false: {
         width: "54px",
+        // VOF: narrower avatar column on phones so text gets more room
+        _phone: { width: "44px", paddingInline: "4px" },
       },
     },
   },
@@ -261,6 +263,7 @@ const Content = styled("div", {
     minWidth: 0,
     // VOF: keep long messages at a comfortable reading width on wide screens
     maxWidth: "900px",
+    overflowWrap: "anywhere",
     display: "flex",
     gap: "var(--gap-sm)",
     flexDirection: "column",

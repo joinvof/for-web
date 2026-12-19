@@ -21,6 +21,8 @@ const base = cva({
 
     width: "340px",
     height: "400px",
+    // VOF: never wider than the screen on phones
+    maxWidth: "calc(100vw - 16px)",
 
     borderRadius: "var(--borderRadius-xl)",
   },
@@ -90,6 +92,6 @@ const Grid = styled("div", {
     display: "grid",
     gap: "var(--gap-md)",
     padding: "var(--gap-md)",
-    gridTemplateColumns: "repeat(2, 1fr)",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
   },
 });

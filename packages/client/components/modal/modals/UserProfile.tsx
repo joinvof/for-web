@@ -66,6 +66,13 @@ const Grid = styled("div", {
     display: "grid",
     gap: "var(--gap-md)",
     padding: "var(--gap-md)",
-    gridTemplateColumns: "repeat(3, 1fr)",
+    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+
+    // VOF: two columns on phones so the cards stay readable
+    _phone: {
+      gap: "var(--gap-sm)",
+      padding: "var(--gap-sm)",
+      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    },
   },
 });
