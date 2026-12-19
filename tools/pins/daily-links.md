@@ -1,17 +1,20 @@
 channel: Daily Links
+image: daily-links.png
 ---
-## 🔗 Daily Links
+## 📰 News & Daily Links
 
-**Purpose:** A daily roundup of links and articles curated by the VOF team.
+**Purpose:** Central hub for the daily morning and evening news links shared by Mark.
 
 💡 **What's welcome here:**
-- Admin posts only.
-- Vetted links, sources, and daily reading.
+- Official links from themarkzshow.com.
+- Daily videos and story roundups.
+- Discussion related to news coverage.
 
 🚨 **Safety Reminder:**
-- Admins will **NEVER DM** you first about money, offers, or private info.
-- All official updates are posted here or on themarkzshow.com.
+- Only admins post links here.
+- MarkZ and staff will **NEVER DM** you asking for money or personal info.
+- For reliable info, always check themarkzshow.com.
 
-⚠️ **Disclaimer:** *Do not trust outside sources claiming to be "official." Always check here or themarkzshow.com. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** *Links and discussions here are for community purposes only. Do your own due diligence on any news.*
 
-✨ Read it here first, then talk it over in the Lounge.
+✨ Stay informed, stay free.

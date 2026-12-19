@@ -1,18 +1,18 @@
 channel: RV Discussion
+image: rv-discussion.png
 ---
-## 💱 RV Discussion
+## 💵 RV Currency & Intel
 
-**Purpose:** Discuss the RV, currency news, and the latest intel.
+**Purpose:** The central hub for daily intel, timelines, updates, and Q&A on RV currencies (Dinar, Dong, Zim, etc.).
 
 💡 **What's welcome here:**
-- RV news, rate talk, and intel discussion.
-- Respectful debate and community insights.
+- Respectful questions about timelines and logistics.
+- Discussion on what's unfolding in the RV space.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- Admins, MarkZ, Zester, or staff will **NEVER DM** you.
+- Beware of "*private intel*" offers or outside groups. They are scams.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** *This is a community discussion space only. Nothing here is financial advice. Always do your own due diligence.*
 
-✨ Patience pays. Stay the course.
+✨ Stay informed, stay calm, and forge ahead together.

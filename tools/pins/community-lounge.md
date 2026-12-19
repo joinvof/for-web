@@ -1,18 +1,19 @@
 channel: Community Lounge
+image: community-lounge.png
 ---
-## 💬 Community Lounge
+## 🗣️ Community Lounge
 
-**Purpose:** The main hangout for the VOF family.
+**Purpose:** The casual space for socializing, memes, and off-topic chat.
 
 💡 **What's welcome here:**
-- Everyday chat, introductions, and good vibes.
-- Respectful conversation on any topic.
+- Lighthearted conversation.
+- Tasteful memes, introductions, and community bonding.
+- Sharing wins, encouragement, and laughs.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- Do not respond to unsolicited DMs.
+- All sponsor/business activity stays in official websites or channels.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** This space is community-driven. Keep it kind, light, and respectful.
 
-✨ Pull up a chair. You're among friends.
+✨ Stronger together, even in casual moments.

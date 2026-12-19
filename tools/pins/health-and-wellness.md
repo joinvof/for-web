@@ -1,18 +1,26 @@
 channel: Health and Wellness
+image: health-and-wellness.png
 ---
-## 💊 Health and Wellness
+## 🩺 Health & Wellness
 
-**Purpose:** Healthy living, natural remedies, and wellness support.
+**Purpose:** A space to share and discuss healthy living: mind, body, and spirit.
 
 💡 **What's welcome here:**
-- Fitness, nutrition, and wellness tips.
-- Personal stories and encouragement.
+- Natural wellness practices, supplements, and lifestyle tips.
+- Fitness routines, mental health discussions, and daily habits.
+- Encouragement and accountability for healthier living.
+
+🌿 **Official Resources:**
+🔗 LifeVantage (Protandim)
+💊 BioZox (Code: MZ25)
+🌱 Mr Heals (CBD + Wellness)
+🍄 Freedom Enhancers: Myco Series
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- Admins and sponsors will **NEVER DM** you with health offers.
+- No private sales or unverified products.
+- Share ideas here publicly. DMs requesting purchases are scams.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** *This space is for community discussion and education only. Nothing here is medical advice. Always consult a professional for health decisions.*
 
-✨ Healthy body, sharp mind.
+✨ Freedom starts with a healthy foundation.

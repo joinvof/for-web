@@ -1,18 +1,19 @@
 channel: Prayer Requests
+image: prayer-requests.png
 ---
 ## 🙏 Prayer Requests
 
-**Purpose:** A safe place to share prayer requests and lift each other up.
+**Purpose:** A space to share prayer needs, encouragement, and spiritual support within the Voices of Freedom community.
 
 💡 **What's welcome here:**
-- Prayer requests, praise reports, and encouragement.
-- Kindness and support only.
+- Personal prayer requests.
+- Words of encouragement and uplifting scripture/quotes.
+- Collective prayers for the community and the world.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- **No DMs from admins, staff, or sponsors.** If someone messages you privately asking for money, it's a scam.
+- Keep requests and responses in the channel so everyone can see and join in.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** *This is a community space for spiritual encouragement. Participation is voluntary, and all faith backgrounds are welcome.*
 
-✨ No one walks alone here.
+✨ Together in prayer, we rise and forge ahead with hope.

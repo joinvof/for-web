@@ -2,17 +2,19 @@ channel: Car Talk
 ---
 ## 🚗 Car Talk
 
-**Purpose:** Cars, trucks, rides, and everything automotive.
+**Purpose:** A community space to discuss all things cars, from daily drivers to dream builds.
 
 💡 **What's welcome here:**
-- Your rides, projects, and repairs.
-- Car news and buying advice.
+- Maintenance tips & DIY fixes 🔧
+- Classic cars, restorations, and mods 🚘
+- Car news, events, and industry updates 📰
+- Stories from the road: road trips, first cars, and funny car moments 🛣️
 
-🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+🚨 **Guidelines:**
+- Respect everyone's rides, from beaters to supercars.
+- No spam, sales, or unverified parts/services.
+- Keep debates fun (manual vs. automatic, Ford vs. Chevy 😉).
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** *Advice here is for educational & entertainment purposes. Always use certified mechanics for repairs and safety-critical work.*
 
-✨ Keep it between the lines.
+✨ Because every great journey starts with turning the key.
