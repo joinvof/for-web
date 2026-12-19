@@ -1,6 +1,6 @@
-channel: Tips and Tricks
+channel: Tips and Tutorials
 ---
-## 📚 Tips and Tricks · 4. Selections, painting and cloning
+## 📚 Tips · 4. Selections, painting and cloning
 
 🔲 **Select tools:** freehand, rectangle, ellipse and **magic wand** (picks similar colors in one tap). Select first, then edit only that area.
 

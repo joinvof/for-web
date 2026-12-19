@@ -9,7 +9,7 @@ channel: Help and Support
 - What you tried and what happened
 - A screenshot if you can (crop out anything private)
 
-Check ❓ **FAQ** and 📚 **Tips and Tricks** first; most first-run questions are answered there. Private problem? Email **support@parfaitly.app**.
+Check ❓ **FAQ** and 📚 **Tips and Tutorials** first; most first-run questions are answered there. Private problem? Email **support@parfaitly.app**.
 
 🔒 The team will **never DM you** first asking for passwords, codes or payment.
 

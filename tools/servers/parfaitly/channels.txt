@@ -15,7 +15,7 @@
   🛟 Help and Support | Stuck? Ask here
   🐞 Bug Reports | Something broken? Tell us
   💡 Feature Ideas | Ideas welcome, no promises
-  📚 Tips and Tricks (read-only) | How-to guides from the team
+  📚 Tips and Tutorials (read-only) | How-to guides from the team
 💬 COMMUNITY
   💬 Lounge | Off-topic chat
   🧰 Free Resources | Fonts, textures, free stock (credit it)

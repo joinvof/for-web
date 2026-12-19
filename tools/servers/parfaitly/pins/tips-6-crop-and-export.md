@@ -1,6 +1,6 @@
-channel: Tips and Tricks
+channel: Tips and Tutorials
 ---
-## 📚 Tips and Tricks · 6. Crop, canvas and export
+## 📚 Tips · 6. Crop, canvas and export
 
 📐 **Crop** to tighten your shot. **Canvas size presets** set the shape for where your picture is going.
 

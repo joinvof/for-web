@@ -1,6 +1,6 @@
-channel: Tips and Tricks
+channel: Tips and Tutorials
 ---
-## 📚 Tips and Tricks · 3. AI cutouts
+## 📚 Tips · 3. AI cutouts
 
 ✂️ **AI cutout and AI wand:** tap a subject and Parfaitly lifts it onto its own layer. The AI runs on your phone, so your photo never leaves it.
 

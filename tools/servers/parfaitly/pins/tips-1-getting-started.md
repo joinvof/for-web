@@ -1,6 +1,6 @@
-channel: Tips and Tricks
+channel: Tips and Tutorials
 ---
-## 📚 Tips and Tricks · 1. Getting started
+## 📚 Tips · 1. Getting started
 
 📲 **Install it:** open **parfaitly.app** in Chrome, then choose **Install app** or **Add to Home screen**. No sign-up, no account.
 

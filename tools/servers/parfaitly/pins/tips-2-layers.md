@@ -1,6 +1,6 @@
-channel: Tips and Tricks
+channel: Tips and Tutorials
 ---
-## 📚 Tips and Tricks · 2. Layers
+## 📚 Tips · 2. Layers
 
 Every photo, cutout and piece of text sits on its own **layer**, so you can change one thing without wrecking the rest.
 

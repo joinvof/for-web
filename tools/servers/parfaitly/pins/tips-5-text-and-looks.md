@@ -1,6 +1,6 @@
-channel: Tips and Tricks
+channel: Tips and Tutorials
 ---
-## 📚 Tips and Tricks · 5. Text, Looks and blend modes
+## 📚 Tips · 5. Text, Looks and blend modes
 
 🔤 **Text:** 142 fonts, with **outline** and **shadow**. An outline keeps text readable on busy photos (the classic meme look).
 
