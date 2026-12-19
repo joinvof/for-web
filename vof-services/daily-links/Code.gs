@@ -157,16 +157,13 @@ function postLatest() {
  *  oldest first (new emails wait until the backlog is done, so everything stays in date order). */
 function goLive() {
   installTriggers();
-  const n = getPending_(sinceMs_()).length;
-  if (n) startBackfill();
-  console.log(n ? `Posting ${n} older emails since ${CONFIG.BACKFILL_SINCE}, 4 every 30 min. You'll get an email when done.`
-    : 'No backlog to post.');
+  startBackfill();
+  console.log(`Posting older emails since ${CONFIG.BACKFILL_SINCE}, 4 every 30 min, then new ones as they arrive. ` +
+    `You'll get an email when the backlog is done. If Google's daily Gmail limit is used up, it simply starts once it resets.`);
 }
 
 function installTriggers() {
   checkSetup();
-  getOrCreateLabel_(CONFIG.POSTED_LABEL);
-  getOrCreateLabel_(CONFIG.ERROR_LABEL);
   if (!props_().getProperty('VOF_LIVE_AFTER')) props_().setProperty('VOF_LIVE_AFTER', String(Date.now()));
   deleteTriggers_('processNew');
   ScriptApp.newTrigger('processNew').timeBased().everyMinutes(15).create();
@@ -196,7 +193,7 @@ function startBackfill() {
   deleteTriggers_('backfillTick');
   props_().setProperty('BACKFILL_STATS', '{"ok":0,"err":0}');
   ScriptApp.newTrigger('backfillTick').timeBased().everyMinutes(CONFIG.BACKFILL_EVERY_MIN).create();
-  console.log(`Backfill started: ${getPending_(sinceMs_()).length} emails, oldest first.`);
+  console.log('Backfill started, oldest first.');
   backfillTick();
 }
 
@@ -658,6 +655,11 @@ function guarded_(name, fn) {
   try {
     fn();
   } catch (e) {
+    if (/too many times for one day/i.test(String(e.message))) {
+      // Google's daily quota (Gmail or mail): nothing is lost, the next run after the reset carries on.
+      console.warn(`${name}: Google daily limit reached, will retry automatically after it resets. (${e.message})`);
+      return;
+    }
     const key = 'lasterr_' + name, sig = String(e.message).slice(0, 200);
     const last = JSON.parse(props_().getProperty(key) || '{}');
     if (last.sig !== sig || Date.now() - (last.at || 0) > 6 * 3600 * 1000) {
