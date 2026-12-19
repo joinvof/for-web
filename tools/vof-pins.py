@@ -59,8 +59,9 @@ def main():
     cards = load_cards(folder)
     state_path = os.path.join(folder, ".posted.json")
     posted = json.load(open(state_path)) if os.path.exists(state_path) else {}
-    todo = [c for c in cards if c["file"] not in posted]
-    print(f"{len(cards)} cards, {len(todo)} not posted yet.")
+    # Not posted yet, or posted in the old layout (image under the text).
+    todo = [c for c in cards if c["file"] not in posted or (c["image"] and isinstance(posted[c["file"]], str))]
+    print(f"{len(cards)} cards, {len(todo)} to post.")
     if dry:
         for c in todo:
             print(f"  {c['file']} -> {c['channel']}" + (f" (+ {os.path.basename(c['image'])})" if c["image"] else ""))
@@ -79,14 +80,19 @@ def main():
             if not cid:
                 print(f"  ! {c['file']}: no channel named {c['channel']!r}, skipped")
                 continue
-            body = {"content": c["text"], "nonce": uuid.uuid4().hex}
+            old = posted.get(c["file"])
+            if isinstance(old, str):  # old layout: one message with the image under the text
+                vof.call("DELETE", f"/channels/{cid}/messages/{old}")
+            ids = {}
             if c["image"]:
-                body["attachments"] = [art.upload("attachments", c["image"])]
-            msg = vof.call("POST", f"/channels/{cid}/messages", body)
-            vof.call("POST", f"/channels/{cid}/messages/{msg['_id']}/pin")
-            posted[c["file"]] = msg["_id"]
+                # Image goes first as its own message so it shows above the text.
+                att = art.upload("attachments", c["image"])
+                ids["image"] = vof.call("POST", f"/channels/{cid}/messages", {"attachments": [att], "nonce": uuid.uuid4().hex})["_id"]
+            ids["text"] = vof.call("POST", f"/channels/{cid}/messages", {"content": c["text"], "nonce": uuid.uuid4().hex})["_id"]
+            vof.call("POST", f"/channels/{cid}/messages/{ids['text']}/pin")
+            posted[c["file"]] = ids
             json.dump(posted, open(state_path, "w"), indent=1)
-            print(f"  + {c['channel']}: posted and pinned")
+            print(f"  + {c['channel']}: " + ("re-posted with image on top" if old else "posted and pinned"))
         print("Done.")
     finally:
         vof.call("POST", "/auth/session/logout")
