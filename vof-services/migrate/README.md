@@ -65,7 +65,7 @@ What you need first:
    and `/setdescription`.
 2. **The VOF Verify bot on VOF.** VOF: Settings > My Bots > the VOF Verify bot
    (create it if needed) > copy its token. Invite it to the MarkZ server. Give its
-   role **Manage Roles** and **Invite Others**, and drag that role **above
+   role **Manage Roles**, **Assign Roles** and **Invite Others** (this Stoat version lists Assign Roles separately), and drag that role **above
    Moderator** in the role list (above Admin too if Telegram admins should become
    VOF Admins automatically; otherwise the bot asks staff to do it).
 

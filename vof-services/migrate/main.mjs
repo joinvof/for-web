@@ -88,6 +88,18 @@ async function check(settings) {
     line(true, `VOF server "${server.name}"`);
     const roles = server.roles ?? {};
     const name = id => roles[id]?.name;
+
+    // The bot's own role needs these, and must rank above the roles it hands out.
+    const mine = (await vof.request('GET', `/servers/${settings.serverId}/members/${me._id}`).catch(() => null))?.roles ?? [];
+    let allow = BigInt(server.default_permissions ?? 0);
+    for (const id of mine) allow |= BigInt(roles[id]?.permissions?.a ?? 0);
+    const PERMS = { 'Manage Roles': 1n << 3n, 'Assign Roles': 1n << 9n, 'Invite Others': 1n << 25n };
+    const missing = Object.entries(PERMS).filter(([, bit]) => !(allow & bit)).map(([n]) => n);
+    line(!missing.length, missing.length ? `VOF bot's role is missing: ${missing.join(', ')}` : 'VOF bot has Manage Roles, Assign Roles and Invite Others');
+    const top = Math.min(...mine.map(id => roles[id]?.rank ?? Infinity));
+    const above = id => !roles[id] || top < (roles[id].rank ?? Infinity);
+    line(above(settings.modRoleId), above(settings.modRoleId) ? 'VOF bot\'s role is above Moderator' : 'Drag the VOF bot\'s role above Moderator in Server Settings > Roles');
+    if (!above(settings.adminRoleId)) console.log('  --  Bot role is below Admin: Telegram admins get an alert to staff instead of the Admin role (fine).');
     line(!!name(settings.adminRoleId), `Admin role: ${name(settings.adminRoleId) ?? `not found (${settings.adminRoleId || 'ADMIN_ROLE_ID empty'})`}`);
     line(!!name(settings.modRoleId), `Moderator role: ${name(settings.modRoleId) ?? `not found (${settings.modRoleId || 'MOD_ROLE_ID empty'})`}`);
     const og = settings.ogRoleId || state.ogRoleId || Object.entries(roles).find(([, r]) => r.name?.toLowerCase() === settings.ogRoleName.toLowerCase())?.[0];
