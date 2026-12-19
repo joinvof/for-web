@@ -46,6 +46,7 @@ import { DevelopmentPage } from "./interface/Development";
 import { Discover } from "./interface/Discover";
 import { Friends } from "./interface/Friends";
 import { HomePage } from "./interface/Home";
+import { NotFoundPage } from "./interface/NotFound";
 import { ServerHome } from "./interface/ServerHome";
 import { ChannelPage } from "./interface/channels/ChannelPage";
 import "./serviceWorkerInterface";
@@ -166,7 +167,8 @@ const routes = () => (
         <Route path="/*" component={ServerHome} />
       </Route>
       <Route path="/channel/:channel/*" component={ChannelPage} />
-      <Route path="/*" component={HomePage} />
+      <Route path={["/", "/app", "/home"]} component={HomePage} />
+      <Route path="/*" component={NotFoundPage} />
     </Route>
   </Route>
 );
