@@ -12,8 +12,8 @@ image: health-and-wellness.png
 
 🌿 **Official Resources:**
 🔗 LifeVantage (Protandim)
-💊 BioZox (Code: MZ25)
-🌱 Mr Heals (CBD + Wellness)
+💊 [BioZox](https://biozox.com) (Code: MZ25)
+🌱 [Mr Heals](https://mrheals.com) (CBD + Wellness)
 🍄 Freedom Enhancers: Myco Series
 
 🚨 **Safety Reminder:**
