@@ -33,6 +33,7 @@ export const config = {
   enforceFriendRequests: flag("ENFORCE_FRIEND_REQUESTS"),
   enforceMasquerade: flag("ENFORCE_MASQUERADE"),
   enforceBots: flag("ENFORCE_BOTS"),
+  enforceAvatars: flag("ENFORCE_AVATARS"),
   allowedLinkDomains: (env.ALLOWED_LINK_DOMAINS ?? "joinvof.com").split(","),
 };
 
@@ -52,6 +53,8 @@ const MESSAGES = {
     "Only Verified members can send friend requests. You can still accept requests sent to you.",
   masquerade: "Posting under another name is not allowed.",
   bots: "Only VOF staff can create bots.",
+  avatars:
+    "Profile pictures are for Verified members only. Get Verified to add one.",
 };
 
 // ---------------------------------------------------------------- logging
@@ -261,13 +264,20 @@ export const rules = [
     method: "PATCH",
     re: /^\/users\/([^/]+)$/,
     identify: true,
-    check: (ctx) =>
-      config.enforceNames &&
-      !ctx.who?.staff &&
-      typeof ctx.json?.display_name === "string" &&
-      reservedHit(ctx.json.display_name)
-        ? "name"
-        : null,
+    check: (ctx) => {
+      if (
+        config.enforceNames &&
+        !ctx.who?.staff &&
+        typeof ctx.json?.display_name === "string" &&
+        reservedHit(ctx.json.display_name)
+      )
+        return "name";
+      // Impostors copy staff photos, so new profile pictures need Verified.
+      // Removing a picture is always allowed.
+      if (config.enforceAvatars && !ctx.who?.verified && ctx.json?.avatar)
+        return "avatars";
+      return null;
+    },
     after: (ctx, res) =>
       res.status < 300 &&
       ctx.json?.display_name !== undefined &&

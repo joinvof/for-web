@@ -15,6 +15,7 @@ It is our own code and has no dependencies beyond Node.js.
 | No images or files in messages, DMs included | Members without the Verified role | `ENFORCE_UPLOADS` |
 | Can't send friend requests (accepting one is fine). Stoat already only lets friends DM each other, so this means only Verified members and staff can start a DM | Members without the Verified role | `ENFORCE_FRIEND_REQUESTS` |
 | Can't post under another name ("masquerade"), which Stoat allows in DMs by default | Everyone except staff | `ENFORCE_MASQUERADE` |
+| Can't set a profile picture (removing one is fine), since impostors copy staff photos | Members without the Verified role | `ENFORCE_AVATARS` |
 | Can't create bots | Everyone except staff | `ENFORCE_BOTS` |
 
 Staff means instance admins (`privileged`) and anyone holding a role listed in

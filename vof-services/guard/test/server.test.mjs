@@ -226,6 +226,22 @@ test("friend requests need Verified, accepting is fine", async () => {
   );
 });
 
+test("profile pictures need Verified, removing is fine", async () => {
+  assert.equal(
+    (await call("PATCH", "/users/@me", "member", { avatar: "A1" })).body.reason,
+    "avatars",
+  );
+  assert.equal(
+    (await call("PATCH", "/users/@me", "member", { remove: ["Avatar"] }))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await call("PATCH", "/users/@me", "verified", { avatar: "A1" })).status,
+    200,
+  );
+});
+
 test("bots are staff only", async () => {
   assert.equal(
     (await call("POST", "/bots/create", "verified", { name: "b" })).status,
