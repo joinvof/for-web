@@ -219,7 +219,10 @@ export function ChannelTabs(props: {
         navigate(`/server/${ch.serverId}/channel/${ch.id}`);
       }}
     >
-      <Show when={splitEmoji(ch.name)} fallback={<Name>{ch.name}</Name>}>
+      <Show
+        when={splitEmoji(ch.name)}
+        fallback={<Name class="vof-tab-name">{ch.name}</Name>}
+      >
         {(parts) => (
           <>
             <Emoji placement={props.placement}>
@@ -235,7 +238,7 @@ export function ChannelTabs(props: {
                 />
               </Show>
             </Emoji>
-            <Name>{parts()[1]}</Name>
+            <Name class="vof-tab-name">{parts()[1]}</Name>
           </>
         )}
       </Show>
@@ -369,7 +372,7 @@ export function ChannelTabs(props: {
                 draggable={false}
               />
             </Emoji>
-            <Name>All</Name>
+            <Name class="vof-tab-name">All</Name>
           </Tab>
           <Show when={groups().pinned.length}>
             <Pinned placement={props.placement} aria-label="Pinned channels">
@@ -413,7 +416,12 @@ const Emoji = styled("span", {
   variants: {
     placement: {
       top: { width: "18px", height: "18px", fontSize: "16px" },
-      side: { width: "28px", height: "28px", fontSize: "24px" },
+      side: {
+        width: "28px",
+        height: "28px",
+        fontSize: "24px",
+        _phone: { width: "26px", height: "26px", fontSize: "22px" },
+      },
     },
   },
 });
@@ -455,7 +463,12 @@ const Tabs = styled("div", {
         margin: "0 var(--gap-md) var(--gap-md) 0",
         borderRadius: "var(--borderRadius-xl)",
         background: "var(--md-sys-color-surface-container-low)",
-        _phone: { width: "92px" },
+        // VOF: thin Telegram-style rail on phones so messages get the width
+        _phone: {
+          width: "68px",
+          padding: "3px",
+          margin: "0 2px 6px 0",
+        },
       },
     },
   },
@@ -518,6 +531,10 @@ const Switcher = styled("button", {
         fontSize: "11px",
         textAlign: "center",
         borderBottom: "1px solid var(--md-sys-color-outline-variant)",
+        _phone: {
+          padding: "8px 2px",
+          "& > span": { display: "none" },
+        },
       },
     },
   },
@@ -560,6 +577,18 @@ const Tab = styled("button", {
         lineHeight: 1.2,
         padding: "10px 4px",
         borderRadius: "var(--borderRadius-md)",
+        _phone: {
+          gap: "2px",
+          padding: "6px 1px",
+          fontSize: "10.5px",
+          lineHeight: 1.15,
+          "& .vof-tab-name": {
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            width: "100%",
+          },
+        },
         "&:hover": { background: "var(--md-sys-color-surface-container)" },
         "&[data-active]": {
           background: "var(--md-sys-color-secondary-container)",
