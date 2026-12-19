@@ -5,7 +5,7 @@ Usage (on the droplet, next to vof-channels.py):
   VOF_SERVER_ID=<id> python3 vof-server-art.py --icon icon.png [--banner banner.png]
 Logs in at a hidden prompt (same as vof-channels.py), uploads to the file server, then updates the server.
 """
-import importlib.util, json, mimetypes, os, sys, urllib.request, uuid
+import importlib.util, json, mimetypes, os, sys, time, urllib.error, urllib.request, uuid
 
 here = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("vofch", os.path.join(here, "vof-channels.py"))
@@ -25,11 +25,22 @@ def upload(tag, path):
     req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
     req.add_header("x-session-token", vof.TOKEN)
     req.add_header("User-Agent", "vof-server-art/1.0")
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return json.loads(r.read())["id"]
-    except urllib.error.HTTPError as e:
-        sys.exit(f"Upload of {name} failed: {e.code} {e.read().decode(errors='replace')[:300]}")
+    for attempt in range(20):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read())["id"]
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode(errors="replace")
+            if e.code == 429:
+                try:
+                    wait = json.loads(msg).get("retry_after", 10000) / 1000
+                except ValueError:
+                    wait = 10
+                print(f"    (rate limited, waiting {wait:.0f}s...)", flush=True)
+                time.sleep(wait + 0.5)
+                continue
+            sys.exit(f"Upload of {name} failed: {e.code} {msg[:300]}")
+    sys.exit(f"Gave up uploading {name} after repeated rate limits")
 
 
 def main():
