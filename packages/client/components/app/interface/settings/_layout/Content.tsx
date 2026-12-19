@@ -4,8 +4,12 @@ import { Motion, Presence } from "solid-motionone";
 import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
+import { Trans } from "@lingui/solid/macro";
+
+import { useState } from "@revolt/state";
 import { Breadcrumbs, IconButton, Text } from "@revolt/ui";
 
+import MdArrowBack from "@material-design-icons/svg/outlined/arrow_back.svg?component-solid";
 import MdClose from "@material-design-icons/svg/outlined/close.svg?component-solid";
 
 import { SettingsList } from "..";
@@ -24,6 +28,7 @@ export function SettingsContent(props: {
   action: Accessor<(() => JSX.Element) | undefined>;
 }) {
   const { navigate } = useSettingsNavigation();
+  const { diagDrawer } = useState();
   const reduceMotion =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -33,6 +38,24 @@ export function SettingsContent(props: {
       <Show when={props.page()}>
         <InnerContent class="settings_cont">
           <InnerColumn>
+            <PhoneBar>
+              <BarButton
+                class="vof-settings-back"
+                onClick={() => diagDrawer()?.setShown(false)}
+              >
+                <MdArrowBack />
+                <Trans>All settings</Trans>
+              </BarButton>
+              <Show when={props.onClose}>
+                <BarButton
+                  class="vof-settings-close"
+                  onClick={() => props.onClose?.()}
+                >
+                  <Trans>Close</Trans>
+                  <MdClose />
+                </BarButton>
+              </Show>
+            </PhoneBar>
             <Show when={props.page() !== "account"}>
               <Text class="title" size="large">
                 <Breadcrumbs
@@ -215,6 +238,57 @@ const CloseAction = styled("div", {
 
     _tablet: {
       display: "none",
+    },
+  },
+});
+
+/**
+ * Back / close bar shown on phones and tablets, where the ESC button is hidden
+ */
+const PhoneBar = styled("div", {
+  base: {
+    display: "none",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: "8px",
+    position: "sticky",
+    top: 0,
+    zIndex: 3,
+    paddingBlock: "4px",
+    background: "var(--md-sys-color-surface-container-low)",
+
+    _tablet: { display: "flex" },
+    _phone: { justifyContent: "space-between" },
+
+    "& .vof-settings-back": {
+      display: "none",
+      _phone: { display: "flex" },
+    },
+  },
+});
+
+/**
+ * Pill button used in the phone bar
+ */
+const BarButton = styled("button", {
+  base: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    minHeight: "44px",
+    padding: "0 16px",
+    border: "none",
+    borderRadius: "999px",
+    cursor: "pointer",
+    fontSize: "0.95rem",
+    fontWeight: 600,
+    color: "var(--md-sys-color-on-secondary-container)",
+    background: "var(--md-sys-color-secondary-container)",
+
+    "& svg": {
+      width: "20px",
+      height: "20px",
+      fill: "currentColor",
     },
   },
 });
