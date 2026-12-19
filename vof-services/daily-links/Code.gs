@@ -16,6 +16,8 @@
  *   dryRunBackfill()  – lists the backlog since BACKFILL_SINCE in the log. Posts nothing.
  *   startBackfill()   – posts the backlog, oldest first, paced. stopBackfill() stops it.
  *   retryErrors()     – re-tries emails that failed (label "VOF-Error").
+ *   undoPosts()       – stops the backfill, deletes every message this bot posted in Daily Links and
+ *                       forgets what was posted, so startBackfill() can redo it all cleanly.
  *   uninstall()       – removes all triggers.
  *
  * Bot token lives in Project Settings → Script properties → VOF_BOT_TOKEN (never in this file).
@@ -29,7 +31,7 @@ const CONFIG = {
   VOF_CHANNEL_NAME: 'Daily Links',               // found by name; or paste the ID below
   VOF_CHANNEL_ID: '',
   ALERT_CHANNEL_NAME: '',   // optional staff-only channel for error alerts (alerts always go by email too)
-  MSG_LIMIT: 1900,          // VOF allows 2000 per message, counted in UTF-8 bytes; leave headroom
+  MSG_LIMIT: 5900,          // bytes; VOF's message_length is raised to 6000 in Revolt.toml so a post fits in one message
 
   // ---- Gmail ----
   SENDER_FILTER: 'theoriginalmarkz@gmail.com',
@@ -220,6 +222,34 @@ function retryErrors() {
     processMessage_(p, {});
   });
   console.log(`Retried ${retry.length} email(s).`);
+}
+
+/** Stops the backfill, deletes all of this bot's messages in Daily Links, and clears the "posted" records. */
+function undoPosts() {
+  deleteTriggers_('backfillTick');
+  const me = vofCall_('get', '/users/@me');
+  if (!me.ok) throw new Error(`VOF rejected the bot token (${me.status})`);
+  const ch = channel_().id;
+  let deleted = 0;
+  for (let round = 0; round < 10; round++) {
+    const r = vofCall_('get', `/channels/${ch}/messages?limit=100`);
+    if (!r.ok) throw new Error(`Couldn't read Daily Links (${r.status}): ${r.text}`);
+    const mine = (Array.isArray(r.json) ? r.json : (r.json.messages || [])).filter(m => m.author === me.json._id);
+    if (!mine.length) break;
+    mine.forEach(m => {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const d = vofCall_('delete', `/channels/${ch}/messages/${m._id}`);
+        if (d.ok || d.status === 404) { deleted++; break; }
+        if (d.status === 429) { Utilities.sleep(((d.json && d.json.retry_after) || 3000) + 300); continue; }
+        throw new Error(`Couldn't delete a message (${d.status}): ${d.text}`);
+      }
+      Utilities.sleep(250);
+    });
+  }
+  const keys = props_().getKeys().filter(k => k.indexOf(STATE) === 0);
+  keys.forEach(k => props_().deleteProperty(k));
+  props_().deleteProperty('BACKFILL_STATS');
+  console.log(`Deleted ${deleted} bot message(s) and cleared ${keys.length} posted record(s). Run startBackfill() to post again.`);
 }
 
 function uninstall() {

@@ -9,7 +9,7 @@ It is a Google Apps Script that runs in the Google account that receives Mark's 
 - Every 15 minutes, it searches Gmail (through the Gmail API advanced service, whose limits are far higher than GmailApp's daily quota) for `from:theoriginalmarkz@gmail.com` mail from the last day or so. It uses a dated search, not a label, so the old Gmail filter isn't needed and old mail isn't scanned. That old scanning is what used up the daily Gmail quota.
 - It keeps emails whose subject starts with a weekday or says "links". It skips Reset Intelligence, Fwd: and Re:.
 - It pulls out the links (at least 3, with no garbled titles) and finds that day's show on Mark's YouTube channel. It waits up to 3 hours for the show to go up.
-- It posts Markdown through `POST /channels/{id}/messages` with `x-bot-token`. VOF allows 2,000 characters per message, so a long list is split into 2–3 messages, and the reminder footer goes on the last one.
+- It posts Markdown through `POST /channels/{id}/messages` with `x-bot-token`. Each post is one message: VOF's `message_length` is raised to 6,000 bytes in Revolt.toml (the stock limit is 2,000). A post that is still too long is split, with the footer on the last part.
   - Article links are written `[title](<url>)`, so VOF doesn't add a preview card for each one. Only the video link gets a preview.
   - Each part is sent with an `Idempotency-Key`, so a retry can't post it twice.
 - The "already posted" state is kept in Script Properties as `vof_<gmailMessageId>` (`ok` / `partial` / `err`). Each email also gets the Gmail label `VOF-Posted` or `VOF-Error`.
