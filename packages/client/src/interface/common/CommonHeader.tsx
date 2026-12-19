@@ -8,7 +8,7 @@ import { useLingui } from "@lingui/solid/macro";
 import { css } from "styled-system/css";
 
 import { useState } from "@revolt/state";
-import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
+import { usePrimarySidebar } from "../channels/text/channelTabsLayout";
 
 /**
  * Wrapper for header icons which adds the chevron on the
@@ -17,6 +17,7 @@ import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
  */
 export function HeaderIcon(props: { children: JSX.Element }) {
   const state = useState();
+  const primarySidebar = usePrimarySidebar();
   const { t } = useLingui();
 
   return (
@@ -25,11 +26,7 @@ export function HeaderIcon(props: { children: JSX.Element }) {
       onClick={() => {
         const ad = state.appDrawer();
         if (ad) ad.setShown(false);
-        else
-          state.layout.toggleSectionState(
-            LAYOUT_SECTIONS.PRIMARY_SIDEBAR,
-            true,
-          );
+        else primarySidebar.toggle();
       }}
       use:floating={{
         tooltip: {
@@ -49,12 +46,7 @@ export function HeaderIcon(props: { children: JSX.Element }) {
         <Match when={state.appDrawer()}>
           <MdArrowBack />
         </Match>
-        <Match
-          when={state.layout.getSectionState(
-            LAYOUT_SECTIONS.PRIMARY_SIDEBAR,
-            true,
-          )}
-        >
+        <Match when={primarySidebar.open()}>
           <BiRegularChevronLeft size={20} />
           {props.children}
         </Match>

@@ -12,8 +12,8 @@ import { useClient, useUser } from "@revolt/client";
 import { useModals } from "@revolt/modal";
 import { useLocation, useParams, useSmartParams } from "@revolt/routing";
 import { useState } from "@revolt/state";
-import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
 
+import { usePrimarySidebar } from "./channels/text/channelTabsLayout";
 import { HomeSidebar, ServerList, ServerSidebar } from "./navigation";
 
 const MainBar = styled("div", {
@@ -46,6 +46,7 @@ export const Sidebar = (props: {
 
   const params = useParams<{ server: string }>();
   const location = useLocation();
+  const primarySidebar = usePrimarySidebar();
 
   return (
     <MainBar class="main_bar">
@@ -74,8 +75,7 @@ export const Sidebar = (props: {
       />
       <Show
         when={
-          state.layout.getSectionState(LAYOUT_SECTIONS.PRIMARY_SIDEBAR, true) &&
-          !location.pathname.startsWith("/discover")
+          primarySidebar.open() && !location.pathname.startsWith("/discover")
         }
       >
         <Switch fallback={<Home />}>

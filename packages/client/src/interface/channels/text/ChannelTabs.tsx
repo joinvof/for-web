@@ -128,7 +128,17 @@ export function ChannelTabs(props: {
                 navigate(`/server/${ch.serverId}/channel/${ch.id}`)
               }
             >
-              <Name>{ch.name}</Name>
+              <Show
+                when={props.placement === "side" && splitEmoji(ch.name)}
+                fallback={<Name>{ch.name}</Name>}
+              >
+                {(parts) => (
+                  <>
+                    <Emoji>{parts()[0]}</Emoji>
+                    <Name>{parts()[1]}</Name>
+                  </>
+                )}
+              </Show>
               <Show when={ch.id !== props.channel.id && ch.unread}>
                 <Show
                   when={ch.mentions?.size}
@@ -144,6 +154,20 @@ export function ChannelTabs(props: {
     </Show>
   );
 }
+
+/**
+ * Split a leading emoji off a channel name, Telegram-topic style
+ */
+function splitEmoji(name: string): [string, string] | undefined {
+  const match = name.match(
+    /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\uFE0F\u200D\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}]*)\s*(.+)$/u,
+  );
+  return match ? [match[1], match[2]] : undefined;
+}
+
+const Emoji = styled("span", {
+  base: { fontSize: "22px", lineHeight: 1 },
+});
 
 const Tabs = styled("div", {
   base: {
@@ -165,14 +189,14 @@ const Tabs = styled("div", {
       side: {
         flexDirection: "column",
         gap: "2px",
-        width: "200px",
+        width: "96px",
         overflowY: "auto",
         overflowX: "hidden",
         padding: "var(--gap-sm)",
         margin: "0 var(--gap-md) var(--gap-md) 0",
         borderRadius: "var(--borderRadius-xl)",
         background: "var(--md-sys-color-surface-container-low)",
-        _phone: { width: "108px" },
+        _phone: { width: "84px" },
       },
     },
   },
@@ -196,10 +220,13 @@ const Switcher = styled("button", {
     placement: {
       top: { padding: "8px" },
       side: {
-        padding: "8px 10px",
+        flexDirection: "column",
+        gap: "2px",
+        padding: "8px 4px",
         marginBottom: "4px",
+        fontSize: "11px",
+        textAlign: "center",
         borderBottom: "1px solid var(--md-sys-color-outline-variant)",
-        _phone: { flexDirection: "column", gap: "2px", fontSize: "11px" },
       },
     },
   },
@@ -234,19 +261,18 @@ const Tab = styled("button", {
         },
       },
       side: {
-        textAlign: "start",
-        padding: "10px 12px",
+        flexDirection: "column",
+        textAlign: "center",
+        gap: "4px",
+        fontSize: "12px",
+        lineHeight: 1.2,
+        padding: "10px 4px",
         borderRadius: "var(--borderRadius-md)",
         "&:hover": { background: "var(--md-sys-color-surface-container)" },
         "&[data-active]": {
           background: "var(--md-sys-color-secondary-container)",
           boxShadow: "inset 3px 0 0 var(--md-sys-color-primary)",
-        },
-        _phone: {
-          flexDirection: "column",
-          textAlign: "center",
-          fontSize: "12px",
-          padding: "10px 6px",
+          "& span": { color: "var(--md-sys-color-primary)" },
         },
       },
     },

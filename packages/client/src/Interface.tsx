@@ -24,12 +24,14 @@ import { LoadingScreen } from "@revolt/ui";
 
 import { SlideDrawer } from "../components/ui/components/navigation/SlideDrawer";
 import { Sidebar } from "./interface/Sidebar";
+import { usePrimarySidebar } from "./interface/channels/text/channelTabsLayout";
 
 /**
  * Application layout
  */
 const Interface = (props: { children: JSX.Element }) => {
   const state = useState();
+  const primarySidebar = usePrimarySidebar();
   const client = useClient();
   const { openModal } = useModals();
   const { isLoggedIn, isSwapping, lifecycle } = useClientLifecycle();
@@ -121,10 +123,7 @@ const Interface = (props: { children: JSX.Element }) => {
               <Content
                 ref={setContRef}
                 class="app_body"
-                sidebar={state.layout.getSectionState(
-                  LAYOUT_SECTIONS.PRIMARY_SIDEBAR,
-                  true,
-                )}
+                sidebar={primarySidebar.open()}
               >
                 {props.children}
               </Content>
