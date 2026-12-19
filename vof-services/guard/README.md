@@ -17,6 +17,8 @@ It is our own code and has no dependencies beyond Node.js.
 | Can't post under another name ("masquerade"), which Stoat allows in DMs by default | Everyone except staff | `ENFORCE_MASQUERADE` |
 | Can't set a profile picture (removing one is fine), since impostors copy staff photos | Members without the Verified role | `ENFORCE_AVATARS` |
 | Can't create bots | Everyone except staff | `ENFORCE_BOTS` |
+| An invite code makes one account only. (Stoat marks a code as used but still accepts it again.) Used codes are kept in `/data/used-invites.txt` | Everyone | `ENFORCE_ONE_USE_INVITES` |
+| Names that belong to a member who moved over from Telegram (their @username, and staff display names) can't be taken by anyone else, in any look-alike spelling. The list comes from the migration bot (`vof-services/migrate`) | Everyone except staff and the owner | `RESERVED_NAMES_URL` (empty = off) |
 
 Staff means instance admins (`privileged`) and anyone holding a role listed in
 `STAFF_ROLE_IDS` in the MarkZ server (`VOF_SERVER_ID`). Verified means the
