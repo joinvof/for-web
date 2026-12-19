@@ -2,9 +2,9 @@
 
 Draft layout for the Parfaitly community server on chat.joinvof.com (from the Parfaitly handoff, 12-19).
 
-- `channels.txt`: 4 categories, 18 channels (16 text, 2 voice)
+- `channels.txt`: 4 categories, 18 channels (16 text, 2 voice, 5 read-only)
 - `roles.txt`: Team, Moderator, Beta Tester
-- `pins/`: one welcome card per text channel, posted by a "Parfaitly" bot
+- `pins/`: one welcome card per text channel, plus 6 how-to cards in Tips and Tricks, posted by a "Parfaitly" bot
 - `art/`: server icon (the circle-safe Parfaitly avatar) and banner
 
 ## Run on the droplet
