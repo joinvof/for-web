@@ -6,6 +6,11 @@
         "userSymbol": "YouTube",
         "version": "v3",
         "serviceId": "youtube"
+      },
+      {
+        "userSymbol": "Gmail",
+        "version": "v1",
+        "serviceId": "gmail"
       }
     ]
   },

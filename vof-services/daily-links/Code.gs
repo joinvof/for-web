@@ -207,10 +207,12 @@ function retryErrors() {
   const retry = [];
   keys.forEach(k => {
     props_().deleteProperty(k);
-    const m = GmailApp.getMessageById(k.slice(STATE.length));
-    if (m) retry.push({ msg: m, thread: m.getThread() });
+    try {
+      const m = wrap_(gmail_().Users.Messages.get('me', k.slice(STATE.length), { format: 'full' }));
+      retry.push({ msg: m, thread: threadOf_(m) });
+    } catch (e) { console.warn('Email no longer there: ' + k); }
   });
-  const errLabel = GmailApp.getUserLabelByName(CONFIG.ERROR_LABEL);
+  const errLabel = labelId_(CONFIG.ERROR_LABEL, false);
   retry.sort((a, b) => a.msg.getDate() - b.msg.getDate());
   retry.forEach((p, i) => {
     if (errLabel) p.thread.removeLabel(errLabel);
@@ -285,33 +287,101 @@ function markDone_(p, status) {
 }
 
 // ======================= GMAIL =======================
+// Uses the Gmail API advanced service (Services → Gmail API), not GmailApp. Its limits are far higher than
+// GmailApp's daily "Service invoked too many times for one day: gmail" quota that stopped the old bot.
 
-/** Mark's qualifying emails since `sinceMs`, oldest first. Uses a dated Gmail search (not a label),
- *  so old mail is never scanned and the Gmail filter/label isn't needed. */
-function getAllQualifying_(sinceMs) {
+function gmail_() {
+  if (typeof Gmail === 'undefined') {
+    throw new Error('Turn on the Gmail API service: in the editor, click + next to Services, pick "Gmail API", click Add.');
+  }
+  return Gmail;
+}
+
+/** Mark's qualifying emails since `sinceMs`, oldest first. `skipDone` skips already-handled ones before
+ *  downloading them. Uses a dated Gmail search, so old mail is never scanned and no label/filter is needed. */
+function getAllQualifying_(sinceMs, skipDone) {
   const afterDay = fmt_(new Date(sinceMs - 86400000), 'yyyy/MM/dd'); // a day early; exact cutoff below
   const q = `from:(${CONFIG.SENDER_FILTER}) after:${afterDay} -in:trash -in:spam`;
+  const ids = [];
+  let pageToken;
+  do {
+    const r = gmail_().Users.Messages.list('me', { q: q, maxResults: 100, pageToken: pageToken });
+    (r.messages || []).forEach(m => ids.push(m.id));
+    pageToken = r.nextPageToken;
+  } while (pageToken && ids.length < 500);
   const out = [];
-  for (let start = 0; start < 500; start += 100) {
-    const threads = GmailApp.search(q, start, 100);
-    threads.forEach(t => t.getMessages().forEach(m => {
-      if (m.getDate().getTime() >= sinceMs && qualifies_(m)) out.push({ msg: m, thread: t });
-    }));
-    if (threads.length < 100) break;
-  }
+  ids.forEach(id => {
+    if (skipDone && props_().getProperty(STATE + id)) return;
+    const m = wrap_(gmail_().Users.Messages.get('me', id, { format: 'full' }));
+    if (m.getDate().getTime() >= sinceMs && qualifies_(m)) out.push({ msg: m, thread: threadOf_(m) });
+  });
   out.sort((a, b) => a.msg.getDate() - b.msg.getDate());
   return out;
 }
 
 function getPending_(sinceMs) {
-  return getAllQualifying_(sinceMs).filter(p => !props_().getProperty(STATE + p.msg.getId()));
+  return getAllQualifying_(sinceMs, true);
 }
 
 function latest_() {
-  const items = getAllQualifying_(Date.now() - 14 * 86400000);
+  const items = getAllQualifying_(Date.now() - 14 * 86400000, false);
   if (!items.length) throw new Error('No daily links email from Mark in the last 14 days.');
   return items[items.length - 1];
 }
+
+/** Gives a Gmail API message the same methods the rest of the script uses (getSubject, getBody, ...). */
+function wrap_(raw) {
+  const h = {};
+  ((raw.payload && raw.payload.headers) || []).forEach(x => { h[x.name.toLowerCase()] = x.value; });
+  let html = '', plain = '';
+  const walk = part => {
+    if (!part) return;
+    const type = (part.mimeType || '').toLowerCase();
+    if (part.body && part.body.data && !part.filename) {
+      const text = Utilities.newBlob(Utilities.base64DecodeWebSafe(part.body.data)).getDataAsString('UTF-8');
+      if (type === 'text/html' && !html) html = text;
+      else if (type === 'text/plain' && !plain) plain = text;
+    }
+    (part.parts || []).forEach(walk);
+  };
+  walk(raw.payload);
+  const date = new Date(Number(raw.internalDate));
+  const labels = raw.labelIds || [];
+  return {
+    getId: () => raw.id,
+    threadId: raw.threadId,
+    getDate: () => date,
+    getSubject: () => h.subject || '',
+    getFrom: () => h.from || '',
+    getBody: () => html,
+    getPlainBody: () => plain,
+    isInTrash: () => labels.indexOf('TRASH') !== -1,
+    getThread: () => ({ getPermalink: () => 'https://mail.google.com/mail/#all/' + raw.threadId }),
+  };
+}
+
+/** Label helpers for the audit trail. A labelling hiccup never blocks or repeats a post. */
+function threadOf_(m) {
+  const change = (key, labelId) => {
+    if (!labelId) return;
+    try { gmail_().Users.Threads.modify({ [key]: [labelId] }, 'me', m.threadId); }
+    catch (e) { console.warn('Label change failed: ' + e.message); }
+  };
+  return { addLabel: id => change('addLabelIds', id), removeLabel: id => change('removeLabelIds', id) };
+}
+
+const LABEL_IDS_ = {};
+function labelId_(name, create) {
+  if (LABEL_IDS_[name]) return LABEL_IDS_[name];
+  try {
+    const found = (gmail_().Users.Labels.list('me').labels || []).find(l => l.name === name);
+    if (found) return (LABEL_IDS_[name] = found.id);
+    if (create === false) return null;
+    return (LABEL_IDS_[name] = gmail_().Users.Labels.create({ name: name }, 'me').id);
+  } catch (e) { console.warn('Label lookup failed: ' + e.message); return null; }
+}
+
+function getOrCreateLabel_(name) { return labelId_(name, true); }
 
 function qualifies_(m) {
   if (m.isInTrash()) return false;
@@ -326,9 +396,6 @@ function sinceMs_() {
   return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime();
 }
 
-function getOrCreateLabel_(name) {
-  return GmailApp.getUserLabelByName(name) || GmailApp.createLabel(name);
-}
 
 // ======================= PARSING (unchanged from the Telegram version) =======================
 

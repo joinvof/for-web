@@ -6,7 +6,7 @@ It is a Google Apps Script that runs in the Google account that receives Mark's 
 
 ## How it works
 
-- Every 15 minutes, it searches Gmail for `from:theoriginalmarkz@gmail.com` mail from the last day or so. It uses a dated search, not a label, so the old Gmail filter isn't needed and old mail isn't scanned. That old scanning is what used up the daily Gmail quota.
+- Every 15 minutes, it searches Gmail (through the Gmail API advanced service, whose limits are far higher than GmailApp's daily quota) for `from:theoriginalmarkz@gmail.com` mail from the last day or so. It uses a dated search, not a label, so the old Gmail filter isn't needed and old mail isn't scanned. That old scanning is what used up the daily Gmail quota.
 - It keeps emails whose subject starts with a weekday or says "links". It skips Reset Intelligence, Fwd: and Re:.
 - It pulls out the links (at least 3, with no garbled titles) and finds that day's show on Mark's YouTube channel. It waits up to 3 hours for the show to go up.
 - It posts Markdown through `POST /channels/{id}/messages` with `x-bot-token`. VOF allows 2,000 characters per message, so a long list is split into 2–3 messages, and the reminder footer goes on the last one.
