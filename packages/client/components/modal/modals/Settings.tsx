@@ -26,7 +26,13 @@ export function SettingsModal(
   createEffect(
     on(contRef, (cont) => {
       if (!cont || sDrawer) return;
-      sDrawer = new SlideDrawer(cont, rootRef!);
+      // VOF: on phones open on the settings menu, unless a page was asked for
+      sDrawer = new SlideDrawer(
+        cont,
+        rootRef!,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        !!(props.context as any)?.page,
+      );
       setDiagDrawer(sDrawer);
     }),
   );

@@ -1,8 +1,11 @@
 import { Accessor, For, Setter, Show, onMount } from "solid-js";
 
+import { Trans } from "@lingui/solid/macro";
 import { styled } from "styled-system/jsx";
 
 import { Column, OverflowingText } from "@revolt/ui";
+
+import MdClose from "@material-design-icons/svg/outlined/close.svg?component-solid";
 
 // import MdError from "@material-design-icons/svg/filled/error.svg?component-solid";
 // import MdOpenInNew from "@material-design-icons/svg/filled/open_in_new.svg?component-solid";
@@ -22,6 +25,7 @@ export function SettingsSidebar(props: {
   list: Accessor<SettingsList<unknown>>;
   setPage: Setter<string | undefined>;
   page: Accessor<string | undefined>;
+  onClose?: () => void;
 }) {
   const { navigate } = useSettingsNavigation();
 
@@ -39,6 +43,17 @@ export function SettingsSidebar(props: {
       <div use:invisibleScrollable>
         <Content class="content">
           <Column gap="lg">
+            <Show when={props.onClose}>
+              <PhoneHeader>
+                <span>
+                  <Trans>Settings</Trans>
+                </span>
+                <PhoneClose onClick={() => props.onClose?.()}>
+                  <Trans>Close</Trans>
+                  <MdClose />
+                </PhoneClose>
+              </PhoneHeader>
+            </Show>
             {props.list().prepend}
             <For each={props.list().entries}>
               {(category) => (
@@ -162,5 +177,47 @@ const CategoryTitle = styled("span", {
     marginInlineEnd: "20px",
 
     color: "var(--md-sys-color-outline)",
+  },
+});
+
+/**
+ * Title + close row, only on phones (the ESC button is hidden there)
+ */
+const PhoneHeader = styled("div", {
+  base: {
+    display: "none",
+    alignItems: "center",
+    justifyContent: "space-between",
+    fontSize: "1.25rem",
+    fontWeight: 700,
+    paddingInlineEnd: "12px",
+
+    _phone: { display: "flex" },
+  },
+});
+
+/**
+ * Close button in the phone header
+ */
+const PhoneClose = styled("button", {
+  base: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    minHeight: "44px",
+    padding: "0 16px",
+    border: "none",
+    borderRadius: "999px",
+    cursor: "pointer",
+    fontSize: "0.95rem",
+    fontWeight: 600,
+    color: "var(--md-sys-color-on-secondary-container)",
+    background: "var(--md-sys-color-secondary-container)",
+
+    "& svg": {
+      width: "20px",
+      height: "20px",
+      fill: "currentColor",
+    },
   },
 });

@@ -23,9 +23,10 @@ import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
 import { LoadingScreen } from "@revolt/ui";
 
 import { SlideDrawer } from "../components/ui/components/navigation/SlideDrawer";
+import { setRoleColourTheme } from "../components/ui/components/utils/readableColour";
+import { usePrimarySidebar } from "./interface/channels/text/channelTabsLayout";
 import { Sidebar } from "./interface/Sidebar";
 import { WelcomeTour } from "./interface/WelcomeTour";
-import { usePrimarySidebar } from "./interface/channels/text/channelTabsLayout";
 
 /**
  * Application layout
@@ -33,6 +34,14 @@ import { usePrimarySidebar } from "./interface/channels/text/channelTabsLayout";
 const Interface = (props: { children: JSX.Element }) => {
   const state = useState();
   const primarySidebar = usePrimarySidebar();
+
+  // VOF: let role colours adapt to the current theme
+  createEffect(() =>
+    setRoleColourTheme({
+      darkMode: state.theme.activeTheme.darkMode,
+      highContrast: state.theme.m3Contrast >= 0.5,
+    }),
+  );
   const client = useClient();
   const { openModal } = useModals();
   const { isLoggedIn, isSwapping, lifecycle } = useClientLifecycle();
