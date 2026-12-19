@@ -1,0 +1,7 @@
+# sample
+INFO
+  announcements (read-only) | Official updates from MarkZ
+  rules (read-only)
+GENERAL
+  general chat
+  Live Room (voice)
