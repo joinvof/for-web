@@ -310,6 +310,21 @@ const Config: SettingsConfiguration<{ server: Server }> = {
         {
           entries: [
             {
+              href: "/legal/help.html",
+              icon: <Symbol size={20}>help</Symbol>,
+              title: <Trans>Help & tips</Trans>,
+            },
+            {
+              href: "/legal/terms.html",
+              icon: <Symbol size={20}>gavel</Symbol>,
+              title: <Trans>Terms</Trans>,
+            },
+            {
+              href: "/legal/privacy.html",
+              icon: <Symbol size={20}>shield</Symbol>,
+              title: <Trans>Privacy</Trans>,
+            },
+            {
               href: "https://github.com/joinvof/for-web",
               icon: <MdMemory {...iconSize(20)} />,
               title: <Trans>Source Code</Trans>,

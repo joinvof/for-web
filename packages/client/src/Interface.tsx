@@ -24,6 +24,7 @@ import { LoadingScreen } from "@revolt/ui";
 
 import { SlideDrawer } from "../components/ui/components/navigation/SlideDrawer";
 import { Sidebar } from "./interface/Sidebar";
+import { WelcomeTour } from "./interface/WelcomeTour";
 import { usePrimarySidebar } from "./interface/channels/text/channelTabsLayout";
 
 /**
@@ -128,6 +129,7 @@ const Interface = (props: { children: JSX.Element }) => {
                 {props.children}
               </Content>
             </Layout>
+            <WelcomeTour />
           </Match>
         </Switch>
 

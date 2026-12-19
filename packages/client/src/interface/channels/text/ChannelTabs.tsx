@@ -4,6 +4,7 @@ import type { Channel } from "stoat.js";
 import { styled } from "styled-system/jsx";
 import { ulid } from "ulid";
 
+import { ChannelContextMenu } from "@revolt/app";
 import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
 
@@ -208,6 +209,9 @@ export function ChannelTabs(props: {
       type="button"
       placement={props.placement}
       data-channel={ch.id}
+      use:floating={{
+        contextMenu: () => <ChannelContextMenu channel={ch} />,
+      }}
       aria-selected={!allOpen() && ch.id === props.channel.id}
       data-active={!allOpen() && ch.id === props.channel.id ? "" : undefined}
       onClick={() => {
