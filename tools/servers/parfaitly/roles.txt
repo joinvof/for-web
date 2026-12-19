@@ -1,0 +1,4 @@
+# Parfaitly server roles, highest first. Format: name | colour | hoist | permissions
+Team | #EF476F | hoist | ManageChannel, ManageCustomisation, ManageRole, ManagePermissions, KickMembers, BanMembers, TimeoutMembers, AssignRoles, ManageNicknames, RemoveAvatars, ManageMessages, ManageWebhooks, Masquerade, MuteMembers, DeafenMembers, MoveMembers, MentionEveryone, MentionRoles
+Moderator | #3D5AFE | hoist | KickMembers, TimeoutMembers, ManageNicknames, RemoveAvatars, ManageMessages, MuteMembers, DeafenMembers, MoveMembers
+Beta Tester | #FFC43D | hoist |
