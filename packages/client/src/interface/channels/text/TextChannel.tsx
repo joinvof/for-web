@@ -27,6 +27,7 @@ import {
 } from "@revolt/ui";
 import { VoiceChannelCallCardMount } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
 
+import { HeaderIcon } from "../../common/CommonHeader";
 import { ChannelHeader } from "../ChannelHeader";
 import { ChannelPageProps } from "../ChannelPage";
 
@@ -206,7 +207,17 @@ export function TextChannel(props: ChannelPageProps) {
   return (
     <>
       <Header placement="primary">
-        <Show when={!allActive()} fallback={<AllTitle>All messages</AllTitle>}>
+        <Show
+          when={!allActive()}
+          fallback={
+            <>
+              <HeaderIcon>
+                <span />
+              </HeaderIcon>
+              <AllTitle>All messages</AllTitle>
+            </>
+          }
+        >
           <ChannelHeader
             channel={props.channel}
             sidebarState={sidebarState}

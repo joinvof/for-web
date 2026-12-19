@@ -165,7 +165,7 @@ export function ChannelTabs(props: {
   // keep the selected tab in view
   createEffect(
     on(
-      () => [props.channel.id, visible()] as const,
+      () => [allOpen() ? "all" : props.channel.id, visible()] as const,
       ([id, shown]) =>
         shown &&
         requestAnimationFrame(() =>
@@ -357,6 +357,7 @@ export function ChannelTabs(props: {
             role="tab"
             type="button"
             placement={props.placement}
+            data-channel="all"
             aria-selected={allOpen()}
             data-active={allOpen() ? "" : undefined}
             onClick={() => setAllOpen(true)}
@@ -449,12 +450,12 @@ const Tabs = styled("div", {
       },
       side: {
         flexDirection: "column",
-        width: "96px",
+        width: "112px",
         padding: "var(--gap-sm)",
         margin: "0 var(--gap-md) var(--gap-md) 0",
         borderRadius: "var(--borderRadius-xl)",
         background: "var(--md-sys-color-surface-container-low)",
-        _phone: { width: "84px" },
+        _phone: { width: "92px" },
       },
     },
   },
@@ -608,7 +609,8 @@ const Name = styled("span", {
     minWidth: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
-    overflowWrap: "anywhere",
+    overflowWrap: "break-word",
+    hyphens: "auto",
   },
 });
 

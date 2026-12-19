@@ -229,17 +229,65 @@ function generateMaterialYouScheme(
     shadow: hexFromArgb(scheme.shadow),
   };
 
-  // VOF: the default accent uses our fixed brand palette instead of the
-  // generated one; a member who picks their own accent gets Material You.
-  if (accent.toUpperCase() === VOF_ACCENT) {
-    return { ...colours, ...(darkMode ? VOF_DARK : VOF_LIGHT) };
-  }
-
-  return colours;
+  // VOF: always use our fixed brand palette (members pick Dark/Light and
+  // Normal/High contrast in Appearance, not their own colours).
+  void accent;
+  const high = contrast >= 0.5;
+  return {
+    ...colours,
+    ...(darkMode ? VOF_DARK : VOF_LIGHT),
+    ...(high ? (darkMode ? VOF_DARK_HIGH : VOF_LIGHT_HIGH) : {}),
+  };
 }
 
-/** Default accent that switches on the VOF palette */
-const VOF_ACCENT = "#0E214D";
+/** High contrast on top of VOF_DARK: brighter text, stronger lines */
+const VOF_DARK_HIGH: Partial<MaterialColours> = {
+  primary: "#FFD24D",
+  "on-primary": "#000000",
+  "primary-container": "#22397A",
+  "on-primary-container": "#FFFFFF",
+  secondary: "#D6E0FF",
+  "secondary-container": "#2A4590",
+  "on-secondary-container": "#FFFFFF",
+  tertiary: "#FF7A8A",
+  "on-tertiary": "#000000",
+  "surface-dim": "#000000",
+  surface: "#030915",
+  "surface-container-lowest": "#000000",
+  "surface-container-low": "#030915",
+  "surface-container": "#08132D",
+  "surface-container-high": "#102049",
+  "surface-container-highest": "#1A2F66",
+  "on-surface": "#FFFFFF",
+  "on-surface-variant": "#E3E8F5",
+  outline: "#B6C3E6",
+  "outline-variant": "#7486B8",
+  error: "#FF8A80",
+  "on-error": "#000000",
+};
+
+/** High contrast on top of VOF_LIGHT: near-black text, dark lines */
+const VOF_LIGHT_HIGH: Partial<MaterialColours> = {
+  primary: "#06122E",
+  "on-primary": "#FFFFFF",
+  "primary-container": "#C4CEEA",
+  "on-primary-container": "#000000",
+  secondary: "#26314F",
+  "secondary-container": "#D3DAEE",
+  "on-secondary-container": "#000000",
+  tertiary: "#8A0F1F",
+  "on-tertiary": "#FFFFFF",
+  "surface-container-low": "#F2F4FA",
+  "surface-container": "#E9EDF7",
+  "surface-container-high": "#DEE3F2",
+  "surface-container-highest": "#D3DAEE",
+  "on-surface": "#000000",
+  "on-surface-variant": "#1F2840",
+  outline: "#2E3A5C",
+  "outline-variant": "#6E7AA0",
+  error: "#A00000",
+  "on-error": "#FFFFFF",
+};
 
 /** VOF "Midnight Navy": dark navy surfaces with gold accents */
 const VOF_DARK: Partial<MaterialColours> = {

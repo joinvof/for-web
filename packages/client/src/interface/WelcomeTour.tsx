@@ -294,7 +294,7 @@ const Body = styled("div", {
     lineHeight: 1.5,
     color: "#c9d1e6",
     "& p": { margin: "6px 0" },
-    "& ul": { margin: "6px 0", paddingLeft: "18px" },
+    "& ul": { margin: "6px 0", paddingLeft: "18px", listStyle: "disc" },
     "& li": { margin: "4px 0" },
     "& b": { color: "#fff" },
   },

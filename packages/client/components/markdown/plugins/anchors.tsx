@@ -22,6 +22,9 @@ const link = cva({
   base: {
     cursor: "pointer",
     color: "var(--md-sys-color-primary) !important",
+    // VOF: underline so links stand out in every theme, not by colour alone
+    textDecoration: "underline",
+    textUnderlineOffset: "2px",
   },
 });
 

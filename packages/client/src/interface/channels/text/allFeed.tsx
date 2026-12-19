@@ -11,7 +11,10 @@ import { useNavigate } from "@revolt/routing";
  * Whether the All tab is open. Starts open so members land on it,
  * like Telegram's "All" topic.
  */
-const [allOpen, setAllOpen] = createSignal(true);
+const [allOpen, setAllOpen] = createSignal(
+  // land on All, unless the app was opened straight to a channel
+  !location.pathname.includes("/channel/"),
+);
 export { allOpen, setAllOpen };
 
 /**
