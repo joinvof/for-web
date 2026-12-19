@@ -3,6 +3,8 @@ import { Component, Match, Switch, createMemo } from "solid-js";
 import { useClient } from "@revolt/client";
 import { Navigate, useParams } from "@revolt/routing";
 
+import { landingChannel } from "./landing";
+
 /**
  * Server home component
  */
@@ -17,8 +19,9 @@ export const ServerHome: Component = () => {
       <Match when={!server()}>
         <Navigate href={"/"} />
       </Match>
-      <Match when={server().defaultChannel}>
-        <Navigate href={`channel/${server().defaultChannel!.id}`} />
+      {/* VOF: first visit to a server opens its lounge / welcome channel */}
+      <Match when={landingChannel(server())}>
+        <Navigate href={`channel/${landingChannel(server())!.id}`} />
       </Match>
     </Switch>
   );

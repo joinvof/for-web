@@ -3,7 +3,11 @@ import { Portal } from "solid-js/web";
 
 import { styled } from "styled-system/jsx";
 
+import { useClient } from "@revolt/client";
+import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
+
+import { landingPath } from "./landing";
 
 /**
  * Layout key remembering that this device has finished the tour
@@ -128,6 +132,8 @@ const cards = (): Card[] => [
  */
 export function WelcomeTour() {
   const state = useState();
+  const client = useClient();
+  const navigate = useNavigate();
   const [open, setOpen] = createSignal(false);
   const [index, setIndex] = createSignal(0);
   const CARDS = cards();
@@ -142,6 +148,12 @@ export function WelcomeTour() {
   const close = () => {
     state.layout.setSectionState(SEEN_KEY, true, false);
     setOpen(false);
+
+    // VOF: after the cards, take new members to the Community Lounge
+    if (!FORCED) {
+      const first = state.ordering.orderedServers(client())[0];
+      if (first) navigate(landingPath(first));
+    }
   };
 
   const last = () => index() === CARDS.length - 1;

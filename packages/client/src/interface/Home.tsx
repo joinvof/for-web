@@ -28,6 +28,8 @@ import MdRateReview from "@material-design-icons/svg/filled/rate_review.svg?comp
 import MdSettings from "@material-design-icons/svg/filled/settings.svg?component-solid";
 
 import Wordmark from "../../public/assets/web/wordmark.svg?component-solid";
+import { setAllOpen } from "./channels/text/allFeed";
+import { landingPath } from "./landing";
 
 import { HeaderIcon } from "./common/CommonHeader";
 
@@ -104,13 +106,21 @@ export function HomePage() {
   const state = useState();
 
   // VOF: when the app first opens, go straight to the member's first server
-  // (the community) instead of this page. Home stays reachable for DMs.
+  // (the community), where they left off (first time: its Community
+  // Lounge), instead of this page. Home stays reachable for DMs.
   createEffect(() => {
     if (landedOnServer) return;
     const first = state.ordering.orderedServers(client())[0];
     if (first) {
       landedOnServer = true;
-      navigate(`/server/${first.id}`, { replace: true });
+      // back where they left off; on the very first visit, the lounge
+      const last = state.layout.getLastActiveServerPath(first.id);
+      if (last.includes("/channel/")) {
+        setAllOpen(false);
+        navigate(last, { replace: true });
+      } else {
+        navigate(landingPath(first), { replace: true });
+      }
     }
   });
 

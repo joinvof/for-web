@@ -135,6 +135,10 @@ const base = cva({
     borderRadius: "var(--borderRadius-md)",
     minHeight: "1em",
 
+    // VOF: hover/mention highlight stops with the text instead of filling
+    // the whole window
+    maxWidth: "980px",
+
     transition: "background-color var(--transitions-fast)",
 
     "& a:hover": {
