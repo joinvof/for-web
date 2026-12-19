@@ -11,6 +11,7 @@ Cards are posted by a bot account (default "MarkZShow", shown as "MarkZ Show" wi
 logo) that the script creates, adds to the server and gives the ADMIN role. You log in as the
 server owner; the bot's token never leaves the droplet. The "X pinned a message" notices are
 kept (they're clickable); add --no-pin-notice to remove them.
+--redo=daily-links.md re-posts just that card (new image/text), keeps it pinned.
 --repin unpins and re-pins every posted card to bring the pin notices back.
 
 Each card is a .md file:
@@ -141,6 +142,7 @@ def main():
     fresh = "--fresh" in sys.argv
     keep_quiet = "--no-pin-notice" in sys.argv
     repin = "--repin" in sys.argv
+    redo = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--redo=")]
     sid = os.environ.get("VOF_SERVER_ID")
     if len(args) != 1 or not sid:
         sys.exit(__doc__)
@@ -148,7 +150,10 @@ def main():
     cards = load_cards(folder)
     state_path = os.path.join(folder, ".posted.json")
     posted = {} if fresh else (json.load(open(state_path)) if os.path.exists(state_path) else {})
-    todo = [c for c in cards if c["file"] not in posted]
+    for fn in redo:
+        if fn not in {c["file"] for c in cards}:
+            sys.exit(f"--redo: no card file named {fn}")
+    todo = [c for c in cards if c["file"] not in posted or c["file"] in redo]
     print(f"{len(cards)} cards, {len(todo)} to post." + (" FRESH: every message in every channel will be deleted first." if fresh else ""))
     if dry:
         for c in todo:
@@ -192,6 +197,12 @@ def main():
             if not cid:
                 print(f"  ! {c['file']}: no channel named {c['channel']!r}, skipped")
                 continue
+            old = posted.get(c["file"])
+            if c["file"] in redo and isinstance(old, dict):
+                # Replace this card: delete its old image/text messages and their pin notice.
+                for mid in old.values():
+                    vof.call("DELETE", f"/channels/{cid}/messages/{mid}", ok=(404,))
+                remove_pin_notices(cid)
             ids = {}
             if c["image"]:
                 # Image goes first as its own message so it shows above the text.

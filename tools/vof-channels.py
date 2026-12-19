@@ -33,7 +33,7 @@ MENTION_EVERYONE = 1 << 37
 MEMBER_FORBIDDEN = MANAGE_CHANNEL | MANAGE_SERVER | MANAGE_PERMISSIONS | MANAGE_ROLE | MANAGE_CUSTOMISATION | MENTION_EVERYONE
 
 
-def call(method, path, body=None, bot=None):
+def call(method, path, body=None, bot=None, ok=()):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(API + path, data=data, method=method)
     req.add_header("Content-Type", "application/json")
@@ -49,6 +49,8 @@ def call(method, path, body=None, bot=None):
                 return json.loads(raw) if raw else None
         except urllib.error.HTTPError as e:
             msg = e.read().decode(errors="replace")
+            if e.code in ok:
+                return None
             if e.code == 429:
                 try:
                     wait = json.loads(msg).get("retry_after", 10000) / 1000
