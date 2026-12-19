@@ -10,7 +10,8 @@ Usage (on the droplet, next to vof-channels.py):
 Cards are posted by a bot account (default "MarkZShow", shown as "MarkZ Show" with the show
 logo) that the script creates, adds to the server and gives the ADMIN role. You log in as the
 server owner; the bot's token never leaves the droplet. The "X pinned a message" notices are
-removed after pinning.
+kept (they're clickable); add --no-pin-notice to remove them.
+--repin unpins and re-pins every posted card to bring the pin notices back.
 
 Each card is a .md file:
   channel: Coffee with MarkZ        <- channel name (emoji prefix optional)
@@ -121,19 +122,25 @@ def wipe_channel(cid):
         n += len(ids)
 
 
-def remove_pin_notices(cid):
+def remove_notices(cid, kind):
     msgs = vof.call("GET", f"/channels/{cid}/messages?limit=10")
     if isinstance(msgs, dict):
         msgs = msgs.get("messages", [])
     for m in msgs:
-        if (m.get("system") or {}).get("type") == "message_pinned":
+        if (m.get("system") or {}).get("type") == kind:
             vof.call("DELETE", f"/channels/{cid}/messages/{m['_id']}")
+
+
+def remove_pin_notices(cid):
+    remove_notices(cid, "message_pinned")
 
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry-run" in sys.argv
     fresh = "--fresh" in sys.argv
+    keep_quiet = "--no-pin-notice" in sys.argv
+    repin = "--repin" in sys.argv
     sid = os.environ.get("VOF_SERVER_ID")
     if len(args) != 1 or not sid:
         sys.exit(__doc__)
@@ -149,7 +156,7 @@ def main():
         return
     if fresh and input("Type DELETE to wipe all messages in all channels: ").strip() != "DELETE":
         sys.exit("Cancelled.")
-    if not todo and not fresh:
+    if not todo and not fresh and not repin:
         return
     vof.login()
     try:
@@ -167,6 +174,18 @@ def main():
                 if n:
                     print(f"  - cleared {n} messages")
             json.dump({}, open(state_path, "w"))
+        if repin:
+            # Unpin + pin again so a clickable "MarkZ Show pinned a message" notice shows in each channel.
+            for c in cards:
+                ids = posted.get(c["file"])
+                if not isinstance(ids, dict):
+                    continue
+                key = norm(c["channel"])
+                cid = by_name.get(key) or next((v for k, v in by_name.items() if k.endswith(key)), None)
+                vof.call("DELETE", f"/channels/{cid}/messages/{ids['text']}/pin", bot=bot)
+                remove_notices(cid, "message_unpinned")
+                vof.call("POST", f"/channels/{cid}/messages/{ids['text']}/pin", bot=bot)
+                print(f"  * {c['channel']}: pin notice added")
         for c in todo:
             key = norm(c["channel"])
             cid = by_name.get(key) or next((v for k, v in by_name.items() if k.endswith(key)), None)
@@ -180,7 +199,8 @@ def main():
                 ids["image"] = vof.call("POST", f"/channels/{cid}/messages", {"attachments": [att], "nonce": uuid.uuid4().hex}, bot=bot)["_id"]
             ids["text"] = vof.call("POST", f"/channels/{cid}/messages", {"content": c["text"], "nonce": uuid.uuid4().hex}, bot=bot)["_id"]
             vof.call("POST", f"/channels/{cid}/messages/{ids['text']}/pin", bot=bot)
-            remove_pin_notices(cid)
+            if keep_quiet:
+                remove_pin_notices(cid)
             posted[c["file"]] = ids
             json.dump(posted, open(state_path, "w"), indent=1)
             print(f"  + {c['channel']}: posted and pinned")
