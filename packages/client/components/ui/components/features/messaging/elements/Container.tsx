@@ -259,6 +259,8 @@ const Body = styled("div", {
 const Content = styled("div", {
   base: {
     minWidth: 0,
+    // VOF: keep long messages at a comfortable reading width on wide screens
+    maxWidth: "900px",
     display: "flex",
     gap: "var(--gap-sm)",
     flexDirection: "column",
