@@ -2,6 +2,7 @@ import { For, Show, createEffect, createMemo, on } from "solid-js";
 
 import type { Channel } from "stoat.js";
 import { styled } from "styled-system/jsx";
+import { ulid } from "ulid";
 
 import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
@@ -12,6 +13,46 @@ import { orderedCategories } from "../../navigation/channels/ordering";
  * Layout key remembering whether tabs sit on the left instead of on top
  */
 const SIDE_KEY = "VOF_CHANNEL_TABS_SIDE";
+
+/**
+ * Channels in a category named "Pinned" are pinned for everyone
+ */
+const isPinned = (title: string) => /\bpinned\b/i.test(title);
+
+/**
+ * Emoji with an animated version bundled in public/emoji-anim
+ * (Noto Emoji Animation by Google, CC BY 4.0)
+ */
+const ANIMATED = new Set([
+  "1f354",
+  "1f382",
+  "1f3af",
+  "1f407",
+  "1f49a",
+  "1f4ac",
+  "1f4da",
+  "1f52e",
+  "1f5f3",
+  "1f608",
+  "1f64f",
+  "1f697",
+  "1f91d",
+  "1f92c",
+  "1f932",
+  "1fa99",
+  "2615",
+  "2708",
+]);
+
+/**
+ * Emoji code as used by the animated file names
+ */
+function emojiCode(emoji: string) {
+  return [...emoji]
+    .filter((c) => c !== "\uFE0F")
+    .map((c) => c.codePointAt(0)!.toString(16))
+    .join("_");
+}
 
 /**
  * Telegram-style channel tabs: a strip above the chat, or a list on the
@@ -57,7 +98,6 @@ export function ChannelTabs(props: {
       server.categories,
       server.channels.map((ch) => ch.id),
     );
-    const isPinned = (title: string) => /\bpinned\b/i.test(title);
 
     const pinned = pick(
       categories
@@ -97,6 +137,33 @@ export function ChannelTabs(props: {
     ),
   );
 
+  const canPin = () => !!props.channel.server?.havePermission("ManageChannel");
+
+  /**
+   * Move a channel into (or out of) the "📌 Pinned" category for everyone
+   */
+  const togglePin = (ch: Channel) => {
+    const server = ch.server;
+    if (!server) return;
+
+    const wasPinned = groups().pinned.some((p) => p.id === ch.id);
+    const categories = (server.categories ?? []).map((category) => ({
+      ...category,
+      channels: category.channels.filter((id) => id !== ch.id),
+    }));
+
+    if (!wasPinned) {
+      let pinned = categories.find((category) => isPinned(category.title));
+      if (!pinned) {
+        pinned = { id: ulid(), title: "\u{1F4CC} Pinned", channels: [] };
+        categories.unshift(pinned);
+      }
+      pinned.channels.push(ch.id);
+    }
+
+    server.edit({ categories });
+  };
+
   const renderTab = (ch: Channel) => (
     <Tab
       role="tab"
@@ -107,16 +174,50 @@ export function ChannelTabs(props: {
       data-active={ch.id === props.channel.id ? "" : undefined}
       onClick={() => navigate(`/server/${ch.serverId}/channel/${ch.id}`)}
     >
-      <Show
-        when={props.placement === "side" && splitEmoji(ch.name)}
-        fallback={<Name>{ch.name}</Name>}
-      >
+      <Show when={splitEmoji(ch.name)} fallback={<Name>{ch.name}</Name>}>
         {(parts) => (
           <>
-            <Emoji>{parts()[0]}</Emoji>
+            <Emoji placement={props.placement}>
+              <Show
+                when={ANIMATED.has(emojiCode(parts()[0]))}
+                fallback={parts()[0]}
+              >
+                <img
+                  src={`/emoji-anim/${emojiCode(parts()[0])}.webp`}
+                  alt={parts()[0]}
+                  loading="lazy"
+                  draggable={false}
+                />
+              </Show>
+            </Emoji>
             <Name>{parts()[1]}</Name>
           </>
         )}
+      </Show>
+      <Show when={canPin()}>
+        <PinButton
+          role="button"
+          tabIndex={-1}
+          data-pinned={
+            groups().pinned.some((p) => p.id === ch.id) ? "" : undefined
+          }
+          title={
+            groups().pinned.some((p) => p.id === ch.id)
+              ? "Unpin for everyone"
+              : "Pin for everyone"
+          }
+          onClick={(e) => {
+            e.stopPropagation();
+            togglePin(ch);
+          }}
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden>
+            <path
+              fill="currentColor"
+              d="M16 3H8v2h1v6l-3 3v2h5v5l1 1 1-1v-5h5v-2l-3-3V5h1z"
+            />
+          </svg>
+        </PinButton>
       </Show>
       <Show when={ch.id !== props.channel.id && ch.unread}>
         <Show when={ch.mentions?.size} fallback={<Dot aria-label="unread" />}>
@@ -218,7 +319,37 @@ function splitEmoji(name: string): [string, string] | undefined {
 }
 
 const Emoji = styled("span", {
-  base: { fontSize: "22px", lineHeight: 1 },
+  base: {
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    lineHeight: 1,
+    "& img": { width: "100%", height: "100%", objectFit: "contain" },
+  },
+  variants: {
+    placement: {
+      top: { width: "18px", height: "18px", fontSize: "16px" },
+      side: { width: "28px", height: "28px", fontSize: "24px" },
+    },
+  },
+});
+
+const PinButton = styled("span", {
+  base: {
+    position: "absolute",
+    top: "2px",
+    right: "2px",
+    display: "none",
+    padding: "3px",
+    borderRadius: "50%",
+    color: "var(--md-sys-color-on-surface-variant)",
+    background: "var(--md-sys-color-surface-container-highest)",
+    "&:hover": { color: "var(--md-sys-color-primary)" },
+    "&[data-pinned]": { color: "var(--md-sys-color-primary)" },
+    "button:hover > &": { display: "flex" },
+    "@media (hover: none)": { display: "flex", opacity: 0.6 },
+  },
 });
 
 const Tabs = styled("div", {
@@ -312,6 +443,7 @@ const Switcher = styled("button", {
 
 const Tab = styled("button", {
   base: {
+    position: "relative",
     flexShrink: 0,
     display: "flex",
     alignItems: "center",
