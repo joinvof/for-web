@@ -1,18 +1,21 @@
 channel: Community Created Art
 ---
-## 🖼️ Community Created Art
+## 🎨 Community Art, Photo & Music
 
-**Purpose:** Original art, photos, and music made by VOF members.
+**Purpose:** A creative corner for sharing original art, photography, and music from within our community.
 
 💡 **What's welcome here:**
-- Your own creations, works in progress, and projects.
-- Encouragement and constructive feedback.
+- Original artwork, sketches, and digital designs
+- Photography: nature, life moments, and creative shots
+- Music and songwriting (originals or covers)
+- Inspiration, techniques, and behind-the-scenes process
 
-🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+🎶 **Celebrate Creativity:**
+Whether you paint, play, sing, or shoot, this is your place to express and inspire. We welcome all skill levels and mediums.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+🚨 **Community Guidelines:**
+- Keep all content family-friendly and original (or credited).
+- No spam or unrelated links.
+- Respect every creator. No AI image spam or reposting without permission.
 
-✨ Your talent belongs here.
+✨ ***Create boldly. Inspire others. Forge art that moves freedom forward.***

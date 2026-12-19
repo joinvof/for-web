@@ -1,17 +1,22 @@
 channel: Civilly Disobedient · Partner
 ---
-## 🤬 Civilly Disobedient · Partner
+## 🇺🇸 Civilly Disobedient: Official Store
 
-**Purpose:** Official updates from Civilly Disobedient, an official VOF partner brand.
+Where freedom meets fashion.
+Shop bold, unapologetic apparel and official gear from The Original MarkZ, made for those who stand their ground and speak their mind.
 
-💡 **What's welcome here:**
-- Partner posts only.
-- New releases, drops, and community offers.
+🧢 **Featured:**
+- The Original MarkZ Official Merch
+- Civilly Disobedient Signature Apparel
+- Limited-Edition Patriotic Designs
 
-🚨 **Safety Reminder:**
-- Admins will **NEVER DM** you first about money, offers, or private info.
-- All official updates are posted here or on themarkzshow.com.
+🛒 **Shop Now:**
+👉 https://civillydisobedient.co
 
-⚠️ **Disclaimer:** *Do not trust outside sources claiming to be "official." Always check here or themarkzshow.com. Nothing here is financial, medical, or legal advice.*
+📦 All Civilly Disobedient products ship separately from other brands.
 
-✨ Wear your freedom loud.
+🚨 Civilly Disobedient will **NEVER DM** you. Buy only through the official site.
+
+🔥 Wear your convictions.
+
+**Live free. Be Civilly Disobedient.**

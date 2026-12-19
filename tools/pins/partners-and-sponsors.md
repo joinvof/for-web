@@ -1,17 +1,18 @@
 channel: Partners and Sponsors
+image: partners-and-sponsors.png
 ---
-## 🤝 Partners and Sponsors
+## 🤝 Partners & Sponsors
 
-**Purpose:** Official posts from VOF partners and sponsors, plus exclusive offers for our community.
+**Purpose:** Highlight trusted partners supporting Voices of Freedom and MarkZ's community.
 
 💡 **What's welcome here:**
-- Admin and partner posts only.
-- Partner news, product drops, and member deals.
+- Official sponsor blurbs and links (admins only).
+- Future partner spotlights.
 
 🚨 **Safety Reminder:**
-- Admins will **NEVER DM** you first about money, offers, or private info.
-- All official updates are posted here or on themarkzshow.com.
+- **No DM contact.** Sponsors do not reach out directly.
+- Only use official sites listed here.
 
-⚠️ **Disclaimer:** *Do not trust outside sources claiming to be "official." Always check here or themarkzshow.com. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** *Admins curate this list. Outside promos are not permitted.*
 
-✨ Support the folks who support VOF.
+✨ Support those who support the community.
