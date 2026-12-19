@@ -1,18 +1,18 @@
 channel: Respectful Religion Discussion
 ---
-## ⛪ Respectful Religion Discussion
+## 🙏 Respectful Religion Discussion
 
-**Purpose:** Faith conversations with respect for every member's beliefs.
+**Purpose:** A space for thoughtful, faith-based conversations rooted in mutual respect.
 
 💡 **What's welcome here:**
-- Respectful sharing of faith and scripture.
-- Questions asked and answered with kindness.
+✝️ **Sharing insights, scripture, or experiences of faith.**
+✝️ **Inter-faith understanding and encouragement.**
+✝️ **Questions or reflections handled with grace.**
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+🚫 No debating or attacking beliefs.
+🚫 Approach all discussion with empathy and respect.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** This space is for open dialogue and shared learning, not conversion, preaching, or argument.
 
-✨ Disagree with grace.
+✨ ***Let faith unite us, not divide us.***

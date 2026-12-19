@@ -1,18 +1,19 @@
 channel: Recipe Room
+image: recipe-room.png
 ---
-## 🍔 Recipe Room
+## 🍳 Recipe Room
 
-**Purpose:** Share your favorite recipes and kitchen wins.
+**Purpose:** A community kitchen for sharing recipes, cooking tips, and food creativity.
 
 💡 **What's welcome here:**
-- Recipes, food photos, and cooking tips.
-- Family favorites and meal ideas.
+- Coffee recipes, brewing hacks, and pairings.
+- Healthy meals, family favorites, and cultural dishes.
+- Pictures of your cooking experiments.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- **NO OUTSIDE LINKS!** Share the recipe text directly.
+- No DM promotions or "paid recipe" schemes.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** *This is a community space for sharing food and drink inspiration. Respect dietary choices and keep it fun.*
 
-✨ Good food, good company.
+✨ Food brings us together. Let's forge memories one recipe at a time.

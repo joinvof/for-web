@@ -2,17 +2,22 @@ channel: Wings & Wingtips
 ---
 ## ✈️ Wings & Wingtips
 
-**Purpose:** Wings & Wingtips: travel, aviation, and sharp dressing.
+The Voices of Freedom aviation desk.
 
-💡 **What's welcome here:**
-- Travel stories, aviation talk, and style.
-- Show discussion and member tips.
+From warbirds to widebodies, anything with wings belongs here.
 
-🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+**What belongs here**
+- Plane spotting photos and airshow shots
+- Military aircraft movements and tail-number finds
+- Aviation history: the machines and the people who flew them
+- Flight tracking oddities and unusual patterns
+- Civil aviation news, incidents, and industry moves
+- Pilots, mechanics, and crew: war stories welcome
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+**House rules**
+- Source your claims. Speculation is fine, label it as such.
+- No doxxing private pilots or aircraft owners.
+- Keep politics in the political channels. This one's for the aircraft.
+- Original photos always beat reposts.
 
-✨ Fly high, dress sharp.
+Blue skies and tailwinds. 🛫

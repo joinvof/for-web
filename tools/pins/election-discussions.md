@@ -1,18 +1,18 @@
 channel: Election Discussions
 ---
-## 🗳️ Election Discussions
+## 🗳️ Election Discussion
 
-**Purpose:** Election news and political discussion, kept civil.
+**Purpose:** The central hub for news, verified updates, and respectful discussion surrounding U.S. elections, voting procedures, and political developments.
 
 💡 **What's welcome here:**
-- Election news, polls, and policy talk.
-- Respectful debate. Attack ideas, not people.
+- Factual information, verified updates, and news clips.
+- Thoughtful discussion about election integrity, legislation, and civic engagement.
+- Questions about how to register, vote, or verify information.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- Admins, MarkZ, Zester, or staff will **NEVER DM** you for donations or political activity.
+- Be cautious of partisan bait, fake accounts, or "***inside sources***."
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** This room is for discussion and awareness only. No official voting guidance or endorsements are provided here. Always confirm details with your state's official election office.
 
-✨ Your voice matters. Use it well.
+✨ Stay informed, stay civil, and let truth lead the way. 🇺🇸

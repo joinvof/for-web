@@ -2,16 +2,20 @@ channel: VoF Live Archive
 ---
 ## 🎥 VoF Live Archive
 
-**Purpose:** Archive of past VOF livestreams and replays.
+Welcome to the **Voices of Freedom Live Archive**, the official home for all **VOF live call recordings**.
 
-💡 **What's welcome here:**
-- Admin posts only.
-- Show replays, clips, and timestamps.
+📺 **What You'll Find Here:**
+- Replays from our community's live calls in 🔴 Live Stage.
+- Each recording is labeled by date or topic for quick reference.
+- Watch directly in VOF. No external links needed.
 
-🚨 **Safety Reminder:**
-- Admins will **NEVER DM** you first about money, offers, or private info.
-- All official updates are posted here or on themarkzshow.com.
+💡 **How It Works:**
+- **Newest recordings appear at the bottom.**
+- This is a **read-only archive**: no comments or chat here, to keep things organized.
+- New recordings are posted after each live session ends.
 
-⚠️ **Disclaimer:** *Do not trust outside sources claiming to be "official." Always check here or themarkzshow.com. Nothing here is financial, medical, or legal advice.*
+⚠️ **Important Reminder:**
+Admins will **never DM you** for money, crypto, or "exclusive replays." All official video content is posted ***only here*** in the VoF Live Archive.
 
-✨ Missed a show? It's all here.
+🎬 Missed the live? Just scroll down and hit play.
+**Rise, Watch, and Forge Ahead.** 🇺🇸

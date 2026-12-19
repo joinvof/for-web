@@ -1,18 +1,23 @@
 channel: Gardening & Homesteading
+image: gardening-homesteading.png
 ---
-## 🏡 Gardening & Homesteading
+## 🌾 Gardening & Homesteading
 
-**Purpose:** Gardening, homesteading, and self-reliance.
+**Purpose:** A space to share and discuss self-sufficiency, gardening, livestock, and the homesteading lifestyle, from backyard projects to full off-grid living. 🏡
 
 💡 **What's welcome here:**
-- Garden progress, canning, and livestock tips.
-- Off-grid ideas and preparedness.
+- Garden tips, food preservation, canning, and recipes from your harvest.
+- DIY builds, tools, and sustainable energy projects.
+- Photos of your gardens, animals, or progress (on topic only).
+- Questions, advice, and community support for living free and resourceful.
 
 🚨 **Safety Reminder:**
-- Mark and staff will **NEVER DM** you first about money or private info.
-- Only trust updates shared here or on themarkzshow.com.
-- Outside links or "private intel" offers will be deleted.
+- Admins, moderators, or sponsors will **NEVER DM you** asking for money, donations, or private info.
+- Only trust information shared publicly within verified channels or official community links.
+- Outside promotions, links, or "secret opportunities" will be deleted.
 
-⚠️ **Disclaimer:** *This space is for discussion and community engagement only. Nothing here is financial, medical, or legal advice.*
+⚠️ **Disclaimer:** ***This space is for education, inspiration, and community connection only. Nothing here is financial, medical, or legal advice.***
 
-✨ Grow your own, own your future.
+✨ **Grow freely. Share knowledge. Live prepared.**
+
+**Rise and Forge Ahead.** 🇺🇸
