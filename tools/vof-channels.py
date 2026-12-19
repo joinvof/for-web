@@ -33,12 +33,14 @@ MENTION_EVERYONE = 1 << 37
 MEMBER_FORBIDDEN = MANAGE_CHANNEL | MANAGE_SERVER | MANAGE_PERMISSIONS | MANAGE_ROLE | MANAGE_CUSTOMISATION | MENTION_EVERYONE
 
 
-def call(method, path, body=None):
+def call(method, path, body=None, bot=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(API + path, data=data, method=method)
     req.add_header("Content-Type", "application/json")
     req.add_header("User-Agent", "vof-channels/1.0")
-    if TOKEN:
+    if bot:
+        req.add_header("x-bot-token", bot)
+    elif TOKEN:
         req.add_header("x-session-token", TOKEN)
     for attempt in range(20):
         try:

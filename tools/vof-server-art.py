@@ -15,7 +15,7 @@ spec.loader.exec_module(vof)
 AUTUMN = os.environ.get("VOF_AUTUMN", vof.API.rsplit("/api", 1)[0] + "/autumn")
 
 
-def upload(tag, path):
+def upload(tag, path, bot=None):
     boundary = uuid.uuid4().hex
     name = os.path.basename(path)
     ctype = mimetypes.guess_type(name)[0] or "application/octet-stream"
@@ -23,7 +23,10 @@ def upload(tag, path):
             f"Content-Type: {ctype}\r\n\r\n").encode() + open(path, "rb").read() + f"\r\n--{boundary}--\r\n".encode()
     req = urllib.request.Request(f"{AUTUMN}/{tag}", data=body, method="POST")
     req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
-    req.add_header("x-session-token", vof.TOKEN)
+    if bot:
+        req.add_header("x-bot-token", bot)
+    else:
+        req.add_header("x-session-token", vof.TOKEN)
     req.add_header("User-Agent", "vof-server-art/1.0")
     for attempt in range(20):
         try:
