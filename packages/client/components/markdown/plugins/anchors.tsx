@@ -1,11 +1,13 @@
 import { JSX, Show, splitProps } from "solid-js";
 
 import { Trans } from "@lingui/solid/macro";
+import { WebsiteEmbed } from "stoat.js";
 import { cva } from "styled-system/css";
 
 import { MessageContextMenu, useMessage } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { getChannelIcon } from "@revolt/common/lib/channels";
+import { shouldOpenReader } from "@revolt/common/lib/reader";
 import { DefaultHost, useInstance } from "@revolt/instance";
 import { useModals } from "@revolt/modal";
 import { paramsFromPathname } from "@revolt/routing";
@@ -241,6 +243,56 @@ export function RenderAnchor(
     // All other links
     const state = useState();
     const { openModal } = useModals();
+
+    // VOF: article links from bots and link cards open the instant read popup
+    const { message } = useMessage();
+    if (!localProps.disabled && shouldOpenReader(url, message)) {
+      const embed = message!.embeds?.find((e) => {
+        const embedUrl = (e as WebsiteEmbed).url;
+        if (e.type !== "Website" || !embedUrl) return false;
+        try {
+          return new URL(embedUrl).toString() === url.toString();
+        } catch {
+          return false;
+        }
+      }) as WebsiteEmbed | undefined;
+
+      function onOpenReader(
+        event: MouseEvent & { currentTarget: HTMLAnchorElement },
+      ) {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        openModal({
+          type: "reader",
+          url,
+          display: event.currentTarget.innerText?.trim() || undefined,
+          preview: embed
+            ? {
+                title: embed.title ?? undefined,
+                description: embed.description ?? undefined,
+                siteName: embed.siteName ?? undefined,
+                image: embed.image?.proxiedURL ?? undefined,
+                icon: embed.proxiedIconURL ?? undefined,
+              }
+            : undefined,
+        });
+      }
+
+      return (
+        <LinkComponent
+          {...remoteProps}
+          class={link()}
+          disabled={localProps.disabled}
+          dest={localProps.href}
+          href={localProps.href}
+          title={localProps.title ?? localProps.href}
+          target={"_blank"}
+          rel="noreferrer"
+          onClick={onOpenReader}
+        />
+      );
+    }
 
     function onHandleWarning(
       event: MouseEvent & { currentTarget: HTMLAnchorElement },

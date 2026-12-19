@@ -1,0 +1,17 @@
+{
+  "name": "vof-reader",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Instant read for VOF: fetches a news article and returns a clean, text-only version for the in-app reader popup",
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "jsdom": "^26.1.0"
+  }
+}

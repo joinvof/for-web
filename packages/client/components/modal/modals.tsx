@@ -51,6 +51,7 @@ import { MFARecoveryModal } from "./modals/MFARecovery";
 import { OnboardingModal } from "./modals/Onboarding";
 import { PinMessageModal } from "./modals/PinMessage";
 import { PolicyChangeModal } from "./modals/PolicyChange";
+import { ReaderModal } from "./modals/Reader";
 import { RemoveMemberModal } from "./modals/RemoveMember";
 import { RemoveTimeoutModal } from "./modals/RemoveTimeout";
 import { RenameSessionModal } from "./modals/RenameSession";
@@ -160,6 +161,8 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <LeaveServerModal {...modalProps} />;
     case "link_warning":
       return <LinkWarningModal {...modalProps} />;
+    case "reader":
+      return <ReaderModal {...modalProps} />;
     case "mfa_enable_totp":
       return <MFAEnableTOTPModal {...modalProps} />;
     case "mfa_flow":
