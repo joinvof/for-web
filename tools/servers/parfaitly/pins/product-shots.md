@@ -9,6 +9,6 @@ channel: Product Shots
 - Questions on AI cutout, backgrounds, shadows and canvas sizes for shops
 - Tips that worked for your listings
 
-🚫 Selling or links to your shop go in 📣 **Self-Promo**.
+🚫 Show the work, not the sales pitch: no shop links or prices.
 
 ✨ Make it parfaitly.
