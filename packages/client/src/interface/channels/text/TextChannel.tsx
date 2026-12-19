@@ -38,6 +38,7 @@ import { MessageComposition } from "./Composition";
 import { isLargeServer } from "./largeServer";
 import { MemberSidebar } from "./MemberSidebar";
 import { TextSearchSidebar } from "./TextSearchSidebar";
+import { ChannelWatermark } from "./Watermark";
 
 /**
  * State of the channel sidebar
@@ -340,6 +341,7 @@ export function TextChannel(props: ChannelPageProps) {
             </Show>
           </div>
         </Show>
+        <ChannelWatermark channel={props.channel} />
       </Content>
     </>
   );
@@ -363,6 +365,9 @@ const Content = styled("div", {
     flexGrow: 1,
     minWidth: 0,
     minHeight: 0,
+    // VOF: keeps the watermark overlay inside this area, under popups
+    position: "relative",
+    isolation: "isolate",
   },
 });
 
