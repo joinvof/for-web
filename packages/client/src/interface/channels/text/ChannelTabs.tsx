@@ -15,6 +15,11 @@ import { orderedCategories } from "../../navigation/channels/ordering";
 const SIDE_KEY = "VOF_CHANNEL_TABS_SIDE";
 
 /**
+ * Layout key for showing the admin pin buttons
+ */
+const EDIT_PINS_KEY = "VOF_CHANNEL_TABS_EDIT_PINS";
+
+/**
  * Channels in a category named "Pinned" are pinned for everyone
  */
 const isPinned = (title: string) => /\bpinned\b/i.test(title);
@@ -105,6 +110,11 @@ export function ChannelTabs(props: {
   const side = () => state.layout.getSectionState(SIDE_KEY, false);
   const visible = () => (props.placement === "side") === side();
   const toggle = () => state.layout.toggleSectionState(SIDE_KEY, false);
+
+  // admins switch pin editing on when they want to change the pinned set
+  const editingPins = () => state.layout.getSectionState(EDIT_PINS_KEY, false);
+  const toggleEditPins = () =>
+    state.layout.toggleSectionState(EDIT_PINS_KEY, false);
 
   /**
    * Pinned channels (those in a category named "Pinned") stay first in server order, the same for everyone. The rest
@@ -220,7 +230,7 @@ export function ChannelTabs(props: {
           </>
         )}
       </Show>
-      <Show when={canPin()}>
+      <Show when={canPin() && editingPins()}>
         <PinButton
           role="button"
           tabIndex={-1}
@@ -297,6 +307,26 @@ export function ChannelTabs(props: {
             <span>Tabs on top</span>
           </Show>
         </Switcher>
+        <Show when={canPin()}>
+          <Switcher
+            type="button"
+            placement={props.placement}
+            data-on={editingPins() ? "" : undefined}
+            title={editingPins() ? "Done editing pins" : "Edit pinned channels"}
+            aria-pressed={editingPins()}
+            onClick={toggleEditPins}
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+              <path
+                fill="currentColor"
+                d="M16 3H8v2h1v6l-3 3v2h5v5l1 1 1-1v-5h5v-2l-3-3V5h1z"
+              />
+            </svg>
+            <Show when={props.placement === "side"}>
+              <span>{editingPins() ? "Done" : "Edit pins"}</span>
+            </Show>
+          </Switcher>
+        </Show>
         <List
           ref={attachList}
           role="tablist"
@@ -366,15 +396,13 @@ const PinButton = styled("span", {
     position: "absolute",
     top: "2px",
     right: "2px",
-    display: "none",
+    display: "flex",
     padding: "3px",
     borderRadius: "50%",
     color: "var(--md-sys-color-on-surface-variant)",
     background: "var(--md-sys-color-surface-container-highest)",
     "&:hover": { color: "var(--md-sys-color-primary)" },
     "&[data-pinned]": { color: "var(--md-sys-color-primary)" },
-    "button:hover > &": { display: "flex" },
-    "@media (hover: none)": { display: "flex", opacity: 0.6 },
   },
 });
 
@@ -446,6 +474,7 @@ const Switcher = styled("button", {
     fontSize: "12px",
     fontWeight: 600,
     "&:hover": { color: "var(--md-sys-color-primary)" },
+    "&[data-on]": { color: "var(--md-sys-color-primary)" },
   },
   variants: {
     placement: {
