@@ -25,6 +25,16 @@ export function ChannelTabs(props: {
   const state = useState();
   let list: HTMLDivElement | undefined;
 
+  /**
+   * Keep swipes on the tabs from opening the phone's slide-out menu
+   */
+  const attachList = (el: HTMLDivElement) => {
+    list = el;
+    el.addEventListener("touchstart", (e) => e.stopPropagation(), {
+      passive: true,
+    });
+  };
+
   const side = () => state.layout.getSectionState(SIDE_KEY, false);
   const visible = () => (props.placement === "side") === side();
   const toggle = () => state.layout.toggleSectionState(SIDE_KEY, false);
@@ -59,21 +69,7 @@ export function ChannelTabs(props: {
 
   return (
     <Show when={visible() && channels().length > 1}>
-      <Tabs
-        ref={list}
-        role="tablist"
-        aria-orientation={props.placement === "side" ? "vertical" : undefined}
-        placement={props.placement}
-        onWheel={(e) => {
-          if (
-            props.placement === "top" &&
-            list &&
-            Math.abs(e.deltaY) > Math.abs(e.deltaX)
-          ) {
-            list.scrollLeft += e.deltaY;
-          }
-        }}
-      >
+      <Tabs placement={props.placement}>
         <Switcher
           type="button"
           placement={props.placement}
@@ -115,41 +111,59 @@ export function ChannelTabs(props: {
             <span>Tabs on top</span>
           </Show>
         </Switcher>
-        <For each={channels()}>
-          {(ch) => (
-            <Tab
-              role="tab"
-              type="button"
-              placement={props.placement}
-              data-channel={ch.id}
-              aria-selected={ch.id === props.channel.id}
-              data-active={ch.id === props.channel.id ? "" : undefined}
-              onClick={() =>
-                navigate(`/server/${ch.serverId}/channel/${ch.id}`)
-              }
-            >
-              <Show
-                when={props.placement === "side" && splitEmoji(ch.name)}
-                fallback={<Name>{ch.name}</Name>}
+        <List
+          ref={attachList}
+          role="tablist"
+          aria-orientation={
+            props.placement === "side" ? "vertical" : "horizontal"
+          }
+          placement={props.placement}
+          onWheel={(e) => {
+            if (
+              props.placement === "top" &&
+              list &&
+              Math.abs(e.deltaY) > Math.abs(e.deltaX)
+            ) {
+              list.scrollLeft += e.deltaY;
+            }
+          }}
+        >
+          <For each={channels()}>
+            {(ch) => (
+              <Tab
+                role="tab"
+                type="button"
+                placement={props.placement}
+                data-channel={ch.id}
+                aria-selected={ch.id === props.channel.id}
+                data-active={ch.id === props.channel.id ? "" : undefined}
+                onClick={() =>
+                  navigate(`/server/${ch.serverId}/channel/${ch.id}`)
+                }
               >
-                {(parts) => (
-                  <>
-                    <Emoji>{parts()[0]}</Emoji>
-                    <Name>{parts()[1]}</Name>
-                  </>
-                )}
-              </Show>
-              <Show when={ch.id !== props.channel.id && ch.unread}>
                 <Show
-                  when={ch.mentions?.size}
-                  fallback={<Dot aria-label="unread" />}
+                  when={props.placement === "side" && splitEmoji(ch.name)}
+                  fallback={<Name>{ch.name}</Name>}
                 >
-                  <Count>{ch.mentions!.size}</Count>
+                  {(parts) => (
+                    <>
+                      <Emoji>{parts()[0]}</Emoji>
+                      <Name>{parts()[1]}</Name>
+                    </>
+                  )}
                 </Show>
-              </Show>
-            </Tab>
-          )}
-        </For>
+                <Show when={ch.id !== props.channel.id && ch.unread}>
+                  <Show
+                    when={ch.mentions?.size}
+                    fallback={<Dot aria-label="unread" />}
+                  >
+                    <Count>{ch.mentions!.size}</Count>
+                  </Show>
+                </Show>
+              </Tab>
+            )}
+          </For>
+        </List>
       </Tabs>
     </Show>
   );
@@ -173,30 +187,52 @@ const Tabs = styled("div", {
   base: {
     flexShrink: 0,
     display: "flex",
-    scrollbarWidth: "none",
-    "&::-webkit-scrollbar": { display: "none" },
+    minWidth: 0,
+    minHeight: 0,
   },
   variants: {
     placement: {
       top: {
-        gap: "2px",
-        overflowX: "auto",
-        overflowY: "hidden",
+        alignItems: "stretch",
         marginInline: "calc(-1 * var(--gap-md))",
-        paddingInline: "var(--gap-sm)",
+        paddingInlineStart: "var(--gap-sm)",
         borderBottom: "1px solid var(--md-sys-color-outline-variant)",
       },
       side: {
         flexDirection: "column",
-        gap: "2px",
         width: "96px",
-        overflowY: "auto",
-        overflowX: "hidden",
         padding: "var(--gap-sm)",
         margin: "0 var(--gap-md) var(--gap-md) 0",
         borderRadius: "var(--borderRadius-xl)",
         background: "var(--md-sys-color-surface-container-low)",
         _phone: { width: "84px" },
+      },
+    },
+  },
+});
+
+const List = styled("div", {
+  base: {
+    display: "flex",
+    gap: "2px",
+    flexGrow: 1,
+    minWidth: 0,
+    minHeight: 0,
+    scrollbarWidth: "none",
+    overscrollBehavior: "contain",
+    "&::-webkit-scrollbar": { display: "none" },
+  },
+  variants: {
+    placement: {
+      top: {
+        overflowX: "auto",
+        overflowY: "hidden",
+        paddingInlineEnd: "var(--gap-sm)",
+      },
+      side: {
+        flexDirection: "column",
+        overflowY: "auto",
+        overflowX: "hidden",
       },
     },
   },
@@ -218,7 +254,11 @@ const Switcher = styled("button", {
   },
   variants: {
     placement: {
-      top: { padding: "8px" },
+      top: {
+        padding: "8px 10px 8px 6px",
+        borderRight: "1px solid var(--md-sys-color-outline-variant)",
+        marginBlock: "6px",
+      },
       side: {
         flexDirection: "column",
         gap: "2px",
