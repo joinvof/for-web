@@ -1,17 +1,8 @@
 channel: Dinar Guru Roundup
 ---
-## 🔮 Dinar Guru Roundup
+## 📌 About This Channel
 
-**Purpose:** A roundup of the latest from the Dinar Guru community.
+This is an automated feed aggregating intel from voices across the IQD/RV/GCR community, including Frank26, TNT Tony, Walkingstick, Bruce, MilitiaMan, Pimpy and others.
 
-💡 **What's welcome here:**
-- Admin posts only.
-- Guru summaries and key takeaways.
-
-🚨 **Safety Reminder:**
-- Admins will **NEVER DM** you first about money, offers, or private info.
-- All official updates are posted here or on themarkzshow.com.
-
-⚠️ **Disclaimer:** *Do not trust outside sources claiming to be "official." Always check here or themarkzshow.com. Nothing here is financial, medical, or legal advice.*
-
-✨ One place, all the gurus.
+⚠️ **Posts here do not reflect the views or endorsement of MarkZ.**
+Content is sourced from public guru sites and posted automatically.
