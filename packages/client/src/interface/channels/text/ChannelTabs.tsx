@@ -4,15 +4,30 @@ import type { Channel } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
 import { useNavigate } from "@revolt/routing";
+import { useState } from "@revolt/state";
 
 import { orderedCategories } from "../../navigation/channels/ordering";
 
 /**
- * Telegram-style strip of channel tabs shown above the chat in a server
+ * Layout key remembering whether tabs sit on the left instead of on top
  */
-export function ChannelTabs(props: { channel: Channel }) {
+const SIDE_KEY = "VOF_CHANNEL_TABS_SIDE";
+
+/**
+ * Telegram-style channel tabs: a strip above the chat, or a list on the
+ * left that the member can switch to with the button at the start
+ */
+export function ChannelTabs(props: {
+  channel: Channel;
+  placement: "top" | "side";
+}) {
   const navigate = useNavigate();
-  let strip: HTMLDivElement | undefined;
+  const state = useState();
+  let list: HTMLDivElement | undefined;
+
+  const side = () => state.layout.getSectionState(SIDE_KEY, false);
+  const visible = () => (props.placement === "side") === side();
+  const toggle = () => state.layout.toggleSectionState(SIDE_KEY, false);
 
   const channels = createMemo(() => {
     const server = props.channel.server;
@@ -31,32 +46,81 @@ export function ChannelTabs(props: { channel: Channel }) {
   // keep the selected tab in view
   createEffect(
     on(
-      () => props.channel.id,
-      (id) =>
+      () => [props.channel.id, visible()] as const,
+      ([id, shown]) =>
+        shown &&
         requestAnimationFrame(() =>
-          strip
+          list
             ?.querySelector(`[data-channel="${id}"]`)
-            ?.scrollIntoView({ block: "nearest", inline: "center" }),
+            ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
         ),
     ),
   );
 
   return (
-    <Show when={channels().length > 1}>
-      <Strip
-        ref={strip}
+    <Show when={visible() && channels().length > 1}>
+      <Tabs
+        ref={list}
         role="tablist"
+        aria-orientation={props.placement === "side" ? "vertical" : undefined}
+        placement={props.placement}
         onWheel={(e) => {
-          if (strip && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-            strip.scrollLeft += e.deltaY;
+          if (
+            props.placement === "top" &&
+            list &&
+            Math.abs(e.deltaY) > Math.abs(e.deltaX)
+          ) {
+            list.scrollLeft += e.deltaY;
           }
         }}
       >
+        <Switcher
+          type="button"
+          placement={props.placement}
+          title={side() ? "Show tabs on top" : "Show tabs on the left"}
+          aria-label={side() ? "Show tabs on top" : "Show tabs on the left"}
+          onClick={toggle}
+        >
+          <Show
+            when={side()}
+            fallback={
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+                <rect
+                  x="3"
+                  y="4"
+                  width="18"
+                  height="16"
+                  rx="2"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <path d="M9 4v16" stroke="currentColor" stroke-width="2" />
+              </svg>
+            }
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+              <rect
+                x="3"
+                y="4"
+                width="18"
+                height="16"
+                rx="2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <path d="M3 10h18" stroke="currentColor" stroke-width="2" />
+            </svg>
+            <span>Tabs on top</span>
+          </Show>
+        </Switcher>
         <For each={channels()}>
           {(ch) => (
             <Tab
               role="tab"
               type="button"
+              placement={props.placement}
               data-channel={ch.id}
               aria-selected={ch.id === props.channel.id}
               data-active={ch.id === props.channel.id ? "" : undefined}
@@ -64,7 +128,7 @@ export function ChannelTabs(props: { channel: Channel }) {
                 navigate(`/server/${ch.serverId}/channel/${ch.id}`)
               }
             >
-              <span>{ch.name}</span>
+              <Name>{ch.name}</Name>
               <Show when={ch.id !== props.channel.id && ch.unread}>
                 <Show
                   when={ch.mentions?.size}
@@ -76,23 +140,68 @@ export function ChannelTabs(props: { channel: Channel }) {
             </Tab>
           )}
         </For>
-      </Strip>
+      </Tabs>
     </Show>
   );
 }
 
-const Strip = styled("div", {
+const Tabs = styled("div", {
   base: {
     flexShrink: 0,
     display: "flex",
-    gap: "2px",
-    overflowX: "auto",
-    overflowY: "hidden",
     scrollbarWidth: "none",
-    marginInline: "calc(-1 * var(--gap-md))",
-    paddingInline: "var(--gap-md)",
-    borderBottom: "1px solid var(--md-sys-color-outline-variant)",
     "&::-webkit-scrollbar": { display: "none" },
+  },
+  variants: {
+    placement: {
+      top: {
+        gap: "2px",
+        overflowX: "auto",
+        overflowY: "hidden",
+        marginInline: "calc(-1 * var(--gap-md))",
+        paddingInline: "var(--gap-sm)",
+        borderBottom: "1px solid var(--md-sys-color-outline-variant)",
+      },
+      side: {
+        flexDirection: "column",
+        gap: "2px",
+        width: "200px",
+        overflowY: "auto",
+        overflowX: "hidden",
+        padding: "var(--gap-sm)",
+        margin: "0 var(--gap-md) var(--gap-md) 0",
+        borderRadius: "var(--borderRadius-xl)",
+        background: "var(--md-sys-color-surface-container-low)",
+        _phone: { width: "108px" },
+      },
+    },
+  },
+});
+
+const Switcher = styled("button", {
+  base: {
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+    color: "var(--md-sys-color-on-surface-variant)",
+    fontSize: "12px",
+    fontWeight: 600,
+    "&:hover": { color: "var(--md-sys-color-primary)" },
+  },
+  variants: {
+    placement: {
+      top: { padding: "8px" },
+      side: {
+        padding: "8px 10px",
+        marginBottom: "4px",
+        borderBottom: "1px solid var(--md-sys-color-outline-variant)",
+        _phone: { flexDirection: "column", gap: "2px", fontSize: "11px" },
+      },
+    },
   },
 });
 
@@ -102,26 +211,60 @@ const Tab = styled("button", {
     display: "flex",
     alignItems: "center",
     gap: "6px",
-    padding: "10px 12px 8px",
     border: "none",
-    borderBottom: "2px solid transparent",
     background: "transparent",
     cursor: "pointer",
-    whiteSpace: "nowrap",
     fontSize: "14px",
     fontWeight: 500,
     color: "var(--md-sys-color-on-surface-variant)",
     "&:hover": { color: "var(--md-sys-color-on-surface)" },
     "&[data-active]": {
       color: "var(--md-sys-color-primary)",
-      borderBottomColor: "var(--md-sys-color-primary)",
       fontWeight: 600,
     },
+  },
+  variants: {
+    placement: {
+      top: {
+        whiteSpace: "nowrap",
+        padding: "10px 12px 8px",
+        borderBottom: "2px solid transparent",
+        "&[data-active]": {
+          borderBottomColor: "var(--md-sys-color-primary)",
+        },
+      },
+      side: {
+        textAlign: "start",
+        padding: "10px 12px",
+        borderRadius: "var(--borderRadius-md)",
+        "&:hover": { background: "var(--md-sys-color-surface-container)" },
+        "&[data-active]": {
+          background: "var(--md-sys-color-secondary-container)",
+          boxShadow: "inset 3px 0 0 var(--md-sys-color-primary)",
+        },
+        _phone: {
+          flexDirection: "column",
+          textAlign: "center",
+          fontSize: "12px",
+          padding: "10px 6px",
+        },
+      },
+    },
+  },
+});
+
+const Name = styled("span", {
+  base: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    overflowWrap: "anywhere",
   },
 });
 
 const Dot = styled("span", {
   base: {
+    flexShrink: 0,
     width: "7px",
     height: "7px",
     borderRadius: "50%",
@@ -131,6 +274,7 @@ const Dot = styled("span", {
 
 const Count = styled("span", {
   base: {
+    flexShrink: 0,
     minWidth: "18px",
     height: "18px",
     padding: "0 5px",

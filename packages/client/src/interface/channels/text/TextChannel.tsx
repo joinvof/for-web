@@ -201,8 +201,9 @@ export function TextChannel(props: ChannelPageProps) {
         />
       </Header>
       <Content>
+        <ChannelTabs channel={props.channel} placement="side" />
         <main class={main()}>
-          <ChannelTabs channel={props.channel} />
+          <ChannelTabs channel={props.channel} placement="top" />
           <Show
             when={canConnect()}
             fallback={
