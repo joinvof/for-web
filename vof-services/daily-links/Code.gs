@@ -338,7 +338,7 @@ function wrap_(raw) {
     if (!part) return;
     const type = (part.mimeType || '').toLowerCase();
     if (part.body && part.body.data && !part.filename) {
-      const text = Utilities.newBlob(Utilities.base64DecodeWebSafe(part.body.data)).getDataAsString('UTF-8');
+      const text = decodeBody_(part.body.data);
       if (type === 'text/html' && !html) html = text;
       else if (type === 'text/plain' && !plain) plain = text;
     }
@@ -358,6 +358,17 @@ function wrap_(raw) {
     isInTrash: () => labels.indexOf('TRASH') !== -1,
     getThread: () => ({ getPermalink: () => 'https://mail.google.com/mail/#all/' + raw.threadId }),
   };
+}
+
+/** Apps Script hands the Gmail API body back either as bytes or as a base64 string (URL-safe, maybe
+ *  unpadded). Handle both. */
+function decodeBody_(data) {
+  if (Array.isArray(data) || (data && typeof data !== 'string' && data.length !== undefined)) {
+    return Utilities.newBlob(data).getDataAsString('UTF-8');
+  }
+  let s = String(data).replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  return Utilities.newBlob(Utilities.base64Decode(s)).getDataAsString('UTF-8');
 }
 
 /** Label helpers for the audit trail. A labelling hiccup never blocks or repeats a post. */
