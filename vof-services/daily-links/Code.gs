@@ -5,7 +5,10 @@
  * Telegram version), adds that day's YouTube show, and posts to the 🔗 Daily Links
  * channel of the MarkZ VOF server through the VOF bot API.
  *
+ * Quick start: run checkSetup() once, then goLive(). That's it.
+ *
  * Functions you run by hand (pick from the dropdown in the editor, then ▶ Run):
+ *   goLive()          – one button: checks setup, starts the 15-min watcher, posts the backlog since Dec 1.
  *   checkSetup()      – checks the bot token, the server and the Daily Links channel. Posts nothing.
  *   testLatest()      – builds the post for Mark's newest email and prints it in the log. Posts nothing.
  *   postLatest()      – posts Mark's newest email to Daily Links now (skips it if already posted).
@@ -37,7 +40,7 @@ const CONFIG = {
 
   // Backlog cutoff for dryRunBackfill/startBackfill (Eastern). The live watcher only posts
   // emails that arrive after installTriggers() was run.
-  BACKFILL_SINCE: '2026-11-19 00:00',
+  BACKFILL_SINCE: '2026-12-01 00:00',
 
   ADMIN_EMAIL: '',             // blank = the Google account running this script
   TIMEZONE: 'America/New_York',
@@ -148,6 +151,16 @@ function postLatest() {
   if (done === 'err') props_().deleteProperty(STATE + p.msg.getId());
   const r = processMessage_(p, {});
   console.log(`Result: ${r}  ${describe_(p.msg, null)}`);
+}
+
+/** One button: checks everything, starts the 15-min watcher, and posts the backlog since BACKFILL_SINCE
+ *  oldest first (new emails wait until the backlog is done, so everything stays in date order). */
+function goLive() {
+  installTriggers();
+  const n = getPending_(sinceMs_()).length;
+  if (n) startBackfill();
+  console.log(n ? `Posting ${n} older emails since ${CONFIG.BACKFILL_SINCE}, 4 every 30 min. You'll get an email when done.`
+    : 'No backlog to post.');
 }
 
 function installTriggers() {

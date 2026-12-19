@@ -27,10 +27,6 @@ It is a Google Apps Script that runs in the Google account that receives Mark's 
    - In the Apps Script project, go to Project Settings → Script properties and add `VOF_BOT_TOKEN`.
    - Don't paste the token anywhere else.
 4. **Replace the code.** Replace `Code.gs` in the Apps Script project with this folder's `Code.gs`. `appsscript.json` is unchanged.
-5. **Run these in order** from the function dropdown:
-   1. `checkSetup`
-   2. `testLatest` (prints the post in the log)
-   3. `postLatest` (posts the newest email for real)
-   4. `installTriggers` (goes live)
+5. **Run** `checkSetup`, then `goLive`. `goLive` starts the 15-minute watcher and posts the backlog since `BACKFILL_SINCE` (Dec 1), oldest first, 4 every 30 minutes. New emails wait until the backlog is done.
 
-`dryRunBackfill` and `startBackfill` post older emails since `BACKFILL_SINCE`, oldest first and paced. Run them only if you want the backlog posted.
+`testLatest` prints the newest post in the log without posting. `dryRunBackfill` lists the backlog without posting.
