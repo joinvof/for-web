@@ -273,6 +273,20 @@ export type Modals =
       url: URL;
       display: string;
     }
+  | {
+      type: "reader";
+      url: URL;
+      /** Text of the link that was clicked (the headline, for bot posts) */
+      display?: string;
+      /** What the link card already shows, used while loading or if the site blocks us */
+      preview?: {
+        title?: string;
+        description?: string;
+        siteName?: string;
+        image?: string;
+        icon?: string;
+      };
+    }
   // | {
   //     type: "pending_friend_requests";
   //     users: User[];
