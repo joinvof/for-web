@@ -21,6 +21,19 @@ export default defineConfig({
   theme: {
     extend: {
       keyframes: {
+        // VOF welcome tour: pulsing spotlight and bobbing arrow
+        vofSpotPulse: {
+          "0%, 100%": { borderColor: "#E3B93C" },
+          "50%": { borderColor: "#FFF1B8" },
+        },
+        vofArrowDown: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(8px)" },
+        },
+        vofArrowUp: {
+          "0%, 100%": { transform: "rotate(180deg) translateY(0)" },
+          "50%": { transform: "rotate(180deg) translateY(8px)" },
+        },
         materialPhysicsButtonSelect: {
           "0%": {
             paddingInline: "var(--padding-inline)",

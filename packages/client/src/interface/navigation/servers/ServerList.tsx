@@ -459,6 +459,7 @@ export const ServerList = (props: Props) => {
       </Shadow>
       <Tooltip placement="right" content="Settings">
         <a
+          data-tour="settings"
           class={entryContainer()}
           onClick={() => openModal({ type: "settings", config: "user" })}
         >

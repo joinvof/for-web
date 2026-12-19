@@ -1,4 +1,13 @@
-import { For, JSX, Show, createSignal, onMount } from "solid-js";
+import {
+  For,
+  JSX,
+  Show,
+  createEffect,
+  createSignal,
+  on,
+  onCleanup,
+  onMount,
+} from "solid-js";
 import { Portal } from "solid-js/web";
 
 import { styled } from "styled-system/jsx";
@@ -6,6 +15,10 @@ import { styled } from "styled-system/jsx";
 import { useClient } from "@revolt/client";
 import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
+
+import MdGroup from "@material-design-icons/svg/outlined/group.svg?component-solid";
+import MdSettings from "@material-design-icons/svg/outlined/settings.svg?component-solid";
+import MdViewSidebar from "@material-design-icons/svg/outlined/view_sidebar.svg?component-solid";
 
 import { landingPath } from "./landing";
 
@@ -23,6 +36,14 @@ interface Card {
   icon: string;
   title: JSX.Element;
   body: JSX.Element;
+  /**
+   * The real button or area this card talks about (spotlit when on screen)
+   */
+  target?: string;
+  /**
+   * Small picture of that button, shown on the card
+   */
+  hint?: JSX.Element;
 }
 
 /**
@@ -53,6 +74,15 @@ const cards = (): Card[] => [
   {
     icon: "/emoji-anim/1f4ac.webp",
     title: "Find your channel",
+    target: '[data-channel="all"]',
+    hint: (
+      <>
+        <Chip>💬 All</Chip>
+        <Chip>
+          <MdViewSidebar /> Tabs on top / left
+        </Chip>
+      </>
+    ),
     body: (
       <ul>
         <li>
@@ -71,6 +101,12 @@ const cards = (): Card[] => [
   {
     icon: "/emoji-anim/1f6a8.webp",
     title: "Stay safe",
+    target: '[data-tour="members"]',
+    hint: (
+      <Chip>
+        <MdGroup /> Member list
+      </Chip>
+    ),
     body: (
       <>
         <Box>
@@ -110,6 +146,12 @@ const cards = (): Card[] => [
   {
     icon: "/emoji-anim/1f514.webp",
     title: "Your notifications",
+    target: '[data-tour="settings"]',
+    hint: (
+      <Chip>
+        <MdSettings /> Settings
+      </Chip>
+    ),
     body: (
       <ul>
         <li>
@@ -156,6 +198,61 @@ export function WelcomeTour() {
     }
   };
 
+  /**
+   * Where the current card's button is on screen, if it is visible
+   */
+  const [spot, setSpot] = createSignal<DOMRect>();
+
+  function measure() {
+    const selector = open() ? CARDS[index()].target : undefined;
+    const el = selector
+      ? [...document.querySelectorAll<HTMLElement>(selector)].find((e) => {
+          // bring it into view inside scrolling tab bars
+          e.scrollIntoView({ block: "nearest", inline: "nearest" });
+          const r = e.getBoundingClientRect();
+          if (
+            r.width <= 0 ||
+            r.height <= 0 ||
+            r.top < 0 ||
+            r.left < 0 ||
+            r.bottom > innerHeight ||
+            r.right > innerWidth
+          )
+            return false;
+
+          // it must really be on top (not hidden behind a phone drawer);
+          // the tour itself sits above, so look past it
+          const hits = document.elementsFromPoint(
+            r.left + r.width / 2,
+            r.top + r.height / 2,
+          );
+          const top = hits.find((h) => !h.closest("[data-vof-tour]"));
+          return !!top && (e === top || e.contains(top));
+        })
+      : undefined;
+    setSpot(el?.getBoundingClientRect());
+  }
+
+  createEffect(
+    on([open, index], () => {
+      setSpot(undefined);
+      // let the layout settle before measuring
+      setTimeout(measure, 150);
+    }),
+  );
+
+  onMount(() => window.addEventListener("resize", measure));
+  onCleanup(() => window.removeEventListener("resize", measure));
+
+  /**
+   * Put the card on the opposite half of the screen from the spotlight
+   */
+  const cardAt = () => {
+    const r = spot();
+    if (!r) return "center";
+    return r.top + r.height / 2 < innerHeight / 2 ? "flex-end" : "flex-start";
+  };
+
   const last = () => index() === CARDS.length - 1;
   const next = () => (last() ? close() : setIndex(index() + 1));
   const back = () => setIndex(Math.max(0, index() - 1));
@@ -163,7 +260,42 @@ export function WelcomeTour() {
   return (
     <Show when={open()}>
       <Portal>
+        <Show when={spot()}>
+          {(r) => (
+            <>
+              <Spotlight
+                style={{
+                  top: `${r().top - 6}px`,
+                  left: `${r().left - 6}px`,
+                  width: `${r().width + 12}px`,
+                  height: `${r().height + 12}px`,
+                }}
+              />
+              <Arrow
+                aria-hidden
+                data-up={cardAt() === "flex-end" ? "" : undefined}
+                style={{
+                  left: `${Math.max(4, r().left + r().width / 2 - 18)}px`,
+                  top:
+                    cardAt() === "flex-end"
+                      ? `${r().bottom + 10}px`
+                      : `${r().top - 50}px`,
+                }}
+              >
+                <svg viewBox="0 0 24 24" width="36" height="36">
+                  <path
+                    fill="currentColor"
+                    d="M11 4h2v12l5.5-5.5 1.42 1.42L12 19.84l-7.92-7.92L5.5 10.5 11 16z"
+                  />
+                </svg>
+              </Arrow>
+            </>
+          )}
+        </Show>
         <Backdrop
+          data-vof-tour
+          data-spot={spot() ? "" : undefined}
+          style={{ "align-items": cardAt() }}
           role="dialog"
           aria-modal="true"
           aria-label="Welcome to VOF"
@@ -192,6 +324,12 @@ export function WelcomeTour() {
               data-logo={index() === 0 ? "" : undefined}
             />
             <Title>{CARDS[index()].title}</Title>
+            <Show when={CARDS[index()].hint}>
+              <Hints>
+                <span>Look for</span>
+                {CARDS[index()].hint}
+              </Hints>
+            </Show>
             <Body>{CARDS[index()].body}</Body>
             <Dots>
               <For each={CARDS}>
@@ -249,6 +387,66 @@ const Backdrop = styled("div", {
     justifyContent: "center",
     padding: "16px",
     background: "rgba(3, 9, 21, 0.72)",
+    // the spotlight's shadow dims the screen instead
+    "&[data-spot]": { background: "transparent" },
+  },
+});
+
+const Spotlight = styled("div", {
+  base: {
+    position: "fixed",
+    zIndex: 1000,
+    pointerEvents: "none",
+    borderRadius: "14px",
+    border: "2px solid #E3B93C",
+    boxShadow: "0 0 0 9999px rgba(3, 9, 21, 0.72), 0 0 18px #E3B93C",
+    transition: "all 0.25s ease",
+    animation: "vofSpotPulse 1.6s ease-in-out infinite",
+  },
+});
+
+const Arrow = styled("div", {
+  base: {
+    position: "fixed",
+    zIndex: 1001,
+    pointerEvents: "none",
+    color: "#E3B93C",
+    filter: "drop-shadow(0 0 6px rgba(227,185,60,0.6))",
+    animation: "vofArrowDown 1s ease-in-out infinite",
+    "&[data-up]": {
+      transform: "rotate(180deg)",
+      animation: "vofArrowUp 1s ease-in-out infinite",
+    },
+    "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+  },
+});
+
+const Hints = styled("div", {
+  base: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "6px",
+    margin: "-4px 0 10px",
+    fontSize: "12px",
+    color: "#7f8bab",
+  },
+});
+
+const Chip = styled("span", {
+  base: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "4px",
+    padding: "4px 10px",
+    borderRadius: "999px",
+    fontSize: "12.5px",
+    fontWeight: 600,
+    color: "#E8ECF7",
+    background: "#16295C",
+    border: "1px solid #E3B93C55",
+    "& svg": { width: "16px", height: "16px", fill: "currentColor" },
   },
 });
 

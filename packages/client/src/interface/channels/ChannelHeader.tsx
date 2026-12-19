@@ -238,6 +238,7 @@ export function ChannelHeader(props: Props) {
 
       <Show when={props.sidebarState && canIHasSidebar(props.channel)}>
         <IconButton
+          data-tour="members"
           onPress={() => {
             if (props.sidebarState!().state === "default") {
               state.layout.toggleSectionState(
