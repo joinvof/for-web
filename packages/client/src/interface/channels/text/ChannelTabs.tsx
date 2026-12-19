@@ -39,19 +39,51 @@ export function ChannelTabs(props: {
   const visible = () => (props.placement === "side") === side();
   const toggle = () => state.layout.toggleSectionState(SIDE_KEY, false);
 
-  const channels = createMemo(() => {
+  /**
+   * Pinned channels (those in a category whose title has a 📌 or says
+   * "pinned") stay first in server order, the same for everyone. The rest
+   * follow with the most recently active channel on top, like Telegram.
+   */
+  const groups = createMemo(() => {
     const server = props.channel.server;
-    if (!server) return [];
+    if (!server) return { pinned: [], recent: [] };
 
     const byId = new Map(server.channels.map((ch) => [ch.id, ch]));
-    return orderedCategories(
+    const pick = (ids: string[]) =>
+      ids
+        .map((id) => byId.get(id))
+        .filter((ch): ch is Channel => !!ch && ch.type === "TextChannel");
+
+    const categories = orderedCategories(
       server.categories,
       server.channels.map((ch) => ch.id),
+    );
+    const isPinned = (title: string) =>
+      title.includes("\u{1F4CC}") || /pinned/i.test(title);
+
+    const pinned = pick(
+      categories
+        .filter((category) => isPinned(category.title))
+        .flatMap((category) => category.channelIds),
+    );
+    const recent = pick(
+      categories
+        .filter((category) => !isPinned(category.title))
+        .flatMap((category) => category.channelIds),
     )
-      .flatMap((category) => category.channelIds)
-      .map((id) => byId.get(id))
-      .filter((ch): ch is Channel => !!ch && ch.type === "TextChannel");
+      .map((ch, index) => ({ ch, index }))
+      .sort((a, b) => {
+        const x = a.ch.lastMessageId ?? "";
+        const y = b.ch.lastMessageId ?? "";
+        if (x !== y) return x < y ? 1 : -1;
+        return a.index - b.index;
+      })
+      .map(({ ch }) => ch);
+
+    return { pinned, recent };
   });
+
+  const count = () => groups().pinned.length + groups().recent.length;
 
   // keep the selected tab in view
   createEffect(
@@ -67,8 +99,37 @@ export function ChannelTabs(props: {
     ),
   );
 
+  const renderTab = (ch: Channel) => (
+    <Tab
+      role="tab"
+      type="button"
+      placement={props.placement}
+      data-channel={ch.id}
+      aria-selected={ch.id === props.channel.id}
+      data-active={ch.id === props.channel.id ? "" : undefined}
+      onClick={() => navigate(`/server/${ch.serverId}/channel/${ch.id}`)}
+    >
+      <Show
+        when={props.placement === "side" && splitEmoji(ch.name)}
+        fallback={<Name>{ch.name}</Name>}
+      >
+        {(parts) => (
+          <>
+            <Emoji>{parts()[0]}</Emoji>
+            <Name>{parts()[1]}</Name>
+          </>
+        )}
+      </Show>
+      <Show when={ch.id !== props.channel.id && ch.unread}>
+        <Show when={ch.mentions?.size} fallback={<Dot aria-label="unread" />}>
+          <Count>{ch.mentions!.size}</Count>
+        </Show>
+      </Show>
+    </Tab>
+  );
+
   return (
-    <Show when={visible() && channels().length > 1}>
+    <Show when={visible() && count() > 1}>
       <Tabs placement={props.placement}>
         <Switcher
           type="button"
@@ -128,41 +189,11 @@ export function ChannelTabs(props: {
             }
           }}
         >
-          <For each={channels()}>
-            {(ch) => (
-              <Tab
-                role="tab"
-                type="button"
-                placement={props.placement}
-                data-channel={ch.id}
-                aria-selected={ch.id === props.channel.id}
-                data-active={ch.id === props.channel.id ? "" : undefined}
-                onClick={() =>
-                  navigate(`/server/${ch.serverId}/channel/${ch.id}`)
-                }
-              >
-                <Show
-                  when={props.placement === "side" && splitEmoji(ch.name)}
-                  fallback={<Name>{ch.name}</Name>}
-                >
-                  {(parts) => (
-                    <>
-                      <Emoji>{parts()[0]}</Emoji>
-                      <Name>{parts()[1]}</Name>
-                    </>
-                  )}
-                </Show>
-                <Show when={ch.id !== props.channel.id && ch.unread}>
-                  <Show
-                    when={ch.mentions?.size}
-                    fallback={<Dot aria-label="unread" />}
-                  >
-                    <Count>{ch.mentions!.size}</Count>
-                  </Show>
-                </Show>
-              </Tab>
-            )}
-          </For>
+          <For each={groups().pinned}>{renderTab}</For>
+          <Show when={groups().pinned.length && groups().recent.length}>
+            <Divider placement={props.placement} aria-hidden />
+          </Show>
+          <For each={groups().recent}>{renderTab}</For>
         </List>
       </Tabs>
     </Show>
@@ -315,6 +346,19 @@ const Tab = styled("button", {
           "& span": { color: "var(--md-sys-color-primary)" },
         },
       },
+    },
+  },
+});
+
+const Divider = styled("div", {
+  base: {
+    flexShrink: 0,
+    background: "var(--md-sys-color-outline-variant)",
+  },
+  variants: {
+    placement: {
+      top: { width: "1px", marginBlock: "10px", marginInline: "4px" },
+      side: { height: "1px", marginBlock: "6px", marginInline: "8px" },
     },
   },
 });
