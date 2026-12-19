@@ -25,6 +25,25 @@ const api = http.createServer((req, res) => {
       res.writeHead(s, { "content-type": "application/json" });
       res.end(JSON.stringify(o));
     };
+    if (req.method === "GET" && req.url === "/reserved-names")
+      return send(200, {
+        names: [
+          { name: "DinarDan", owner: "U_DAN" },
+          { name: "Treebeard", owner: "" },
+        ],
+      });
+    if (req.method === "GET" && req.url === "/auth/account/")
+      return token === "newdan"
+        ? send(200, { _id: "U_DAN" })
+        : me
+          ? send(200, { _id: me._id })
+          : send(401, { type: "NotAuthenticated" });
+    if (req.method === "POST" && req.url === "/auth/account/create") {
+      const j = JSON.parse(body || "{}");
+      return j.email === "bad@x.io"
+        ? send(400, { type: "IncorrectData" })
+        : send(204, {});
+    }
     if (req.method === "GET" && req.url === "/users/@me")
       return me ? send(200, me) : send(401, { type: "NotAuthenticated" });
     let m = /^\/servers\/S1\/members\/(\w+)$/.exec(req.url);
@@ -63,7 +82,8 @@ before(async () => {
     VOF_SERVER_ID: "S1",
     STAFF_ROLE_IDS: "R_MOD",
     VERIFIED_ROLE_ID: "R_VERIFIED",
-    LOG_DIR: logDir,
+    LOG_DIR: join(logDir, "logs"),
+    RESERVED_NAMES_URL: `http://127.0.0.1:${api.address().port}/reserved-names`,
     PORT: "0",
   });
   const mod = await import("../server.mjs");
@@ -259,12 +279,67 @@ test("logins are recorded without passwords or tokens", async () => {
     password: "hunter2",
   });
   assert.equal(r.body.token, "SECRET");
-  const files = await readdir(logDir);
+  const files = await readdir(join(logDir, "logs"));
   const text = (
-    await Promise.all(files.map((f) => readFile(join(logDir, f), "utf8")))
+    await Promise.all(files.map((f) => readFile(join(logDir, "logs", f), "utf8")))
   ).join("");
   assert.match(text, /"event":"login","user_id":"U_MEM","ip":"203.0.113.9"/);
   assert.doesNotMatch(text, /hunter2|SECRET/);
   assert.match(text, /"event":"blocked","reason":"links"/);
   assert.equal(forwarded.at(-1).ip, "203.0.113.9");
+});
+
+test("an invite code makes one account only", async () => {
+  const make = (email, invite) =>
+    fetch(base + "/auth/account/create", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password: "pw", invite }),
+    });
+  // A failed sign-up doesn't use the code up.
+  assert.equal((await make("bad@x.io", "VOF-AAAA-BBBB")).status, 400);
+  assert.equal((await make("a@x.io", "VOF-AAAA-BBBB")).status, 204);
+  const again = await make("b@x.io", "VOF-AAAA-BBBB");
+  assert.equal(again.status, 403);
+  assert.equal((await again.json()).reason, "invite_used");
+  assert.equal((await make("c@x.io", "VOF-CCCC-DDDD")).status, 204);
+  const saved = await readFile(join(logDir, "used-invites.txt"), "utf8");
+  assert.match(saved, /VOF-AAAA-BBBB/);
+});
+
+test("a moved member's Telegram name is theirs alone", async () => {
+  // Someone else can't take it, in any spelling.
+  const r = await call("PATCH", "/users/@me", "member", {
+    display_name: "Dinar Dan",
+  });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.reason, "member_name");
+  assert.equal(
+    (await call("POST", "/onboard/complete", "member", { username: "D1narDan" }))
+      .status,
+    403,
+  );
+  // The owner can.
+  assert.equal(
+    (await call("POST", "/onboard/complete", "newdan", { username: "DinarDan" }))
+      .status,
+    200,
+  );
+  // A staff name not yet claimed is blocked for members, fine for staff.
+  assert.equal(
+    (await call("PATCH", "/users/@me", "member", { display_name: "treebeard" }))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await call("PATCH", "/users/@me", "staff", { display_name: "Treebeard" }))
+      .status,
+    200,
+  );
+  // Names that merely contain it are fine.
+  assert.equal(
+    (await call("PATCH", "/users/@me", "member", { display_name: "Dan" }))
+      .status,
+    200,
+  );
 });

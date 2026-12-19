@@ -44,6 +44,8 @@ echo "   Staff roles:   ${STAFF_ROLE_IDS:-(none found)}"
 echo "   Verified role: ${VERIFIED_ROLE_ID:-(none found yet, only staff can post links)}"
 
 # 2. Settings file ------------------------------------------------------------
+# Keep settings other installers added (the Telegram migration bot's name list).
+OLD_RESERVED_NAMES_URL="$(grep -s '^RESERVED_NAMES_URL=' vof-guard.env | cut -d= -f2- || true)"
 cat > vof-guard.env <<EOF
 VOF_SERVER_ID=$SERVER_ID
 STAFF_ROLE_IDS=$STAFF_ROLE_IDS
@@ -61,6 +63,9 @@ ENFORCE_FRIEND_REQUESTS=true
 ENFORCE_MASQUERADE=true
 ENFORCE_BOTS=true
 ENFORCE_AVATARS=true
+ENFORCE_ONE_USE_INVITES=true
+# Names that belong to members who moved from Telegram (set by the migration bot)
+RESERVED_NAMES_URL=$OLD_RESERVED_NAMES_URL
 EOF
 echo "== Wrote vof-guard.env"
 

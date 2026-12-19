@@ -7,9 +7,11 @@
 
 import { appendFile, mkdir, readdir, unlink } from "node:fs/promises";
 import http from "node:http";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
+import { InviteLedger } from "./invites.mjs";
 import { makeLinkChecker } from "./links.mjs";
+import { makeMemberNames } from "./members.mjs";
 import { makeNameChecker } from "./names.mjs";
 
 const env = process.env;
@@ -34,6 +36,8 @@ export const config = {
   enforceMasquerade: flag("ENFORCE_MASQUERADE"),
   enforceBots: flag("ENFORCE_BOTS"),
   enforceAvatars: flag("ENFORCE_AVATARS"),
+  enforceOneUseInvites: flag("ENFORCE_ONE_USE_INVITES"),
+  reservedNamesUrl: (env.RESERVED_NAMES_URL || "").trim(),
   allowedLinkDomains: (env.ALLOWED_LINK_DOMAINS ?? "joinvof.com").split(","),
 };
 
@@ -42,6 +46,12 @@ const reservedHit = makeNameChecker({
   words: env.RESERVED_WORDS,
 });
 const hasLink = makeLinkChecker(config.allowedLinkDomains);
+const memberNames = makeMemberNames({ url: config.reservedNamesUrl });
+const invites = new InviteLedger({
+  file: join(dirname(config.logDir), "used-invites.txt"),
+  logDir: config.logDir,
+});
+let invitesReady = null;
 
 const MESSAGES = {
   name: "That name is reserved for VOF staff. Please choose a different name.",
@@ -55,7 +65,24 @@ const MESSAGES = {
   bots: "Only VOF staff can create bots.",
   avatars:
     "Profile pictures are for Verified members only. Get Verified to add one.",
+  member_name:
+    "That name belongs to another member who moved over from Telegram. Please choose a different name.",
+  invite_used:
+    "That invite code has already been used. Each code works once. Ask the VOF Telegram bot for your own code.",
 };
+
+/**
+ * Why a name can't be used, or null.
+ * @param {string | null | undefined} name
+ * @param {string | null | undefined} userId who wants it
+ * @param {boolean} staff
+ */
+async function nameReason(name, userId, staff) {
+  if (typeof name !== "string" || !config.enforceNames || staff) return null;
+  if (reservedHit(name)) return "name";
+  if (await memberNames.takenBySomeoneElse(name, userId)) return "member_name";
+  return null;
+}
 
 // ---------------------------------------------------------------- logging
 
@@ -195,15 +222,30 @@ export const rules = [
   {
     method: "POST",
     re: /^\/auth\/account\/create$/,
-    after: (ctx, res, out) =>
-      record({
+    check: async (ctx) => {
+      const code = ctx.json?.invite;
+      if (!config.enforceOneUseInvites || typeof code !== "string" || !code)
+        return null;
+      invitesReady ??= invites.load();
+      await invitesReady;
+      if (!invites.hold(code)) return "invite_used";
+      ctx.heldInvite = code;
+      return null;
+    },
+    after: async (ctx, res, out) => {
+      if (ctx.heldInvite) {
+        if (res.status < 300) await invites.markUsed(ctx.heldInvite);
+        else invites.release(ctx.heldInvite);
+      }
+      await record({
         event: res.status < 300 ? "account_create" : "account_create_failed",
         status: res.status,
         email: ctx.json?.email,
         invite: ctx.json?.invite,
         ip: ctx.ip,
         ua: ctx.ua,
-      }),
+      });
+    },
   },
   {
     method: "POST",
@@ -231,8 +273,15 @@ export const rules = [
   {
     method: "POST",
     re: /^\/onboard\/complete$/,
-    check: (ctx) =>
-      config.enforceNames && reservedHit(ctx.json?.username) ? "name" : null,
+    check: async (ctx) => {
+      if (!config.enforceNames) return null;
+      if (reservedHit(ctx.json?.username)) return "name";
+      // Before onboarding there is no user yet; the account id is the user id.
+      const account = ctx.token
+        ? await apiGet("/auth/account/", String(ctx.token))
+        : null;
+      return nameReason(ctx.json?.username, account?._id, false);
+    },
     after: (ctx, res, out) =>
       res.status < 300 &&
       record({
@@ -247,10 +296,7 @@ export const rules = [
     method: "PATCH",
     re: /^\/users\/@me\/username$/,
     identify: true,
-    check: (ctx) =>
-      config.enforceNames && !ctx.who?.staff && reservedHit(ctx.json?.username)
-        ? "name"
-        : null,
+    check: (ctx) => nameReason(ctx.json?.username, ctx.who?.id, ctx.who?.staff),
     after: (ctx, res) =>
       res.status < 300 &&
       record({
@@ -264,14 +310,13 @@ export const rules = [
     method: "PATCH",
     re: /^\/users\/([^/]+)$/,
     identify: true,
-    check: (ctx) => {
-      if (
-        config.enforceNames &&
-        !ctx.who?.staff &&
-        typeof ctx.json?.display_name === "string" &&
-        reservedHit(ctx.json.display_name)
-      )
-        return "name";
+    check: async (ctx) => {
+      const why = await nameReason(
+        ctx.json?.display_name,
+        ctx.who?.id,
+        ctx.who?.staff,
+      );
+      if (why) return why;
       // Impostors copy staff photos, so new profile pictures need Verified.
       // Removing a picture is always allowed.
       if (config.enforceAvatars && !ctx.who?.verified && ctx.json?.avatar)
@@ -292,13 +337,13 @@ export const rules = [
     method: "PATCH",
     re: /^\/servers\/([^/]+)\/members\/([^/]+)$/,
     identify: true,
+    // The name belongs to the member being renamed, not to whoever renames them.
     check: (ctx) =>
-      config.enforceNames &&
-      !ctx.who?.staff &&
-      typeof ctx.json?.nickname === "string" &&
-      reservedHit(ctx.json.nickname)
-        ? "name"
-        : null,
+      nameReason(
+        ctx.json?.nickname,
+        ctx.params[1] === "@me" ? ctx.who?.id : ctx.params[1],
+        ctx.who?.staff,
+      ),
     after: (ctx, res) =>
       res.status < 300 &&
       ctx.json?.nickname !== undefined &&
@@ -506,10 +551,12 @@ export function start() {
   server.listen(config.port, () => {
     console.log(
       `[guard] listening on :${config.port}, upstream ${config.upstream.origin}, server ${config.serverId || "(none)"}, ` +
-        `staff roles ${config.staffRoleIds.length}, verified role ${config.verifiedRoleId || "(none)"}`,
+        `staff roles ${config.staffRoleIds.length}, verified role ${config.verifiedRoleId || "(none)"}, ` +
+        `member names ${config.reservedNamesUrl || "(off)"}`,
     );
   });
   pruneLogs();
+  invitesReady ??= invites.load();
   setInterval(pruneLogs, 6 * 3600_000).unref();
   return server;
 }

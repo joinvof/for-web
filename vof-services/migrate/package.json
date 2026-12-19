@@ -1,0 +1,16 @@
+{
+  "name": "vof-migrate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Telegram -> VOF move bot: one-use invites for MarkZ group members, account linking, Telegram OG badge, staff roles",
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "mongodb": "6.22.0"
+  },
+  "scripts": {
+    "start": "node main.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
