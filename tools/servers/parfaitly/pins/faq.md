@@ -12,13 +12,13 @@ In this phone's browser only. Clearing site data deletes them, and they don't sy
 Close and reopen the app. On some home Wi-Fi networks the site won't load; try mobile data, or set Android Private DNS to `one.one.one.one`.
 
 📲 **How do I install it?**
-Open **parfaitly.app** in Chrome, then choose **Install app** or **Add to Home screen**.
+Android: open **parfaitly.app** in Chrome, tap ⋮, then **Add to home screen**. iPhone: open it in Safari, tap **Share**, then **Add to Home Screen**. Full steps in 📚 **Tips and Tutorials**.
 
 💸 **Is it free?**
 Yes, during the beta. A one-time paid Deluxe tier is planned, with no subscription and no ads.
 
 🔍 **I can't find a tool.**
-Try **More**, then **Switch layout**, or replay the tour from **Projects**.
+On the new layout, tap **More**, then **Switch to classic layout**. Missed the tour? Tap **Take the tour** at the bottom of the page.
 
 🔒 **Where do my photos go?**
 Nowhere. The AI runs on your phone and photos never leave it.
