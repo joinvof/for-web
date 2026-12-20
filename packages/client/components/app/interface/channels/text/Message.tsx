@@ -246,7 +246,9 @@ export function Message(props: Props) {
           <Switch fallback={<div />}>
             <Match when={iconRoles().length}>
               {/* VOF: show every role badge (highest role first), not just one */}
-              <div style={{ display: "flex", gap: "3px", "align-items": "center" }}>
+              <div
+                style={{ display: "flex", gap: "3px", "align-items": "center" }}
+              >
                 <For each={iconRoles()}>
                   {(role) => (
                     <Tooltip content={role.name} placement="top">
