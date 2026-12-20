@@ -467,9 +467,10 @@ const Panel = styled("div", {
     color: "var(--md-sys-color-on-surface)",
     background: "var(--md-sys-color-surface-container-high)",
     boxShadow: "0 20px 60px rgba(0,0,0,.5)",
+    // a fixed height (not 100%) so the article area scrolls instead of growing
     _phone: {
       width: "100vw",
-      height: "100%",
+      height: "calc(100dvh - var(--inset-top, 0px) - var(--inset-bottom, 0px))",
       borderRadius: 0,
     },
   },
@@ -505,7 +506,10 @@ const Source = styled("div", {
 const Body = styled("div", {
   base: {
     flex: 1,
+    minHeight: 0,
     overflowY: "auto",
+    overscrollBehavior: "contain",
+    touchAction: "pan-y",
     padding: "24px 40px 40px",
     fontFamily: "Georgia, 'Times New Roman', serif",
     fontSize: "17px",
