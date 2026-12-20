@@ -112,7 +112,7 @@ async function check(settings) {
     }
     if (settings.alertChannel) {
       try { await vof.channelId(settings.alertChannel); line(true, `Staff alerts go to "${settings.alertChannel}"`); }
-      catch (e) { line(false, `Alert channel: ${e.message}`); }
+      catch (e) { console.log(`  --  No VOF channel "${settings.alertChannel}"; alerts go to the bot owners on Telegram. (${e.message.split('\n')[0]})`); }
     } else line(true, 'Staff alerts go to the bot owners on Telegram (ALERT_CHANNEL is empty)');
   } catch (e) { line(false, `VOF: ${e.message}`); }
 

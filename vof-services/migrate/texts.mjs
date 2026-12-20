@@ -104,7 +104,7 @@ export const T = {
     '/wave closed|staff|early|all: who can get a code',
     '/allow @user or id (several OK): let them in during the early wave',
     '/disallow @user or id',
-    '/post: post the Join VOF message in the group and pin it',
+    '/post: post the Join VOF message in the group and pin it. In a group with topics, send /vofpost inside the topic you want instead',
     '/find @user, Telegram id or VOF id: one member\'s record',
     '/reset @user or id: cancel their code so they can get a new one',
     '/link @user-or-id VOF-user-id: link someone who already had a VOF account',

@@ -96,32 +96,58 @@ export class Migrator {
     return this.onGroup(msg, cmdName, args);
   }
 
+  /** Reply in the group, in the message's topic. If the topic is closed (or
+   *  the bot can't post), tell the sender in a private chat instead. */
+  async groupReply(msg, text) {
+    const chatId = String(msg.chat.id);
+    const thread = msg.is_topic_message ? { message_thread_id: msg.message_thread_id } : {};
+    try {
+      await this.tg.sendMessage(chatId, text, thread);
+    } catch (e) {
+      this.log.warn(`Group reply failed (${e.message}); trying a private message`);
+      if (msg.sender_chat || msg.from?.is_bot) return;
+      await this.tg.sendMessage(msg.from.id, text).catch(e2 => this.log.warn(`Private reply failed too: ${e2.message}. They need to /start the bot first.`));
+    }
+  }
+
   async onGroup(msg, cmd, args) {
     const chatId = String(msg.chat.id);
+    const anonymousAdmin = String(msg.sender_chat?.id ?? '') === chatId;
     if (cmd === '/vofsetup') {
       if (!this.settings.setupCode || args[0] !== this.settings.setupCode) return;
       await this.tg.deleteMessage(chatId, msg.message_id).catch(() => {});
+      // An admin posting anonymously (as the group) shows up as the group itself.
       let member = null;
-      try { member = await this.tg.getChatMember(chatId, msg.from.id); } catch { /* ignore */ }
-      if (!isTgStaff(member)) {
-        await this.tg.sendMessage(chatId, 'Only an admin of this group can set the bot up here.');
+      if (!anonymousAdmin) {
+        try { member = await this.tg.getChatMember(chatId, msg.from.id); } catch (e) { this.log.warn(`/vofsetup: ${e.message}`); }
+      }
+      if (!anonymousAdmin && !isTgStaff(member)) {
+        this.log.warn(`/vofsetup refused for ${msg.from.id} (${member?.status ?? 'not found'}${msg.sender_chat ? `, sent as ${msg.sender_chat.title}` : ''})`);
+        await this.groupReply(msg, 'Only an admin of this group can set the bot up here. If you post as a channel, switch to posting as yourself and try again.');
         return;
       }
       if (this.settings.groupId && this.settings.groupId !== chatId) {
-        await this.tg.sendMessage(chatId, 'This bot is set to a different group (TG_GROUP_ID).');
+        await this.groupReply(msg, 'This bot is set to a different group (TG_GROUP_ID).');
         return;
       }
       const owners = new Set(this.state.ownerIds ?? []);
-      owners.add(String(msg.from.id));
+      if (!anonymousAdmin) owners.add(String(msg.from.id));
       await this.saveState({ groupId: chatId, ownerIds: [...owners] });
       await this.refreshStaff().catch(e => this.log.warn(`Staff list: ${e.message}`));
-      await this.tg.sendMessage(chatId, '✅ The VOF migration bot is set up for this group. Open a private chat with me and send /help for the admin commands.');
+      await this.groupReply(msg, '✅ The VOF move bot is set up for this group. Open a private chat with me and send /help for the admin commands.');
       this.log.info(`Set up for group ${chatId} by ${msg.from.id}`);
       return;
     }
-    if (cmd === '/vofpost' && chatId === this.groupId && await this.isAdmin(msg.from.id)) {
+    if (cmd === '/vofpost' && chatId === this.groupId && (anonymousAdmin || await this.isAdmin(msg.from.id))) {
       await this.tg.deleteMessage(chatId, msg.message_id).catch(() => {});
-      await this.postJoin();
+      // In a group with topics, the post goes in the topic /vofpost was sent in.
+      const threadId = msg.is_topic_message ? msg.message_thread_id : null;
+      try {
+        await this.postJoin({ threadId });
+      } catch (e) {
+        this.log.warn(`/vofpost failed: ${e.message}`);
+        await this.groupReply(msg, `Couldn't post here: ${e.description || e.message}. Try an open topic, or give the bot "Manage topics".`);
+      }
     }
   }
 
@@ -143,7 +169,10 @@ export class Migrator {
           await this.store.disallow(args);
           return reply(`Removed ${args.length} from the early list.`);
         case '/post': {
-          const id = await this.postJoin();
+          let id;
+          try { id = await this.postJoin(); } catch (e) {
+            return reply(`Couldn't post in the group: ${esc(e.description || e.message)}. If the group has topics, send /vofpost in the topic where the post should go (an open one, or give the bot "Manage topics").`);
+          }
           return reply(id ? '✅ Posted and pinned in the group. The counter updates on its own.' : 'The group isn\'t set up yet: send /vofsetup with the setup code in the group first.');
         }
         case '/find': return reply(await this.findText(args[0]));
@@ -468,13 +497,19 @@ export class Migrator {
     return { moved: counts.done, total, wave: this.wave, counts };
   }
 
-  async postJoin() {
+  /** Post the Join VOF message and pin it. threadId = forum topic (null = General);
+   *  undefined = the topic used last time. */
+  async postJoin({ threadId } = {}) {
     if (!this.groupId) return null;
+    if (threadId === undefined) threadId = this.state.joinThreadId ?? null;
     const n = await this.numbers();
     const text = T.joinPost(n);
-    const sent = await this.tg.sendMessage(this.groupId, text, { buttons: BUTTONS.join(this.botUsername) });
+    const sent = await this.tg.sendMessage(this.groupId, text, {
+      buttons: BUTTONS.join(this.botUsername),
+      ...(threadId ? { message_thread_id: threadId } : {}),
+    });
     await this.tg.pinChatMessage(this.groupId, sent.message_id).catch(e => this.log.warn(`Pin: ${e.message}`));
-    await this.saveState({ pinnedId: sent.message_id, pinnedText: text, counterAt: this.now() });
+    await this.saveState({ pinnedId: sent.message_id, pinnedText: text, counterAt: this.now(), joinThreadId: threadId });
     return sent.message_id;
   }
 

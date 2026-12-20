@@ -284,3 +284,40 @@ test('setup in the group, join post and live counter', async () => {
   const names = await s.bot.reservedNames();
   assert.ok(names.some(n => n.name === 'groupadmin' && n.owner === ''));
 });
+
+test('an anonymous admin can run /vofsetup', async () => {
+  const s = setup();
+  delete s.store.state.groupId;
+  await s.bot.init();
+  await s.bot.handleUpdate({ message: {
+    chat: { id: Number(GROUP), type: 'supergroup' }, message_id: 7, text: '/vofsetup SETUP123',
+    from: { id: 1087968824, is_bot: true, first_name: 'Group', username: 'GroupAnonymousBot' },
+    sender_chat: { id: Number(GROUP), title: 'MarkZ VOF', type: 'supergroup' },
+  } });
+  assert.equal(s.bot.groupId, GROUP);
+  assert.equal(s.bot.isOwner(1087968824), false);
+});
+
+test('topics: replies go to the topic, a closed topic falls back to a private message, /vofpost posts in its topic', async () => {
+  const s = setup();
+  delete s.store.state.groupId;
+  await s.bot.init();
+  const admin = s.user(95, 'boss');
+  s.members.set('95', { status: 'creator', user: admin });
+  const realSend = s.tg.sendMessage;
+  s.tg.sendMessage = async (chat, text, opts = {}) => {
+    if (String(chat) === GROUP && opts.message_thread_id === 7) throw new TgError('sendMessage', { error_code: 400, description: 'Bad Request: TOPIC_CLOSED' });
+    const r = await realSend(chat, text, opts);
+    s.sent.at(-1).thread = opts.message_thread_id;
+    return r;
+  };
+  const inTopic = (text, topic) => s.bot.handleUpdate({ message: { chat: { id: Number(GROUP), type: 'supergroup', is_forum: true },
+    from: admin, text, message_id: 9, is_topic_message: true, message_thread_id: topic } });
+  await inTopic('/vofsetup SETUP123', 7);
+  assert.equal(s.bot.groupId, GROUP);
+  assert.match(s.last(95).text, /set up for this group/);
+  await inTopic('/vofpost', 12);
+  const post = s.sent.find(m => m.chat === GROUP && /moving to its own home/.test(m.text));
+  assert.equal(post.thread, 12);
+  assert.equal(s.bot.state.joinThreadId, 12);
+});
