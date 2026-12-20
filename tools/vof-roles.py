@@ -4,12 +4,18 @@
 Usage (on the droplet, next to vof-channels.py):
   VOF_SERVER_ID=<id> python3 vof-roles.py roles.txt            # create/update roles
   VOF_SERVER_ID=<id> python3 vof-roles.py roles.txt --dry-run  # show what would happen
+  VOF_SERVER_ID=<id> python3 vof-roles.py roles.txt --top      # also rank these roles above all others
 
 roles.txt, one role per line, highest rank first:
-  # name | colour | hoist | permission, permission, ...
+  # name | colour | hoist | permission, permission, ... | icon (optional)
   Team | #EF476F | hoist | ManageChannel, KickMembers, BanMembers
   Beta Tester | #FFC43D | hoist |
 "hoist" shows the role as its own group in the member list (leave blank to not).
+The colour can be a CSS gradient, e.g. linear-gradient(90deg, #EF476F, #3D5AFE).
+The icon is a square PNG next to roles.txt (or a path relative to it); it is the small
+badge shown beside the member's name.
+--top moves the roles in the file to the top of the server's role list, in file order,
+and keeps every other role's order. Without it, a newly created role starts at the bottom.
 Permission names are the ones in the app's role editor (stoat.js definitions), e.g.
 ManageMessages, TimeoutMembers, AssignRoles, MentionEveryone.
 Re-running is safe: a role that already exists (same name) is updated, not duplicated.
@@ -21,6 +27,10 @@ here = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("vofch", os.path.join(here, "vof-channels.py"))
 vof = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vof)
+spec = importlib.util.spec_from_file_location("vofart", os.path.join(here, "vof-server-art.py"))
+art = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(art)
+art.vof = vof  # share one login session with the upload helper
 
 # Bit positions from stoat.js lib/permissions/definitions.js (Stoat v0.16.5).
 BITS = {
@@ -40,8 +50,12 @@ def parse(path):
     for n, line in enumerate(open(path, encoding="utf-8"), 1):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
-        parts = [p.strip() for p in line.split("|")] + ["", "", ""]
-        name, colour, hoist, perms = parts[:4]
+        parts = [p.strip() for p in line.split("|")] + ["", "", "", ""]
+        name, colour, hoist, perms, icon = parts[:5]
+        if icon:
+            icon = os.path.join(os.path.dirname(os.path.abspath(path)), icon)
+            if not os.path.isfile(icon):
+                sys.exit(f"Line {n}: icon file not found: {icon}")
         if not 1 <= len(name) <= 32:
             sys.exit(f"Line {n}: role name must be 1-32 characters: {name!r}")
         allow = 0
@@ -49,7 +63,7 @@ def parse(path):
             if p not in BITS:
                 sys.exit(f"Line {n}: unknown permission {p!r}. Known: {', '.join(BITS)}")
             allow |= 1 << BITS[p]
-        roles.append({"name": name, "colour": colour or None, "hoist": hoist.lower() == "hoist", "allow": allow, "perms": perms})
+        roles.append({"name": name, "colour": colour or None, "hoist": hoist.lower() == "hoist", "allow": allow, "perms": perms, "icon": icon or None})
     return roles
 
 
@@ -60,7 +74,7 @@ def main():
         sys.exit(__doc__)
     roles = parse(args[0])
     for r in roles:
-        print(f"  {r['name']}  {r['colour'] or ''}{'  (shown separately)' if r['hoist'] else ''}\n      {r['perms'] or 'no extra permissions'}")
+        print(f"  {r['name']}  {r['colour'] or ''}{'  (shown separately)' if r['hoist'] else ''}{'  icon ' + os.path.basename(r['icon']) if r['icon'] else ''}\n      {r['perms'] or 'no extra permissions'}")
     if "--dry-run" in sys.argv:
         print("\nDry run: nothing changed.")
         return
@@ -79,8 +93,19 @@ def main():
             edit = {"name": r["name"], "hoist": r["hoist"]}
             if r["colour"]:
                 edit["colour"] = r["colour"]
+            if r["icon"]:
+                edit["icon"] = art.upload("icons", r["icon"])
             vof.call("PATCH", f"/servers/{sid}/roles/{rid}", edit)
             vof.call("PUT", f"/servers/{sid}/permissions/{rid}", {"permissions": {"allow": r["allow"], "deny": 0}})
+            r["id"] = rid
+        if "--top" in sys.argv:
+            current = vof.call("GET", f"/servers/{sid}").get("roles") or {}
+            mine = [r["id"] for r in roles]
+            others = sorted((rid for rid in current if rid not in mine), key=lambda rid: current[rid].get("rank", 0))
+            if vof.call("PATCH", f"/servers/{sid}/roles/ranks", {"ranks": mine + others}, ok=(404, 405)) is None:
+                print("  ! Could not reorder roles here. Drag them to the top in the app: Server settings > Roles.")
+            else:
+                print("  ^ Moved to the top of the role list")
         print(f"\nDone. Give roles to people in the app: https://chat.joinvof.com/server/{sid}")
     finally:
         vof.call("POST", "/auth/session/logout")
