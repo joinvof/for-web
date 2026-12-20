@@ -118,6 +118,13 @@ export function Message(props: Props) {
   const client = useClient();
   const { showError } = useModals();
 
+  /** Every role with an icon, highest role first (at most 4). */
+  const iconRoles = () =>
+    (props.message.member?.orderedRoles ?? [])
+      .filter((role) => role.icon)
+      .reverse()
+      .slice(0, 4);
+
   const [isHovering, setIsHovering] = createSignal(false);
   const [reactPicker, setReactPicker] = createSignal<MediaPickerProps>();
   let msgRef!: HTMLDivElement;
@@ -237,14 +244,23 @@ export function Message(props: Props) {
         }
         info={
           <Switch fallback={<div />}>
-            <Match when={props.message.iconRole}>
-              <Tooltip content={props.message.iconRole!.name} placement="top">
-                <Avatar
-                  size={16}
-                  shape="rounded-square"
-                  src={props.message.iconRole!.icon?.previewUrl}
-                />
-              </Tooltip>
+            <Match when={iconRoles().length}>
+              {/* VOF: show every role badge (highest role first), not just one */}
+              <div
+                style={{ display: "flex", gap: "3px", "align-items": "center" }}
+              >
+                <For each={iconRoles()}>
+                  {(role) => (
+                    <Tooltip content={role.name} placement="top">
+                      <Avatar
+                        size={16}
+                        shape="rounded-square"
+                        src={role.icon?.previewUrl}
+                      />
+                    </Tooltip>
+                  )}
+                </For>
+              </div>
             </Match>
             <Match
               when={
