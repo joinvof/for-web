@@ -7,10 +7,11 @@ shown as its own group at the top of the member list, a gold crown badge
 ## Run on the droplet
 
 ```sh
-cd /root/tools
+cd /root   # the download unpacks into tools/, so run it from /root
 # Get this folder and the updated roles script (use the merge commit SHA)
 curl -sL https://codeload.github.com/joinvof/for-web/tar.gz/<SHA> \
   | tar xz --strip-components=1 --wildcards '*/tools/*'
+cd /root/tools
 
 VOF_SERVER_ID=01MA15BH5YSRENYH3VDMBNZ1YG python3 vof-roles.py servers/markz/roles.txt --top
 ```
