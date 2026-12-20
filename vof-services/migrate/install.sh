@@ -24,8 +24,10 @@ if [ ! -f vof-migrate.env ] || [ "${1:-}" = "--reconfigure" ]; then
   [ -n "$TG_TOKEN" ] || { echo "!! The Telegram token is required."; exit 1; }
   read -rsp "  VOF bot token (VOF: Settings > My Bots > VOF Verify > token): " VOF_TOKEN; echo
   [ -n "$VOF_TOKEN" ] || { echo "!! The VOF bot token is required."; exit 1; }
-  read -rp  "  Staff-only VOF channel for alerts (e.g. Admin Hub; Enter = message you on Telegram instead): " ALERT; echo
-  SETUP_CODE="$(tr -dc 'A-Z0-9' </dev/urandom | head -c 10)"
+  read -rp  "  Staff-only channel in the MarkZ server on VOF for alerts (Enter = the bot messages you on Telegram): " ALERT; echo
+  # od reads a fixed amount. ("tr </dev/urandom | head" gets SIGPIPE, which
+  # pipefail + set -e turn into a silent exit.)
+  SETUP_CODE="$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n' | tr 'a-f' 'A-F')"
   [ -f vof-migrate.env ] && cp vof-migrate.env "vof-migrate.env.bak-$STAMP"
   umask 077
   cat > vof-migrate.env <<EOF
