@@ -284,3 +284,16 @@ test('setup in the group, join post and live counter', async () => {
   const names = await s.bot.reservedNames();
   assert.ok(names.some(n => n.name === 'groupadmin' && n.owner === ''));
 });
+
+test('an anonymous admin can run /vofsetup', async () => {
+  const s = setup();
+  delete s.store.state.groupId;
+  await s.bot.init();
+  await s.bot.handleUpdate({ message: {
+    chat: { id: Number(GROUP), type: 'supergroup' }, message_id: 7, text: '/vofsetup SETUP123',
+    from: { id: 1087968824, is_bot: true, first_name: 'Group', username: 'GroupAnonymousBot' },
+    sender_chat: { id: Number(GROUP), title: 'MarkZ VOF', type: 'supergroup' },
+  } });
+  assert.equal(s.bot.groupId, GROUP);
+  assert.equal(s.bot.isOwner(1087968824), false);
+});

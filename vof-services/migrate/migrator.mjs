@@ -101,10 +101,15 @@ export class Migrator {
     if (cmd === '/vofsetup') {
       if (!this.settings.setupCode || args[0] !== this.settings.setupCode) return;
       await this.tg.deleteMessage(chatId, msg.message_id).catch(() => {});
+      // An admin posting anonymously (as the group) shows up as the group itself.
+      const anonymousAdmin = String(msg.sender_chat?.id ?? '') === chatId;
       let member = null;
-      try { member = await this.tg.getChatMember(chatId, msg.from.id); } catch { /* ignore */ }
-      if (!isTgStaff(member)) {
-        await this.tg.sendMessage(chatId, 'Only an admin of this group can set the bot up here.');
+      if (!anonymousAdmin) {
+        try { member = await this.tg.getChatMember(chatId, msg.from.id); } catch (e) { this.log.warn(`/vofsetup: ${e.message}`); }
+      }
+      if (!anonymousAdmin && !isTgStaff(member)) {
+        this.log.warn(`/vofsetup refused for ${msg.from.id} (${member?.status ?? 'not found'}${msg.sender_chat ? `, sent as ${msg.sender_chat.title}` : ''})`);
+        await this.tg.sendMessage(chatId, 'Only an admin of this group can set the bot up here. If you post as a channel, switch to posting as yourself and try again.');
         return;
       }
       if (this.settings.groupId && this.settings.groupId !== chatId) {
@@ -112,7 +117,7 @@ export class Migrator {
         return;
       }
       const owners = new Set(this.state.ownerIds ?? []);
-      owners.add(String(msg.from.id));
+      if (!anonymousAdmin) owners.add(String(msg.from.id));
       await this.saveState({ groupId: chatId, ownerIds: [...owners] });
       await this.refreshStaff().catch(e => this.log.warn(`Staff list: ${e.message}`));
       await this.tg.sendMessage(chatId, '✅ The VOF migration bot is set up for this group. Open a private chat with me and send /help for the admin commands.');
