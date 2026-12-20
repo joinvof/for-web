@@ -1,0 +1,3 @@
+# MarkZ VOF server: the host's own role. Other roles (ADMIN, MODERATOR, Verified) were made in the app.
+# Run with --top so it ranks above every other role. Format: name | colour | hoist | permissions | icon
+👑 The Original MarkZ | linear-gradient(90deg, #B8860B, #FFD700, #FFF4B8, #FFD700, #B8860B) | hoist | ManageChannel, ManageCustomisation, ManageRole, ManagePermissions, KickMembers, BanMembers, TimeoutMembers, AssignRoles, ManageNicknames, RemoveAvatars, ManageMessages, ManageWebhooks, Masquerade, MuteMembers, DeafenMembers, MoveMembers, MentionEveryone, MentionRoles, ChangeNickname, ChangeAvatar, SendEmbeds, UploadFiles | art/markz-crown-256.png
