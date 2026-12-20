@@ -24,7 +24,8 @@ RID=$(docker compose exec -T database mongosh revolt --quiet --eval "
   const s = db.servers.findOne({ _id: '01MA15BH5YSRENYH3VDMBNZ1YG' }, { roles: 1 });
   const hit = Object.entries(s.roles).find(([, r]) => r.name.includes('Original MarkZ'));
   print(hit ? hit[0] : '');")
-[ -n "$RID" ] && grep -q "$RID" vof-guard.env || sed -i "s/^STAFF_ROLE_IDS=.*/&,$RID/" vof-guard.env
+if [ -z "$RID" ]; then echo "Role not found: run vof-roles.py first"
+elif ! grep -q "$RID" vof-guard.env; then sed -i "s/^STAFF_ROLE_IDS=.*/&,$RID/" vof-guard.env; fi
 grep STAFF_ROLE_IDS vof-guard.env
 docker compose up -d --force-recreate vof-guard
 ```
