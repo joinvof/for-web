@@ -203,7 +203,7 @@ export function useError() {
           return err.type + " " + err.location;
 
         default:
-          return t`Uncaught Stoat error: ${err.type}`;
+          return t`Uncaught VOF error: ${err.type}`;
       }
     }
 

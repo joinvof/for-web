@@ -50,7 +50,7 @@ export function MFAEnableTOTPModal(
    * Generate OTP URI
    */
   const uri = () =>
-    `otpauth://totp/Stoat:${props.identifier}?secret=${props.secret}&issuer=Stoat`;
+    `otpauth://totp/VOF:${props.identifier}?secret=${props.secret}&issuer=VOF`;
 
   async function onSubmit() {
     try {
