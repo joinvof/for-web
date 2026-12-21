@@ -33,3 +33,20 @@ docker compose up -d --force-recreate vof-guard
 
 When MarkZ joins: give him "👑 The Original MarkZ" and ADMIN (ADMIN is the role
 that can post in the read-only channels).
+
+# Testers: private bug report channel
+
+`tools/vof-testers.py` makes the "Tester" role and the private "🐞 Bug Reports" channel
+(Tester, MODERATOR and ADMIN only), pins a how-to there, gives Tester to MileHigh Trish
+and MHT after you confirm each account, and lets that one channel take screenshots from
+members who aren't Verified. Safe to run again.
+
+```sh
+cd /root
+curl -fsSL https://codeload.github.com/joinvof/for-web/tar.gz/refs/heads/vof \
+  | tar xz --strip-components=1 --wildcards '*/tools/*'
+python3 tools/vof-testers.py
+```
+
+More testers later: give them the role in the app, or run it with
+`VOF_TESTERS="Name One,Name Two"` in front of `python3`.

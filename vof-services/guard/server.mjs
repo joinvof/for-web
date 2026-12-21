@@ -32,6 +32,11 @@ export const config = {
   enforceNames: flag("ENFORCE_NAMES"),
   enforceLinks: flag("ENFORCE_LINKS"),
   enforceUploads: flag("ENFORCE_UPLOADS"),
+  // Channels where everyone who can post may also attach files (bug reports)
+  uploadChannelIds: (env.UPLOAD_CHANNEL_IDS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
   enforceFriendRequests: flag("ENFORCE_FRIEND_REQUESTS"),
   enforceMasquerade: flag("ENFORCE_MASQUERADE"),
   enforceBots: flag("ENFORCE_BOTS"),
@@ -459,6 +464,7 @@ function messageCheck(ctx, isNew) {
   if (
     isNew &&
     config.enforceUploads &&
+    !config.uploadChannelIds.includes(ctx.params[0]) &&
     Array.isArray(m.attachments) &&
     m.attachments.length
   )
@@ -601,6 +607,7 @@ export function start() {
     console.log(
       `[guard] listening on :${config.port}, upstream ${config.upstream.origin}, server ${config.serverId || "(none)"}, ` +
         `staff roles ${config.staffRoleIds.length}, verified role ${config.verifiedRoleId || "(none)"}, ` +
+        `upload channels ${config.uploadChannelIds.length}, ` +
         `member names ${config.reservedNamesUrl || "(off)"}, ` +
         `auto-join ${config.autoJoinInvite ? "on" : "(off)"}`,
     );

@@ -47,6 +47,7 @@ echo "   Verified role: ${VERIFIED_ROLE_ID:-(none found yet, only staff can post
 # Keep settings other installers added (the Telegram migration bot's name list).
 OLD_RESERVED_NAMES_URL="$(grep -s '^RESERVED_NAMES_URL=' vof-guard.env | cut -d= -f2- || true)"
 OLD_AUTO_JOIN_INVITE="$(grep -s '^AUTO_JOIN_INVITE=' vof-guard.env | cut -d= -f2- || true)"
+OLD_UPLOAD_CHANNEL_IDS="$(grep -s '^UPLOAD_CHANNEL_IDS=' vof-guard.env | cut -d= -f2- || true)"
 cat > vof-guard.env <<EOF
 VOF_SERVER_ID=$SERVER_ID
 STAFF_ROLE_IDS=$STAFF_ROLE_IDS
@@ -69,6 +70,8 @@ ENFORCE_ONE_USE_INVITES=true
 RESERVED_NAMES_URL=$OLD_RESERVED_NAMES_URL
 # Server invite that new members are joined with at sign-up (set by auto-join.sh)
 AUTO_JOIN_INVITE=$OLD_AUTO_JOIN_INVITE
+# Channels where non-Verified members may attach files (set by tools/vof-testers.py)
+UPLOAD_CHANNEL_IDS=$OLD_UPLOAD_CHANNEL_IDS
 EOF
 echo "== Wrote vof-guard.env"
 
