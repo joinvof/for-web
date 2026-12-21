@@ -435,14 +435,17 @@ export const ServerList = (props: Props) => {
             </Portal>
           )}
         </Show>
-        <Tooltip placement="right" content={"Create or join a server"}>
-          <a
-            class={entryContainer()}
-            onClick={() => props.onCreateOrJoinServer()}
-          >
-            <Avatar size={42} fallback={<Symbol>add</Symbol>} />
-          </a>
-        </Tooltip>
+        {/* VOF: members are put in their server at sign-up; admins only */}
+        <Show when={client().user?.privileged}>
+          <Tooltip placement="right" content={"Create or join a server"}>
+            <a
+              class={entryContainer()}
+              onClick={() => props.onCreateOrJoinServer()}
+            >
+              <Avatar size={42} fallback={<Symbol>add</Symbol>} />
+            </a>
+          </Tooltip>
+        </Show>
         <Show when={instance.isStoat}>
           <Tooltip placement="right" content={"Find new servers to join"}>
             <a

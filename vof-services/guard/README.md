@@ -29,10 +29,31 @@ A refused request gets HTTP 403 with
 `{"type":"VofBlocked","reason":"links","message":"..."}`. The VOF web app shows
 the message.
 
+## New members land in the MarkZ server
+
+A Stoat invite code only lets someone make an account; it doesn't put them in a
+server. When `AUTO_JOIN_INVITE` is set to a server invite, the guard joins each
+new account to that server the moment they pick a username, before the app
+loads. It happens once per account, so someone who leaves stays out, and if it
+fails the sign-up still goes through (`auto_join_failed` in the records).
+
+Turn it on (safe to run again; it reuses the same invite and leaves every other
+setting alone):
+
+```bash
+curl -fsSLo /tmp/vof-auto-join.sh https://raw.githubusercontent.com/joinvof/for-web/vof/vof-services/guard/auto-join.sh
+bash /tmp/vof-auto-join.sh
+```
+
+Don't delete that invite in the server's settings, or new members stop being
+joined. Run the script again to replace it. Empty `AUTO_JOIN_INVITE` in
+`vof-guard.env` and run `docker compose up -d vof-guard` to turn it off.
+
 ## Records
 
 Each line in `/data/logs/YYYY-MM-DD.jsonl` is one event: `account_create`
-(email, invite code, IP), `login`, `login_failed`, `onboard`, `seen` (first
+(email, invite code, IP), `login`, `login_failed`, `onboard`, `auto_join`,
+`auto_join_failed`, `seen` (first
 request per user per IP per day), name changes and `blocked` actions. Passwords
 and session tokens are never written. Files older than `RETENTION_DAYS`
 (default 90) are deleted automatically.

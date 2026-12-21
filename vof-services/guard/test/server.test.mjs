@@ -14,6 +14,7 @@ const users = {
 };
 const roles = { U_STAFF: ["R_MOD"], U_VER: ["R_VERIFIED"], U_MEM: [] };
 const forwarded = [];
+let joinReplies = []; // statuses for the next server joins (default 200)
 
 const api = http.createServer((req, res) => {
   const token = req.headers["x-session-token"];
@@ -63,6 +64,9 @@ const api = http.createServer((req, res) => {
       body,
       ip: req.headers["x-forwarded-for"],
     });
+    if (req.url === "/onboard/complete")
+      return send(200, { _id: token === "newdan" ? "U_DAN" : me?._id });
+    if (req.url === "/invites/HOME") return send(joinReplies.shift() ?? 200, {});
     if (req.url === "/auth/session/login")
       return send(200, {
         result: "Success",
@@ -84,6 +88,7 @@ before(async () => {
     VERIFIED_ROLE_ID: "R_VERIFIED",
     LOG_DIR: join(logDir, "logs"),
     RESERVED_NAMES_URL: `http://127.0.0.1:${api.address().port}/reserved-names`,
+    AUTO_JOIN_INVITE: "HOME",
     PORT: "0",
   });
   const mod = await import("../server.mjs");
@@ -342,4 +347,38 @@ test("a moved member's Telegram name is theirs alone", async () => {
       .status,
     200,
   );
+});
+
+test("a new member is put in the community server at sign-up", async () => {
+  const joins = () => forwarded.filter((f) => f.url === "/invites/HOME");
+  const onboard = (username) =>
+    call("POST", "/onboard/complete", "member", { username });
+
+  // Joined, with the member's address, by the time sign-up is answered.
+  let before = joins().length;
+  assert.equal((await onboard("Sunny")).status, 200);
+  assert.equal(joins().length, before + 1);
+  assert.equal(joins().at(-1).method, "POST");
+  assert.equal(joins().at(-1).ip, "203.0.113.9");
+
+  // A refused name doesn't join anything.
+  before = joins().length;
+  assert.equal((await onboard("MarkZ")).status, 403);
+  assert.equal(joins().length, before);
+
+  // A brief API error is retried once.
+  before = joins().length;
+  joinReplies = [503];
+  assert.equal((await onboard("Sunny")).status, 200);
+  assert.equal(joins().length, before + 2);
+
+  // A deleted invite is recorded, and sign-up still works.
+  before = joins().length;
+  joinReplies = [404];
+  assert.equal((await onboard("Sunny")).status, 200);
+  assert.equal(joins().length, before + 1);
+  const files = await readdir(join(logDir, "logs"));
+  const text = await readFile(join(logDir, "logs", files.at(-1)), "utf8");
+  assert.match(text, /"event":"auto_join"/);
+  assert.match(text, /"event":"auto_join_failed","user_id":[^\n]*"status":404/);
 });
