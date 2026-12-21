@@ -37,6 +37,8 @@ export const config = {
   enforceBots: flag("ENFORCE_BOTS"),
   enforceAvatars: flag("ENFORCE_AVATARS"),
   enforceOneUseInvites: flag("ENFORCE_ONE_USE_INVITES"),
+  autoJoinInvite: (env.AUTO_JOIN_INVITE || "").trim(),
+  autoJoinTimeoutMs: Number(env.AUTO_JOIN_TIMEOUT_MS || 5000),
   reservedNamesUrl: (env.RESERVED_NAMES_URL || "").trim(),
   allowedLinkDomains: (env.ALLOWED_LINK_DOMAINS ?? "joinvof.com").split(","),
 };
@@ -138,7 +140,7 @@ function markSeen(userId, ip, ua) {
  * Call the Stoat API.
  * @returns {Promise<{ status: number, headers: http.IncomingHttpHeaders, body: Buffer }>}
  */
-function upstreamRequest(method, path, headers, body) {
+function upstreamRequest(method, path, headers, body, timeoutMs) {
   return new Promise((resolve, reject) => {
     const req = http.request(
       {
@@ -147,6 +149,7 @@ function upstreamRequest(method, path, headers, body) {
         method,
         path,
         headers,
+        signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
       },
       (res) => {
         const chunks = [];
@@ -210,6 +213,50 @@ async function identify(token) {
   if (identityCache.size > 20000) identityCache.clear();
   identityCache.set(token, { value, exp: Date.now() + 60_000 });
   return value;
+}
+
+/**
+ * Put a brand new member in the community server, using their own session and
+ * a server invite. Runs before the app hears that sign-up finished, so the
+ * server is already there when it first loads. A failure is only recorded:
+ * it must never break the sign-up itself.
+ */
+async function autoJoin(ctx, userId) {
+  if (!config.autoJoinInvite || !ctx.token) return;
+  let status = 0;
+  let error;
+  // One more try if the API is briefly unavailable
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await upstreamRequest(
+        "POST",
+        `/invites/${encodeURIComponent(config.autoJoinInvite)}`,
+        {
+          "x-session-token": String(ctx.token),
+          "x-forwarded-for": ctx.ip,
+          accept: "application/json",
+        },
+        undefined,
+        config.autoJoinTimeoutMs,
+      );
+      status = res.status;
+      error = undefined;
+      if (status < 500) break;
+    } catch (err) {
+      status = 0;
+      error = err.message;
+    }
+  }
+  const ok = status >= 200 && status < 300;
+  if (!ok)
+    console.error(
+      `[guard] auto-join failed for ${userId}: ${error ?? `HTTP ${status}`}`,
+    );
+  await record({
+    event: ok ? "auto_join" : "auto_join_failed",
+    user_id: userId,
+    ...(ok ? {} : { status, error }),
+  });
 }
 
 // ---------------------------------------------------------------- rules
@@ -282,15 +329,17 @@ export const rules = [
         : null;
       return nameReason(ctx.json?.username, account?._id, false);
     },
-    after: (ctx, res, out) =>
-      res.status < 300 &&
-      record({
+    after: async (ctx, res, out) => {
+      if (res.status >= 300) return;
+      await record({
         event: "onboard",
         user_id: out?._id,
         username: ctx.json?.username,
         ip: ctx.ip,
         ua: ctx.ua,
-      }),
+      });
+      await autoJoin(ctx, out?._id);
+    },
   },
   {
     method: "PATCH",
@@ -552,7 +601,8 @@ export function start() {
     console.log(
       `[guard] listening on :${config.port}, upstream ${config.upstream.origin}, server ${config.serverId || "(none)"}, ` +
         `staff roles ${config.staffRoleIds.length}, verified role ${config.verifiedRoleId || "(none)"}, ` +
-        `member names ${config.reservedNamesUrl || "(off)"}`,
+        `member names ${config.reservedNamesUrl || "(off)"}, ` +
+        `auto-join ${config.autoJoinInvite ? "on" : "(off)"}`,
     );
   });
   pruneLogs();

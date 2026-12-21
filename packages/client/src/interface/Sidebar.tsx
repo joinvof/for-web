@@ -63,13 +63,11 @@ export const Sidebar = (props: {
         user={user()!}
         selectedServer={() => params.server}
         onCreateOrJoinServer={() =>
-          // VOF: only admins (privileged users) can create servers
-          client().user?.privileged
-            ? openModal({
-                type: "create_or_join_server",
-                client: client(),
-              })
-            : openModal({ type: "join_server", client: client() })
+          // VOF: the button is only shown to admins (privileged users)
+          openModal({
+            type: "create_or_join_server",
+            client: client(),
+          })
         }
         menuGenerator={props.menuGenerator}
       />
