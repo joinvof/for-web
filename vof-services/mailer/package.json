@@ -1,0 +1,18 @@
+{
+  "name": "vof-mailer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Puts VOF branding on the account emails the chat server sends, then hands them to Postmark",
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "mailparser": "^3.15.7",
+    "nodemailer": "^10.6.10",
+    "smtp-server": "^3.23.0"
+  }
+}

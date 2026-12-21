@@ -124,19 +124,19 @@ export default function Native() {
             "startMinimisedToTray",
             "minimize",
             t`Start Minimised to Tray`,
-            t`Stoat will start in the system tray.`,
+            t`VOF will start in the system tray.`,
           )}
         {CheckboxButton(
           "minimiseToTray",
           "cancel_presentation",
           t`Minimise to Tray`,
-          t`Instead of closing, Stoat will hide in your tray.`,
+          t`Instead of closing, VOF will hide in your tray.`,
         )}
         {CheckboxButton(
           "customFrame",
           "web_asset",
           t`Custom window frame`,
-          t`Let Stoat use its own custom titlebar.`,
+          t`Let VOF use its own custom titlebar.`,
         )}
       </CategoryButton.Group>
 
@@ -145,7 +145,7 @@ export default function Native() {
           "discordRpc",
           "groups_2",
           t`Discord RPC`,
-          t`Rep Stoat using Discord rich presence.`,
+          t`Rep VOF using Discord rich presence.`,
         )}
         {CheckboxButton(
           "spellchecker",

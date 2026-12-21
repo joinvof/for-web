@@ -539,7 +539,7 @@ export default class ClientController {
         os = "iPadOS";
       }
 
-      friendly_name = `Stoat for Web (${name} on ${os})`;
+      friendly_name = `VOF for Web (${name} on ${os})`;
     } else {
       friendly_name = "VOF for Web (Unknown Device)";
     }

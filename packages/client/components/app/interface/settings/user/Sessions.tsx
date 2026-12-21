@@ -75,7 +75,7 @@ function ManageCurrentSession(props: { otherSessions: Accessor<Session[]> }) {
     <CategoryButton.Group>
       <CategoryButton.Collapse
         title={<Trans>Current Session</Trans>}
-        description={currentSession()?.name}
+        description={sessionName(currentSession())}
         icon={<SessionIcon session={currentSession()} />}
       >
         <CategoryButton
@@ -140,7 +140,7 @@ function ListOtherSessions(props: { otherSessions: Accessor<Session[]> }) {
             {(session) => (
               <CategoryButton.Collapse
                 icon={<SessionIcon session={session} />}
-                title={<Capitalise>{session.name}</Capitalise>}
+                title={<Capitalise>{sessionName(session)}</Capitalise>}
                 description={
                   <Trans>
                     Created <Time value={session.createdAt} format="relative" />
@@ -179,6 +179,13 @@ function ListOtherSessions(props: { otherSessions: Accessor<Session[]> }) {
       </Column>
     </Show>
   );
+}
+
+/**
+ * VOF: sessions from before the rebrand were saved as "Stoat for Web"
+ */
+function sessionName(session?: Session) {
+  return session?.name.replace(/^(Stoat|Revolt)\b/i, "VOF");
 }
 
 /**

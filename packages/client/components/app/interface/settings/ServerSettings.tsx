@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/solid/macro";
 import { Server } from "stoat.js";
 
 import { useUser } from "@revolt/client";
+import { useInstance } from "@revolt/instance";
 import { TextWithEmoji } from "@revolt/markdown";
 import { useModals } from "@revolt/modal";
 import { ColouredText } from "@revolt/ui";
@@ -86,6 +87,7 @@ const Config: SettingsConfiguration<Server> = {
    */
   list(server, onClose) {
     const user = useUser();
+    const instance = useInstance();
     const { openModal, pop } = useModals();
 
     return {
@@ -102,7 +104,8 @@ const Config: SettingsConfiguration<Server> = {
             },
             {
               id: "discover",
-              hidden: !(server.ownerId === user()?.id),
+              // VOF: Discover is Stoat's public directory, so nobody sees it
+              hidden: !instance.isStoat || !(server.ownerId === user()?.id),
               icon: <Symbol size={20}>public</Symbol>,
               title: <Trans>Discover</Trans>,
             },

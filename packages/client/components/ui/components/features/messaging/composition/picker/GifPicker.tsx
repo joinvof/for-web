@@ -18,9 +18,7 @@ import { styled } from "styled-system/jsx";
 import { useClient } from "@revolt/client";
 import { debounce, useDevice } from "@revolt/common";
 import { useInstance } from "@revolt/instance";
-import { useState } from "@revolt/state";
 import {
-  Button,
   CircularProgress,
   IconButton,
   Text,
@@ -30,21 +28,6 @@ import {
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { CompositionMediaPickerContext } from "./CompositionMediaPicker";
-
-/**
- * Section ID used to persist permanent dismissal of the Gifbox explainer
- */
-const GIFBOX_EXPLAINER_DISMISS_KEY = "gifbox-explainer-dismissed";
-
-/**
- * Link to more information about Gifbox
- */
-const GIFBOX_LEARN_MORE_URL = "https://stoat.gg/meet-gifbox";
-
-/**
- * Link to upload GIFs to Gifbox
- */
-const GIFBOX_UPLOAD_URL = "https://gifbox.me/upload";
 
 type GifCategory = { title: string; image: string };
 
@@ -73,7 +56,6 @@ export function GifPicker() {
 
   return (
     <Stack>
-      <GifboxExplainer />
       <SearchArea>
         <Show when={filter()}>
           <span
@@ -127,90 +109,10 @@ const Stack = styled("div", {
   },
 });
 
-/**
- * One-time explainer letting people know GIFs are powered by Gifbox now.
- */
-function GifboxExplainer() {
-  const state = useState();
-
-  // state can briefly be null while the picker is animating out and its reactive scope is being disposed, guard it!
-  const dismissed = () =>
-    state?.layout.getSectionState(GIFBOX_EXPLAINER_DISMISS_KEY, false) ?? false;
-
-  return (
-    <Show when={!dismissed()}>
-      <Explainer
-        onMouseDown={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-        }}
-      >
-        <Text class="title" size="small">
-          <Trans>GIFs are now powered by Gifbox</Trans>
-        </Text>
-        <ExplainerBody>
-          <Trans>
-            Gifbox is our own GIF service, so you can keep sharing GIFs right
-            here on Stoat.
-          </Trans>
-        </ExplainerBody>
-        <ExplainerActions>
-          <Button
-            variant="text"
-            onPress={() =>
-              window.open(
-                GIFBOX_LEARN_MORE_URL,
-                "_blank",
-                "noopener,noreferrer",
-              )
-            }
-          >
-            <Trans>Learn more</Trans>
-          </Button>
-          <Button
-            variant="filled"
-            onPress={() =>
-              state?.layout.setSectionState(GIFBOX_EXPLAINER_DISMISS_KEY, true)
-            }
-          >
-            <Trans>Got it</Trans>
-          </Button>
-        </ExplainerActions>
-      </Explainer>
-    </Show>
-  );
-}
-
-const Explainer = styled("div", {
-  base: {
-    flexShrink: 0,
-    display: "flex",
-    flexDirection: "column",
-    gap: "var(--gap-sm)",
-
-    marginInline: "var(--gap-md)",
-    padding: "var(--gap-l)",
-
-    borderRadius: "var(--borderRadius-md)",
-    background: "var(--md-sys-color-surface-container-high)",
-    color: "var(--md-sys-color-on-surface)",
-  },
-});
-
 const ExplainerBody = styled("span", {
   base: {
     ...typography.raw({ class: "body", size: "small" }),
     color: "var(--md-sys-color-on-surface-variant)",
-  },
-});
-
-const ExplainerActions = styled("div", {
-  base: {
-    display: "flex",
-    justifyContent: "end",
-    gap: "var(--gap-sm)",
-    marginTop: "var(--gap-xs)",
   },
 });
 
@@ -495,21 +397,8 @@ function GifSearch(props: { query: string }) {
             <Trans>No GIFs found</Trans>
           </Text>
           <ExplainerBody>
-            <Trans>
-              Can't find the perfect GIF? Head to Gifbox and upload your own for
-              everyone to use.
-            </Trans>
+            <Trans>Try a different search.</Trans>
           </ExplainerBody>
-          <ButtonSpacing>
-            <Button
-              variant="filled"
-              onPress={() =>
-                window.open(GIFBOX_UPLOAD_URL, "_blank", "noopener,noreferrer")
-              }
-            >
-              <Trans>Upload to Gifbox</Trans>
-            </Button>
-          </ButtonSpacing>
         </Centered>
       }
     >
@@ -538,48 +427,10 @@ function GifSearch(props: { query: string }) {
             )}
           </For>
         </Masonry>
-        <EndOfResults
-          onMouseDown={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-          }}
-        >
-          <ExplainerBody>
-            <Trans>Got a better GIF? Share it with everyone on Gifbox.</Trans>
-          </ExplainerBody>
-          <ButtonSpacing>
-            <Button
-              variant="text"
-              onPress={() =>
-                window.open(GIFBOX_UPLOAD_URL, "_blank", "noopener,noreferrer")
-              }
-            >
-              <Trans>Upload to Gifbox</Trans>
-            </Button>
-          </ButtonSpacing>
-        </EndOfResults>
       </Scroller>
     </Show>
   );
 }
-
-const ButtonSpacing = styled("div", {
-  base: {
-    marginTop: "var(--gap-s)",
-  },
-});
-
-const EndOfResults = styled("div", {
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: "var(--gap-sm)",
-    paddingBlock: "var(--gap-l)",
-    textAlign: "center",
-  },
-});
 
 /**
  * CSS column masonry — keeps each GIF's natural aspect ratio
