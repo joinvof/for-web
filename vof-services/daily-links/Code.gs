@@ -271,6 +271,7 @@ function processMessage_(p, opts) {
     return failed_(p, 'Parse failed, nothing was posted', e);
   }
 
+  if (!parsed.youtube) parsed.youtube = markzVideo_(parsed);
   if (!parsed.youtube) {
     const v = findVideo_(m.getSubject(), m.getDate());
     const ageHrs = (Date.now() - m.getDate().getTime()) / 3600000;
@@ -459,22 +460,21 @@ function extract_(html, plain) {
     }
   }
 
-  let youtube = '';
+  // Every YouTube link in the email. Only a video from Mark's own channel becomes "today's video"
+  // (decided in markzVideo_); other channels' videos stay in the list as ordinary links.
   const ytRe = /^https?:\/\/(www\.|m\.)?(youtube\.com\/(watch|live|shorts)|youtu\.be\/)/i;
-  const ytLink = links.find(l => ytRe.test(l.url));
-  if (ytLink) youtube = ytLink.url;
-  else {
-    const bare = ((plain || '') + ' ' + (html || '')).match(/https?:\/\/(www\.|m\.)?(youtube\.com\/(watch\?v=|live\/|shorts\/)|youtu\.be\/)[\w\-?=&;%.]+/i);
-    if (bare) youtube = decodeEntities_(bare[0]);
-  }
+  const ytUrls = links.filter(l => ytRe.test(l.url)).map(l => l.url);
+  const bareRe = /https?:\/\/(www\.|m\.)?(youtube\.com\/(watch\?v=|live\/|shorts\/)|youtu\.be\/)[\w\-?=&;%.]+/gi;
+  (((plain || '') + ' ' + (html || '')).match(bareRe) || []).forEach(u => ytUrls.push(decodeEntities_(u)));
 
   const seen = {};
   links = links.filter(l => {
-    if (!isKeeper_(l) || ytRe.test(l.url) || seen[l.url]) return false;
+    if (!isKeeper_(l) || seen[l.url]) return false;
     seen[l.url] = true;
     return true;
   });
-  return { links: links, youtube: youtube };
+  const youtube = '';
+  return { links: links, youtube: youtube, ytUrls: ytUrls };
 }
 
 function isKeeper_(l) {
@@ -658,8 +658,28 @@ function findVideo_(subject, sentDate) {
 }
 
 function withVideo_(parsed, m) {
-  if (!parsed.youtube) parsed.youtube = findVideo_(m.getSubject(), m.getDate()).url;
+  if (!parsed.youtube) parsed.youtube = markzVideo_(parsed) || findVideo_(m.getSubject(), m.getDate()).url;
   return parsed;
+}
+
+/** YouTube video id from a watch / live / shorts / youtu.be URL. */
+function ytId_(url) {
+  const r = String(url).match(/(?:[?&]v=|youtu\.be\/|\/(?:live|shorts)\/)([\w-]{11})/);
+  return r ? r[1] : '';
+}
+
+/**
+ * If the email links one of Mark's own videos, use it as today's video and drop it from the list.
+ * Links to other channels' videos (news clips Mark shares) are left alone as ordinary links.
+ */
+function markzVideo_(parsed) {
+  const mine = {};
+  videos_().forEach(v => { mine[v.id] = true; });
+  const hit = (parsed.ytUrls || []).find(u => mine[ytId_(u)]);
+  if (!hit) return '';
+  const id = ytId_(hit);
+  parsed.links = parsed.links.filter(l => ytId_(l.url) !== id);
+  return 'https://www.youtube.com/watch?v=' + id;
 }
 
 // ======================= VOF API =======================
