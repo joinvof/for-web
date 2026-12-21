@@ -583,8 +583,9 @@ function periodFor_(subject, date) {
   if (/\b(am|morning)\b/i.test(subject)) return 'Morning';
   if (/\bafternoon\b/i.test(subject)) return 'Afternoon';
   if (/\b(pm|evening|night)\b/i.test(subject)) return 'Evening';
-  const hr = Number(fmt_(date, 'H'));
-  return hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : 'Evening';
+  // Mark's subjects: "am links" = morning, "PM links" = evening, plain "links" = his midday/afternoon post
+  // (often sent after 5 PM, so the clock alone would call it Evening and clash with the PM email).
+  return Number(fmt_(date, 'H')) < 12 ? 'Morning' : 'Afternoon';
 }
 
 function postDate_(subject, date) {
