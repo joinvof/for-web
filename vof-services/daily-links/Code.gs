@@ -249,6 +249,7 @@ function undoPosts() {
   const keys = props_().getKeys().filter(k => k.indexOf(STATE) === 0);
   keys.forEach(k => props_().deleteProperty(k));
   props_().deleteProperty('BACKFILL_STATS');
+  props_().setProperty('POST_GEN', String(Date.now()));
   console.log(`Deleted ${deleted} bot message(s) and cleared ${keys.length} posted record(s). Run startBackfill() to post again.`);
 }
 
@@ -288,7 +289,8 @@ function processMessage_(p, opts) {
   try {
     parts.forEach((text, i) => {
       if (i > 0) Utilities.sleep(2000);
-      vofSend_(channelId, text, `dl-${m.getId()}-${i}`);
+      // POST_GEN changes on every undoPosts(): VOF refuses a reused Idempotency-Key (409) for a while.
+      vofSend_(channelId, text, `dl-${m.getId()}-${i}-${props_().getProperty('POST_GEN') || '1'}`);
       sent++;
     });
   } catch (e) {
