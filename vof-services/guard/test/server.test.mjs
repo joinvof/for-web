@@ -12,7 +12,13 @@ const users = {
   member: { _id: "U_MEM", username: "Max" },
   admin: { _id: "U_ADMIN", username: "Jeremy", privileged: true },
 };
-const roles = { U_STAFF: ["R_MOD"], U_VER: ["R_VERIFIED"], U_MEM: [] };
+const roles = {
+  U_STAFF: ["R_MOD"],
+  U_VER: ["R_VERIFIED"],
+  U_MEM: [],
+  U_STAFF2: ["R_MOD"],
+  U_ADMIN: [],
+};
 const forwarded = [];
 let joinReplies = []; // statuses for the next server joins (default 200)
 
@@ -56,6 +62,7 @@ const api = http.createServer((req, res) => {
     if (req.method === "GET" && m)
       return send(200, {
         _id: m[1],
+        privileged: m[1] === "U_ADMIN",
         relationship: m[1] === "U_ASKER" ? "Incoming" : "None",
       });
     forwarded.push({
@@ -63,10 +70,13 @@ const api = http.createServer((req, res) => {
       url: req.url,
       body,
       ip: req.headers["x-forwarded-for"],
+      bot: req.headers["x-bot-token"],
+      session: token,
     });
     if (req.url === "/onboard/complete")
       return send(200, { _id: token === "newdan" ? "U_DAN" : me?._id });
-    if (req.url === "/invites/HOME") return send(joinReplies.shift() ?? 200, {});
+    if (req.url === "/invites/HOME")
+      return send(joinReplies.shift() ?? 200, {});
     if (req.url === "/auth/session/login")
       return send(200, {
         result: "Success",
@@ -90,6 +100,7 @@ before(async () => {
     LOG_DIR: join(logDir, "logs"),
     RESERVED_NAMES_URL: `http://127.0.0.1:${api.address().port}/reserved-names`,
     AUTO_JOIN_INVITE: "HOME",
+    STATUS_BOT_TOKEN: "BOTSECRET",
     PORT: "0",
   });
   const mod = await import("../server.mjs");
@@ -279,17 +290,6 @@ test("profile pictures need Verified, removing is fine", async () => {
   );
 });
 
-test("bots are staff only", async () => {
-  assert.equal(
-    (await call("POST", "/bots/create", "verified", { name: "b" })).status,
-    403,
-  );
-  assert.equal(
-    (await call("POST", "/bots/create", "staff", { name: "b" })).status,
-    200,
-  );
-});
-
 test("logins are recorded without passwords or tokens", async () => {
   const r = await call("POST", "/auth/session/login", null, {
     email: "a@b.c",
@@ -298,7 +298,9 @@ test("logins are recorded without passwords or tokens", async () => {
   assert.equal(r.body.token, "SECRET");
   const files = await readdir(join(logDir, "logs"));
   const text = (
-    await Promise.all(files.map((f) => readFile(join(logDir, "logs", f), "utf8")))
+    await Promise.all(
+      files.map((f) => readFile(join(logDir, "logs", f), "utf8")),
+    )
   ).join("");
   assert.match(text, /"event":"login","user_id":"U_MEM","ip":"203.0.113.9"/);
   assert.doesNotMatch(text, /hunter2|SECRET/);
@@ -332,14 +334,20 @@ test("a moved member's Telegram name is theirs alone", async () => {
   assert.equal(r.status, 403);
   assert.equal(r.body.reason, "member_name");
   assert.equal(
-    (await call("POST", "/onboard/complete", "member", { username: "D1narDan" }))
-      .status,
+    (
+      await call("POST", "/onboard/complete", "member", {
+        username: "D1narDan",
+      })
+    ).status,
     403,
   );
   // The owner can.
   assert.equal(
-    (await call("POST", "/onboard/complete", "newdan", { username: "DinarDan" }))
-      .status,
+    (
+      await call("POST", "/onboard/complete", "newdan", {
+        username: "DinarDan",
+      })
+    ).status,
     200,
   );
   // A staff name not yet claimed is blocked for members, fine for staff.
@@ -393,4 +401,54 @@ test("a new member is put in the community server at sign-up", async () => {
   const text = await readFile(join(logDir, "logs", files.at(-1)), "utf8");
   assert.match(text, /"event":"auto_join"/);
   assert.match(text, /"event":"auto_join_failed","user_id":[^\n]*"status":404/);
+});
+
+test("moderators can remove a member's status, and nothing else", async () => {
+  const wipe = { remove: ["StatusText"] };
+  forwarded.length = 0;
+
+  let r = await call("PATCH", "/users/U_MEM", "staff", wipe);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { _id: "U_MEM" });
+  assert.equal(forwarded.length, 1);
+  assert.equal(forwarded[0].bot, "BOTSECRET");
+  assert.equal(forwarded[0].session, undefined);
+  assert.deepEqual(JSON.parse(forwarded[0].body), wipe);
+
+  // staff, admins and people outside the server are off limits
+  for (const id of ["U_STAFF2", "U_ADMIN", "U_STRANGER"]) {
+    r = await call("PATCH", `/users/${id}`, "staff", wipe);
+    assert.equal(r.status, 403, id);
+  }
+  assert.equal(forwarded.length, 1);
+
+  // any other edit, or anyone else asking, never uses the bot
+  for (const [who, id, body] of [
+    ["staff", "U_MEM", { remove: ["StatusText", "Avatar"] }],
+    ["staff", "U_MEM", { ...wipe, display_name: "Bob" }],
+    ["staff", "U_MEM", { status: { text: "hi" } }],
+    ["staff", "@me", wipe],
+    ["staff", "U_STAFF", wipe],
+    ["member", "U_VER", wipe],
+    ["verified", "U_MEM", wipe],
+    ["admin", "U_MEM", wipe],
+  ]) {
+    forwarded.length = 0;
+    await call("PATCH", `/users/${id}`, who, body);
+    assert.equal(forwarded.length, 1);
+    assert.equal(forwarded[0].bot, undefined, `${who} ${id}`);
+  }
+});
+
+test("only instance admins can create bots, not moderators", async () => {
+  for (const who of ["member", "verified", "staff"])
+    assert.equal(
+      (await call("POST", "/bots/create", who, { name: "Helper" })).status,
+      403,
+      who,
+    );
+  assert.equal(
+    (await call("POST", "/bots/create", "admin", { name: "Helper" })).status,
+    200,
+  );
 });

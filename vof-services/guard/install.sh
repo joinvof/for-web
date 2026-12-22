@@ -48,6 +48,7 @@ echo "   Verified role: ${VERIFIED_ROLE_ID:-(none found yet, only staff can post
 OLD_RESERVED_NAMES_URL="$(grep -s '^RESERVED_NAMES_URL=' vof-guard.env | cut -d= -f2- || true)"
 OLD_AUTO_JOIN_INVITE="$(grep -s '^AUTO_JOIN_INVITE=' vof-guard.env | cut -d= -f2- || true)"
 OLD_UPLOAD_CHANNEL_IDS="$(grep -s '^UPLOAD_CHANNEL_IDS=' vof-guard.env | cut -d= -f2- || true)"
+OLD_STATUS_BOT_TOKEN="$(grep -s '^STATUS_BOT_TOKEN=' vof-guard.env | cut -d= -f2- || true)"
 cat > vof-guard.env <<EOF
 VOF_SERVER_ID=$SERVER_ID
 STAFF_ROLE_IDS=$STAFF_ROLE_IDS
@@ -72,6 +73,8 @@ RESERVED_NAMES_URL=$OLD_RESERVED_NAMES_URL
 AUTO_JOIN_INVITE=$OLD_AUTO_JOIN_INVITE
 # Channels where non-Verified members may attach files (set by tools/vof-testers.py)
 UPLOAD_CHANNEL_IDS=$OLD_UPLOAD_CHANNEL_IDS
+# Bot that removes offensive statuses for moderators (set by mod-status.sh). Secret!
+STATUS_BOT_TOKEN=$OLD_STATUS_BOT_TOKEN
 EOF
 echo "== Wrote vof-guard.env"
 

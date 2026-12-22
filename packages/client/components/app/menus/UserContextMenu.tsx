@@ -246,13 +246,14 @@ export function UserContextMenu(props: {
 
   /**
    * VOF: whether we can wipe this user's status text. Status belongs to the
-   * account rather than a server, so only platform admins are allowed to.
+   * account rather than a server, so the API only lets platform admins do
+   * it. VOF Guard does it for moderators.
    * We aren't told the status of offline users, so it's always offered there.
    */
   function canClearStatus() {
     return (
       !props.user.self &&
-      !!client().user?.privileged &&
+      (!!client().user?.privileged || canTimeout()) &&
       (!!props.user.status?.text || !props.user.online)
     );
   }
@@ -736,7 +737,7 @@ export function UserContextMenu(props: {
         </ContextMenuButton>
       </Show>
 
-      {/* VOF: platform admins can remove an offensive status */}
+      {/* VOF: admins and moderators can remove an offensive status */}
       <Show when={canClearStatus()}>
         <ContextMenuDivider />
         <ContextMenuButton

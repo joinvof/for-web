@@ -45,6 +45,8 @@ export const config = {
   autoJoinInvite: (env.AUTO_JOIN_INVITE || "").trim(),
   autoJoinTimeoutMs: Number(env.AUTO_JOIN_TIMEOUT_MS || 5000),
   reservedNamesUrl: (env.RESERVED_NAMES_URL || "").trim(),
+  // Token of the platform bot that removes offensive statuses for moderators
+  statusBotToken: (env.STATUS_BOT_TOKEN || "").trim(),
   allowedLinkDomains: (env.ALLOWED_LINK_DOMAINS ?? "joinvof.com").split(","),
 };
 
@@ -61,6 +63,10 @@ const invites = new InviteLedger({
 let invitesReady = null;
 
 const MESSAGES = {
+  status_off:
+    "Removing a status isn't switched on for moderators yet. Ask a VOF admin.",
+  status_member: "You can only do this for members of the MarkZ server.",
+  status_staff: "Only VOF admins can remove a staff member's status.",
   name: "That name is reserved for VOF staff. Please choose a different name.",
   links:
     "Links are for Verified members only. Get Verified to share links, or ask a moderator.",
@@ -69,7 +75,7 @@ const MESSAGES = {
   friends:
     "Only Verified members can send friend requests. You can still accept requests sent to you.",
   masquerade: "Posting under another name is not allowed.",
-  bots: "Only VOF staff can create bots.",
+  bots: "Only VOF admins can create bots.",
   avatars:
     "Profile pictures are for Verified members only. Get Verified to add one.",
   member_name:
@@ -207,13 +213,18 @@ async function identify(token) {
     roles = Array.isArray(member?.roles) ? member.roles : [];
   }
 
-  const staff =
-    Boolean(user.privileged) ||
-    roles.some((r) => config.staffRoleIds.includes(r));
+  const admin = Boolean(user.privileged);
+  const staff = admin || roles.some((r) => config.staffRoleIds.includes(r));
   const verified =
     staff ||
     (config.verifiedRoleId !== "" && roles.includes(config.verifiedRoleId));
-  const value = { id: user._id, username: user.username, staff, verified };
+  const value = {
+    id: user._id,
+    username: user.username,
+    admin,
+    staff,
+    verified,
+  };
 
   if (identityCache.size > 20000) identityCache.clear();
   identityCache.set(token, { value, exp: Date.now() + 60_000 });
@@ -264,11 +275,75 @@ async function autoJoin(ctx, userId) {
   });
 }
 
+/** True if this request only removes someone else's status text. */
+function isStatusRemoval(ctx) {
+  const target = ctx.params[0];
+  const keys = Object.keys(ctx.json ?? {});
+  return (
+    target !== "@me" &&
+    target !== ctx.who?.id &&
+    keys.length === 1 &&
+    Array.isArray(ctx.json.remove) &&
+    ctx.json.remove.length === 1 &&
+    ctx.json.remove[0] === "StatusText"
+  );
+}
+
+/**
+ * Why a moderator can't remove this member's status, or null.
+ * Stoat only lets instance admins edit another account, so for moderators the
+ * guard sends this one fixed edit itself, as a platform bot.
+ */
+async function statusRemovalReason(ctx) {
+  if (!config.statusBotToken) return "status_off";
+  const [user, member] = await Promise.all([
+    apiGet(`/users/${encodeURIComponent(ctx.params[0])}`, ctx.token),
+    apiGet(
+      `/servers/${encodeURIComponent(config.serverId)}/members/${encodeURIComponent(ctx.params[0])}`,
+      ctx.token,
+    ),
+  ]);
+  if (!user || !member) return "status_member";
+  if (
+    user.privileged ||
+    (member.roles ?? []).some((r) => config.staffRoleIds.includes(r))
+  )
+    return "status_staff";
+  return null;
+}
+
+async function removeStatus(ctx) {
+  const res = await upstreamRequest(
+    "PATCH",
+    `/users/${encodeURIComponent(ctx.params[0])}`,
+    {
+      "x-bot-token": config.statusBotToken,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    Buffer.from(JSON.stringify({ remove: ["StatusText"] })),
+  );
+  const ok = res.status >= 200 && res.status < 300;
+  if (!ok) console.error(`[guard] status removal failed: HTTP ${res.status}`);
+  await record({
+    event: ok ? "status_removed" : "status_remove_failed",
+    by: ctx.who.id,
+    user_id: ctx.params[0],
+    ip: ctx.ip,
+    ...(ok ? {} : { status: res.status }),
+  });
+  // Don't pass on the reply: the bot may see more of the account than mods do
+  return ok
+    ? { status: 200, body: { _id: ctx.params[0] } }
+    : { status: 502, body: { type: "InternalError", location: "vof-guard" } };
+}
+
 // ---------------------------------------------------------------- rules
 
 /**
  * Each rule: method, path pattern, optional check (returns a reason key to
- * block) and optional after hook (sees the API's reply, for records).
+ * block), optional serve hook (answers the request itself, or returns null)
+ * and optional after hook (sees the API's reply, for records).
  */
 export const rules = [
   {
@@ -364,7 +439,13 @@ export const rules = [
     method: "PATCH",
     re: /^\/users\/([^/]+)$/,
     identify: true,
+    serve: (ctx) =>
+      ctx.who?.staff && !ctx.who.admin && isStatusRemoval(ctx)
+        ? removeStatus(ctx)
+        : null,
     check: async (ctx) => {
+      if (ctx.who?.staff && !ctx.who.admin && isStatusRemoval(ctx))
+        return statusRemovalReason(ctx);
       const why = await nameReason(
         ctx.json?.display_name,
         ctx.who?.id,
@@ -446,7 +527,7 @@ export const rules = [
     method: "POST",
     re: /^\/bots\/create$/,
     identify: true,
-    check: (ctx) => (config.enforceBots && !ctx.who?.staff ? "bots" : null),
+    check: (ctx) => (config.enforceBots && !ctx.who?.admin ? "bots" : null),
   },
 ];
 
@@ -560,6 +641,8 @@ export async function handle(req, res) {
         message: MESSAGES[reason],
       });
     }
+    const served = rule.serve ? await rule.serve(ctx) : null;
+    if (served) return sendJson(res, served.status, served.body);
   }
 
   const headers = {};
@@ -609,7 +692,8 @@ export function start() {
         `staff roles ${config.staffRoleIds.length}, verified role ${config.verifiedRoleId || "(none)"}, ` +
         `upload channels ${config.uploadChannelIds.length}, ` +
         `member names ${config.reservedNamesUrl || "(off)"}, ` +
-        `auto-join ${config.autoJoinInvite ? "on" : "(off)"}`,
+        `auto-join ${config.autoJoinInvite ? "on" : "(off)"}, ` +
+        `status removal ${config.statusBotToken ? "on" : "(off)"}`,
     );
   });
   pruneLogs();
