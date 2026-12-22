@@ -88,7 +88,7 @@ export function MenuButton(
         <span class="hover-hide">
           <Unreads
             count={typeof local.alert === "number" ? local.alert : 0}
-            size={typeof local.alert === "number" ? "0.85rem" : "0.4rem"}
+            size={typeof local.alert === "number" ? "0.85rem" : "0.5rem"}
             unread
           />
         </span>
@@ -187,11 +187,12 @@ const base = cva({
     },
     attention: {
       normal: {
-        "--color": "var(--md-sys-color-outline)",
+        // VOF: "outline" was too dark to read on navy
+        "--color": "var(--md-sys-color-on-surface-variant)",
         background: "transparent",
       },
       muted: {
-        "--color": "var(--md-sys-color-outline-variant)",
+        "--color": "var(--md-sys-color-outline)",
         background: "transparent",
 
         "& img": {

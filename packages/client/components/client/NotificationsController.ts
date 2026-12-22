@@ -4,7 +4,6 @@ import { Client } from "stoat.js";
 
 import { useModals } from "@revolt/modal";
 import { useState } from "@revolt/state";
-import { useSnackbar } from "@revolt/ui";
 
 import { IS_DEV, useClient } from ".";
 import pushWorker from "/src/pushWorker?worker&url";
@@ -16,7 +15,6 @@ export function useNotifications() {
   const { settings, auth } = useState();
   const { t } = useLingui();
   const getClient = useClient();
-  const snackbar = useSnackbar();
   const { showError } = useModals();
 
   const supportsNotification = "Notification" in window;
@@ -32,16 +30,19 @@ export function useNotifications() {
   };
 
   const notificationStateMismatch = async () => {
+    const pushAllowed = settings.pushNotificationsState === "allowed";
     const areNotificationsAllowed =
-      settings.desktopNotificationsState === "allowed" ||
-      settings.pushNotificationsState === "allowed";
+      settings.desktopNotificationsState === "allowed" || pushAllowed;
 
     const notificationPermissionGranted =
       !supportsNotification || Notification.permission === "granted";
 
     return (
       areNotificationsAllowed &&
-      (!notificationPermissionGranted || !(await getPushWorker(getClient())))
+      // VOF: a missing push worker only matters if push is on. Without this,
+      // members whose browser refuses push were set up again on every visit
+      (!notificationPermissionGranted ||
+        (pushAllowed && !(await getPushWorker(getClient()))))
     );
   };
 
@@ -109,16 +110,35 @@ export function useNotifications() {
     }
   };
 
-  const enablePushSubscription = async () => {
+  /**
+   * Explain why push couldn't be turned on, and what still works
+   */
+  const pushFailureMessage = (error: unknown) => {
+    const reason = error instanceof Error ? error.message : String(error);
+
+    if (!("PushManager" in window)) {
+      return t`This browser can't receive notifications while VOF is closed. On an iPhone or iPad, add VOF to your Home Screen, open it from there and try again.`;
+    }
+
+    if ("brave" in navigator) {
+      return t`Brave blocks push notifications by default. In Brave, open Settings, then Privacy and security, turn on "Use Google services for push messaging", restart Brave and try again.`;
+    }
+
+    return t`Your browser refused to turn on push notifications. This happens in private windows and in some browsers. Desktop notifications can still work while VOF is open. (Reason: ${reason})`;
+  };
+
+  /**
+   * @param asked Whether the member just switched push on themselves
+   */
+  const enablePushSubscription = async (asked?: boolean) => {
     settings.pushNotificationsState = "allowed";
     try {
       await setUpServiceWorkerSubscription(getClient());
     } catch (e) {
       console.error(e);
-      snackbar.show({
-        message: t`Failed to enable push notifications. Please try again later.`,
-      });
       settings.pushNotificationsState = "default";
+      // VOF: stay quiet when this ran by itself in the background
+      if (asked) showError(new Error(pushFailureMessage(e)));
     }
   };
 
@@ -126,13 +146,13 @@ export function useNotifications() {
     if (settings.pushNotificationsState !== "allowed") {
       if (supportsNotification) {
         if ((await Notification.requestPermission()) === "granted") {
-          await enablePushSubscription();
+          await enablePushSubscription(true);
         } else {
           await onDeny(modalOnDeny);
         }
       } else {
         // On safari mobile, just enable push notifications.
-        await enablePushSubscription();
+        await enablePushSubscription(true);
       }
     } else {
       settings.pushNotificationsState = "denied";
@@ -182,7 +202,7 @@ async function setUpServiceWorkerSubscription(client: Client) {
       applicationServerKey: client.configuration!.vapid,
     }));
 
-  client.api.post("/push/subscribe", {
+  await client.api.post("/push/subscribe", {
     endpoint: subscription.endpoint,
     p256dh: arrayBufferToBase64URL(
       subscription.getKey("p256dh") || new ArrayBuffer(),

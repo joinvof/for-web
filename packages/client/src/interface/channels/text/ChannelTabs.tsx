@@ -1,4 +1,12 @@
-import { For, Show, createEffect, createMemo, on } from "solid-js";
+import {
+  For,
+  Show,
+  createEffect,
+  createMemo,
+  createSignal,
+  on,
+  onCleanup,
+} from "solid-js";
 
 import type { Channel } from "stoat.js";
 import { styled } from "styled-system/jsx";
@@ -11,6 +19,7 @@ import { useState } from "@revolt/state";
 import { orderedCategories } from "../../navigation/channels/ordering";
 
 import { allOpen, setAllOpen } from "./allFeed";
+import { usePrimarySidebar } from "./channelTabsLayout";
 
 /**
  * Layout key remembering whether tabs sit on the left instead of on top
@@ -103,20 +112,54 @@ export function ChannelTabs(props: {
 }) {
   const navigate = useNavigate();
   const state = useState();
+  const primarySidebar = usePrimarySidebar();
   let list: HTMLDivElement | undefined;
+
+  // which ends of the tab list have more tabs out of view
+  const [moreBefore, setMoreBefore] = createSignal(false);
+  const [moreAfter, setMoreAfter] = createSignal(false);
+
+  const measure = () => {
+    if (!list) return;
+    const [at, shown, total] =
+      props.placement === "side"
+        ? [list.scrollTop, list.clientHeight, list.scrollHeight]
+        : [list.scrollLeft, list.clientWidth, list.scrollWidth];
+    setMoreBefore(at > 1);
+    setMoreAfter(at + shown < total - 1);
+  };
+
+  const resizeObserver = new ResizeObserver(measure);
+  onCleanup(() => resizeObserver.disconnect());
+
+  /**
+   * Move most of a screen back (-1) or on (1), for members without a
+   * wheel or touchpad
+   */
+  const page = (direction: -1 | 1) =>
+    list?.scrollBy({
+      ...(props.placement === "side"
+        ? { top: direction * list.clientHeight * 0.7 }
+        : { left: direction * list.clientWidth * 0.7 }),
+      behavior: "smooth",
+    });
 
   /**
    * Keep swipes on the tabs from opening the phone's slide-out menu
    */
   const attachList = (el: HTMLDivElement) => {
     list = el;
+    resizeObserver.disconnect();
+    resizeObserver.observe(el);
+    el.addEventListener("scroll", measure, { passive: true });
     el.addEventListener("touchstart", (e) => e.stopPropagation(), {
       passive: true,
     });
   };
 
   const side = () => state.layout.getSectionState(SIDE_KEY, false);
-  const visible = () => (props.placement === "side") === side();
+  const visible = () =>
+    (props.placement === "side") === side() && !primarySidebar.replacesTabs();
   const toggle = () => state.layout.toggleSectionState(SIDE_KEY, false);
 
   // admins switch pin editing on when they want to change the pinned set
@@ -184,6 +227,15 @@ export function ChannelTabs(props: {
     ),
   );
 
+  // tabs coming, going or being renamed changes how far the strip scrolls
+  createEffect(
+    on(
+      () =>
+        [...groups().pinned, ...groups().recent].map((ch) => ch.name).join(),
+      () => requestAnimationFrame(measure),
+    ),
+  );
+
   const canPin = () => !!props.channel.server?.havePermission("ManageChannel");
 
   /**
@@ -217,6 +269,7 @@ export function ChannelTabs(props: {
       type="button"
       placement={props.placement}
       data-channel={ch.id}
+      data-unread={ch.id !== props.channel.id && ch.unread ? "" : undefined}
       use:floating={{
         contextMenu: () => <ChannelContextMenu channel={ch} />,
       }}
@@ -347,6 +400,13 @@ export function ChannelTabs(props: {
             </Show>
           </Switcher>
         </Show>
+        <Show when={moreBefore()}>
+          <PageArrow
+            placement={props.placement}
+            direction={-1}
+            onClick={() => page(-1)}
+          />
+        </Show>
         <List
           ref={attachList}
           role="tablist"
@@ -397,6 +457,13 @@ export function ChannelTabs(props: {
           </Show>
           <For each={groups().recent}>{renderTab}</For>
         </List>
+        <Show when={moreAfter()}>
+          <PageArrow
+            placement={props.placement}
+            direction={1}
+            onClick={() => page(1)}
+          />
+        </Show>
       </Tabs>
     </Show>
   );
@@ -505,6 +572,60 @@ const List = styled("div", {
         overflowY: "auto",
         overflowX: "hidden",
       },
+    },
+  },
+});
+
+/**
+ * Arrow at either end of the tabs (phones swipe instead)
+ */
+function PageArrow(props: {
+  placement: "top" | "side";
+  direction: -1 | 1;
+  onClick: () => void;
+}) {
+  const label = () => (props.direction < 0 ? "Earlier tabs" : "More tabs");
+  const path = () =>
+    props.placement === "side"
+      ? props.direction < 0
+        ? "M5 15l7-7 7 7"
+        : "M5 9l7 7 7-7"
+      : props.direction < 0
+        ? "M15 5l-7 7 7 7"
+        : "M9 5l7 7-7 7";
+
+  return (
+    <PageButton
+      type="button"
+      placement={props.placement}
+      title={label()}
+      aria-label={label()}
+      onClick={() => props.onClick()}
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+        <path d={path()} fill="none" stroke="currentColor" stroke-width="2.5" />
+      </svg>
+    </PageButton>
+  );
+}
+
+const PageButton = styled("button", {
+  base: {
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+    color: "var(--md-sys-color-primary)",
+    "&:hover": { background: "var(--md-sys-color-surface-container-high)" },
+    _phone: { display: "none" },
+  },
+  variants: {
+    placement: {
+      top: { padding: "0 6px" },
+      side: { padding: "4px 0", borderRadius: "var(--borderRadius-md)" },
     },
   },
 });

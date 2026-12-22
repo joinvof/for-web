@@ -1,4 +1,4 @@
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { Show } from "solid-js";
 import { styled } from "styled-system/jsx";
 
@@ -13,7 +13,7 @@ import MdArrowBack from "@material-design-icons/svg/filled/arrow_back.svg?compon
 
 import { FlowTitle } from "./Flow";
 import { setFlowCheckEmail } from "./FlowCheck";
-import { Fields, Form } from "./Form";
+import { Fields, Form, passwordsMatch } from "./Form";
 
 const BackAction = styled("div", {
   base: {
@@ -64,6 +64,7 @@ function EmailPrivacyHint() {
  */
 export default function FlowCreate() {
   const api = useApi();
+  const { t } = useLingui();
   const navigate = useNavigate();
   const { code } = useParams();
   const modals = useModals();
@@ -75,6 +76,10 @@ export default function FlowCreate() {
    * @param data Form Data
    */
   async function create(data: FormData) {
+    if (!passwordsMatch(data)) {
+      throw new Error(t`The two passwords don't match. Please check them.`);
+    }
+
     const email = data.get("email") as string;
     const password = data.get("new-password") as string;
     const captcha = data.get("captcha") as string;
@@ -109,6 +114,7 @@ export default function FlowCreate() {
             // Stoat's privacy policy doesn't cover third party instances
             isStoat ? { field: "email", hint: <EmailPrivacyHint /> } : "email",
             "new-password",
+            "confirm-password",
           ]}
         />
         <Show when={config.features.invite_only}>

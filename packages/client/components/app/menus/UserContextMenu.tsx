@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/solid/macro";
-import { useClient } from "@revolt/client";
+import { useClient, useFriendRequests } from "@revolt/client";
 import { useModals } from "@revolt/modal";
 import { useSmartParams } from "@revolt/routing";
 import { useState } from "@revolt/state";
@@ -33,7 +33,8 @@ export function UserContextMenu(props: {
   const state = useState();
   const client = useClient();
   const navigate = useNavigate();
-  const { openModal, modals } = useModals();
+  const { openModal, modals, showError } = useModals();
+  const friendRequests = useFriendRequests();
 
   // server context
   const params = useSmartParams();
@@ -180,7 +181,7 @@ export function UserContextMenu(props: {
    * Add friend
    */
   function addFriend() {
-    props.user.addFriend();
+    friendRequests.addFriend(props.user);
   }
 
   /**
@@ -241,6 +242,40 @@ export function UserContextMenu(props: {
       channel: props.channel!,
       user: props.user,
     });
+  }
+
+  /**
+   * VOF: whether we can wipe this user's status text. Status belongs to the
+   * account rather than a server, so only platform admins are allowed to.
+   * We aren't told the status of offline users, so it's always offered there.
+   */
+  function canClearStatus() {
+    return (
+      !props.user.self &&
+      !!client().user?.privileged &&
+      (!!props.user.status?.text || !props.user.online)
+    );
+  }
+
+  /**
+   * Remove an offensive status text
+   */
+  async function clearStatus() {
+    const user = props.user;
+
+    try {
+      await client().api.patch(`/users/${user.id as ""}`, {
+        remove: ["StatusText"],
+      });
+
+      // everyone else gets this change live, but the server doesn't send
+      // other people's status changes to platform admins
+      client().users.updateUnderlyingObject(user.id, {
+        status: { ...user.status, text: undefined },
+      });
+    } catch (error) {
+      showError(error);
+    }
   }
 
   /**
@@ -701,6 +736,22 @@ export function UserContextMenu(props: {
         </ContextMenuButton>
       </Show>
 
+      {/* VOF: platform admins can remove an offensive status */}
+      <Show when={canClearStatus()}>
+        <ContextMenuDivider />
+        <ContextMenuButton
+          symbol={
+            <IconSlot>
+              <Symbol size={16}>speaker_notes_off</Symbol>
+            </IconSlot>
+          }
+          onClick={clearStatus}
+          destructive
+        >
+          <Trans>Remove status text</Trans>
+        </ContextMenuButton>
+      </Show>
+
       {/* Safety: remove friend, block, report */}
       <Show when={!props.user.self}>
         <ContextMenuDivider />
@@ -717,7 +768,8 @@ export function UserContextMenu(props: {
             <Trans>Remove friend</Trans>
           </ContextMenuButton>
         </Show>
-        <Show when={props.user.relationship !== "Blocked"}>
+        {/* VOF: bots post our news and keep order, so they can't be blocked */}
+        <Show when={props.user.relationship !== "Blocked" && !props.user.bot}>
           <ContextMenuButton
             symbol={
               <IconSlot>

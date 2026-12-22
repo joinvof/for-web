@@ -9,7 +9,7 @@ import {
   createSignal,
 } from "solid-js";
 
-import { useLingui } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import type { Channel, Server, ServerFlags } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
@@ -40,6 +40,8 @@ import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import MdChevronRight from "@material-design-icons/svg/filled/chevron_right.svg?component-solid";
 import MdSettings from "@material-symbols/svg-400/outlined/settings-fill.svg?component-solid";
+
+import { allOpen, setAllOpen } from "../../channels/text/allFeed";
 
 import { SidebarBase } from "./common";
 import {
@@ -260,6 +262,17 @@ export const ServerSidebar = (props: Props) => {
           style={{ height: "100%" }}
           use:floating={props.menuGenerator(props.server)}
         >
+          {/* VOF: the All tab, since the tabs hide while this list is open */}
+          <MenuButton
+            size="normal"
+            attention={allOpen() ? "selected" : "normal"}
+            icon={<Symbol>forum</Symbol>}
+            onClick={() => setAllOpen(true)}
+          >
+            <OverflowingText>
+              <Trans>All messages</Trans>
+            </OverflowingText>
+          </MenuButton>
           <Show
             when={categories().find((category) => category.id === "default")}
           >
@@ -447,7 +460,7 @@ function Category(
         {(entry) => (
           <Entry
             channel={entry.item}
-            active={entry.item.id === props.channelId}
+            active={!allOpen() && entry.item.id === props.channelId}
             menuGenerator={props.menuGenerator}
           />
         )}
@@ -561,6 +574,7 @@ function Entry(
       <MenuButton
         href={`/server/${props.channel.serverId}/channel/${props.channel.id}`}
         use:floating={props.menuGenerator(props.channel)}
+        onClick={() => setAllOpen(false)}
         size="normal"
         data-unread={props.channel.unread ? "" : undefined}
         data-mentions={props.channel.mentions?.size || undefined}
