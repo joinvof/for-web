@@ -19,7 +19,7 @@ const NEW = new Date(T0 - 3600_000).toISOString();
 const LONG = 'Everyone should come and look at this amazing opportunity today';
 
 const SERVER = {
-  _id: S, name: 'MarkZ VOF', owner: OWNER, default_permissions: 0,
+  _id: S, name: 'MarkZ VOF', owner: OWNER, default_permissions: 0, channels: ['lounge', 'staff'],
   roles: {
     mod: { name: 'MODERATOR', rank: 1, permissions: { a: (1 << 8) + (1 << 23), d: 0 } }, // no Manage Channel
     guard: { name: 'VOF Guard', rank: 2, permissions: { a: 2 ** 39 + (1 << 0) + (1 << 8) + (1 << 20) + (1 << 21) + (1 << 22) + (1 << 23), d: 0 } },
@@ -162,6 +162,22 @@ test('staff, bots, other servers and system messages are ignored', async () => {
     await x.say(CAT, LONG, { extra: { system: { type: 'user_joined' } } });
   }
   assert.equal(x.calls.length + x.sent.length, 0);
+});
+
+test('instance admins: their messages arrive without a member', async () => {
+  const noMember = { member: undefined };
+  const x = await start();
+  await x.say(OWNER, '/modhelp', { extra: noMember });
+  assert.match(x.sent.at(-1).content, /Moderation commands/);
+  await x.say(BOB, '/modhelp', { extra: noMember, user: { privileged: true } });
+  assert.equal(x.sent.length, 2);
+  await x.say(OWNER, '/modhelp', { extra: noMember, channel: 'a-dm' });
+  assert.equal(x.sent.length, 2);
+  // not staff, and no member data: looked up, and the limits still apply
+  x.vof.request = (orig => (method, path, ...r) => (path.endsWith(`/members/${ANN}`) && method === 'GET'
+    ? Promise.resolve({ roles: [], joined_at: OLD }) : orig(method, path, ...r)))(x.vof.request);
+  for (let i = 0; i < 10; i++) await x.say(ANN, `f${i}`, { extra: noMember });
+  assert.equal(x.mutes().length, 1);
 });
 
 test('watch only: alerts, but deletes and mutes nothing', async () => {

@@ -3,7 +3,7 @@
 
 import { DEFAULT_WELCOME } from './config.mjs';
 import { Limits } from './limits.mjs';
-import { can, isStaff, permissionsOf } from './perms.mjs';
+import { ALL, can, isStaff, permissionsOf } from './perms.mjs';
 
 const MENTION = /<@([0-9A-HJKMNP-TV-Z]{26})>/;
 const NOTE_NAME = /^[\p{L}\p{N}_-]{1,32}$/u;
@@ -36,6 +36,7 @@ export class Moderator {
     this.limits = new Limits(settings);
     this.mutedUntil = new Map(); // user id -> time; catches messages already on their way
     this.warned = new Map(); // user id -> time of the last repeat warning
+    this.members = new Map(); // user id -> {at, member}, only for messages that came without one
     this.noteUse = new Map(); // channel:note -> time
     this.joiners = [];
     this.welcomeTimer = null;
@@ -65,8 +66,11 @@ export class Moderator {
       this.joiners = this.joiners.filter(id => id !== e.user);
       return undefined;
     }
+    if (e.type === 'ServerMemberUpdate' && e.id?.server === S) this.members.delete(e.id.user);
     // A mute lifted in the app counts too, not only /unmute.
     if (e.type === 'ServerMemberUpdate' && e.id?.server === S && e.clear?.includes('Timeout')) this.mutedUntil.delete(e.id.user);
+    // The list of the server's channels changed
+    if (e.type === 'ChannelCreate' && e.server === S) return this.refresh();
     if (/^Server(Update|RoleUpdate|RoleDelete|RoleRanksUpdate)$/.test(e.type) && e.id === S) return this.refresh();
     return undefined;
   }
@@ -75,8 +79,12 @@ export class Moderator {
 
   async onMessage(m) {
     if (m.system || m.webhook || m.author === this.botId || m.user?.bot) return;
-    if (m.member?._id?.server !== this.settings.serverId) return; // a DM or another server
-    const perms = permissionsOf(this.server, m.author, m.member.roles);
+    if (m.member ? m.member._id?.server !== this.settings.serverId : !this.server.channels?.includes(m.channel)) return; // a DM or another server
+    // Stoat leaves the member out of messages sent by instance admins ("privileged"
+    // accounts). They can do everything in the app, so they can here too.
+    const member = m.member ?? await this.fetchMember(m.author);
+    if (!member) return;
+    const perms = m.user?.privileged ? ALL : permissionsOf(this.server, m.author, member.roles);
 
     if (await this.onCommand(m, perms)) return;
     if (isStaff(perms)) return;
@@ -90,12 +98,22 @@ export class Moderator {
     const hit = this.limits.check({
       id: m._id, channel: m.channel, user: m.author, content: m.content, at,
       mentions: (m.mentions?.length ?? 0) + (m.role_mentions?.length ?? 0),
-      isNew: this.isNew(m.member),
+      isNew: this.isNew(member),
     });
     if (!hit) return;
     if (hit.kind === 'copies') return void await this.onCopies(m, hit);
     if (hit.kind === 'repeat' && !this.wasWarned(m.author, at)) return void await this.warnRepeat(m, hit);
-    await this.mute(m, hit);
+    await this.mute({ ...m, member }, hit);
+  }
+
+  /** Look up a member, remembered for a minute because Stoat limits these requests. */
+  async fetchMember(userId) {
+    const known = this.members.get(userId);
+    if (known && this.now() - known.at < 60_000) return known.member;
+    const member = await this.act.request('GET', `/servers/${this.settings.serverId}/members/${userId}`)
+      .catch(e => { this.log.warn(`Could not look up member ${userId}: ${e.message}`); return null; });
+    if (member) this.members.set(userId, { at: this.now(), member });
+    return member;
   }
 
   isNew(member) {
