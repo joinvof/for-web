@@ -15,6 +15,7 @@ import { ulid } from "ulid";
 import { ChannelContextMenu } from "@revolt/app";
 import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
+import { floating } from "@revolt/ui/directives";
 
 import { orderedCategories } from "../../navigation/channels/ordering";
 
@@ -270,9 +271,12 @@ export function ChannelTabs(props: {
       placement={props.placement}
       data-channel={ch.id}
       data-unread={ch.id !== props.channel.id && ch.unread ? "" : undefined}
-      use:floating={{
-        contextMenu: () => <ChannelContextMenu channel={ch} />,
-      }}
+      // `use:` directives do nothing on styled components, so attach by ref
+      ref={(el: HTMLButtonElement) =>
+        floating(el, () => ({
+          contextMenu: () => <ChannelContextMenu channel={ch} />,
+        }))
+      }
       aria-selected={!allOpen() && ch.id === props.channel.id}
       data-active={!allOpen() && ch.id === props.channel.id ? "" : undefined}
       onClick={() => {

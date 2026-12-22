@@ -19,7 +19,7 @@ family. Our own code; the Stoat backend is not changed.
 
 To change a setting, edit `vof-invites.env` on the droplet and run
 `docker compose up -d vof-invites`. No new build is needed. The Help page
-(`packages/client/public/legal/help.html`) mentions the numbers, so update it too.
+(`packages/client/public/legal/guides/faq.html`) mentions the numbers, so update it too.
 
 ## How it works
 

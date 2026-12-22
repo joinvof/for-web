@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Questions and answers · VOF Help</title>
+<link rel="stylesheet" href="/legal/guides/guide.css">
+</head>
+<body>
+<header><div><a href="/">VOF · Voices of Freedom</a><a href="/legal/help.html">All help</a></div></header>
+<main>
+<h1>Questions and answers</h1>
+<p class="lead">Tap a question to open it.</p>
+<h2>Logging in</h2>
+<details id="password"><summary>I forgot my password</summary>
+<ol><li>On the login page, tap <strong>Forgot password?</strong></li><li>Enter your email and tap <strong>Reset</strong>.</li><li>Open the email from VOF, tap its link and choose a new password.</li></ol>
+<figure class="phone"><img src="/legal/guides/img/login.webp" width="640" height="837" loading="lazy" alt="The login page with Forgot password? marked"></figure>
+</details>
+<details id="email"><summary>I never got the email</summary>
+<ul><li>Look in your spam or junk folder for an email from <strong>noreply@joinvof.com</strong>.</li><li>Wait a few minutes, then tap <strong>Resend verification</strong> on the login page.</li><li>Check that you typed your email correctly.</li></ul><p>Still nothing? Email <a href="mailto:joinvof@gmail.com">joinvof@gmail.com</a>.</p>
+</details>
+<details id="code"><summary>My invite code doesn't work</summary>
+<p>Each code makes one account and then stops working. If you already used yours, log in instead. Codes from the Telegram bot also run out after 7 days. Tap <strong>Join VOF</strong> in the Telegram group again to get a new one.</p>
+</details>
+<details id="change-email"><summary>How do I change my email or password?</summary>
+<p>Open Settings and tap <strong>My Account</strong> at the top.</p>
+</details>
+<h2>Pictures, links and Verified</h2>
+<details id="pictures"><summary>Why can't I post pictures or links?</summary>
+<p>Only <strong>Verified</strong> members can post pictures, files and links, set a profile picture, or send friend requests. Scammers rely on those, so this keeps them out.</p><p>Everyone can chat, react, join voice rooms and accept friend requests.</p>
+</details>
+<details id="verified"><summary>What is Verified, and how do I get it?</summary>
+<p>Verified means VOF has checked that you are who you say you are. Verified members have a blue check next to their name.</p><p><strong>Sign-ups for Verified aren't open yet.</strong> We'll post in Announcements when they are. If anyone offers to sell you Verified today, it's a scam. Please report them.</p>
+</details>
+<details id="og"><summary>What is the Telegram OG badge?</summary>
+<p>A thank-you to members who moved over from our Telegram group. The bot adds it for you.</p>
+</details>
+<details id="dm"><summary>Why can't I message someone privately?</summary>
+<p>Private messages only work between friends. A Verified member can send you a friend request, and once you accept it you can message each other.</p>
+</details>
+<h2>Messages and rooms</h2>
+<details id="removed"><summary>Why was my message removed, or why am I muted?</summary>
+<p>VOF Guard, our moderation bot, steps in for strong swearing, posting the same thing over and over, or sending a lot of messages very quickly. A first mute lasts 10 minutes and ends by itself. If you think it was a mistake, tell a moderator once you can post again.</p>
+</details>
+<details id="name"><summary>Why can't I use the name I want?</summary>
+<p>Names that look like staff are blocked. So are names saved for a member who moved over from Telegram.</p>
+</details>
+<details id="room"><summary>I can't type in a room</summary>
+<p>Some rooms, such as Announcements and Daily Links, are for reading only. Try the Community Lounge.</p>
+</details>
+<h2>Everything else</h2>
+<details id="invite"><summary>Can I invite a friend?</summary>
+<p>When friend invites are open, you'll see an <strong>Invite a friend</strong> button (a person with a plus sign) above the Settings gear. <strong>If you don't see it, invites aren't open yet.</strong></p>
+<p>Once they are:</p>
+<ol><li>Click <strong>Invite a friend</strong>, then <strong>Make a link</strong>.</li><li>Send the link to your friend privately. The first person to use it gets in, so don't post it anywhere.</li><li>Your friend opens it and signs up. The code is already filled in.</li></ol>
+<ul><li>You can bring in <strong>3 people</strong> in total, and each needs their own link.</li><li>A link lasts <strong>48 hours</strong>. If it runs out or you cancel it, it doesn't count.</li><li>New members can start inviting <strong>24 hours</strong> after joining. With the Telegram OG badge there is no wait.</li><li>We record who invited whom. You can see when your friend has joined, and the name they picked.</li></ul>
+</details>
+<details id="app"><summary>Is there an app in the App Store or Google Play?</summary>
+<p>No. <a href="/legal/guides/start.html#phone">Add VOF to your home screen</a> instead. Don't install anything from an app store that claims to be VOF.</p>
+</details>
+<details id="cost"><summary>Does VOF cost anything?</summary>
+<p>No. Joining and chatting are free.</p>
+</details>
+<details id="delete"><summary>How do I delete my account?</summary>
+<p>Open Settings, tap <strong>My Account</strong>, then <strong>Delete Account</strong>. We'll email you to confirm. This deletes your messages too.</p>
+</details>
+<details id="human"><summary>I need a person to help me</summary>
+<p>Ask in the Community Lounge, or email <a href="mailto:joinvof@gmail.com">joinvof@gmail.com</a>. If you can't log in, write from the email address on your account.</p>
+</details>
+<script>
+// Open the question that a link points to
+function openLinked() {
+  const el = location.hash && document.getElementById(location.hash.slice(1));
+  if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
+}
+addEventListener("hashchange", openLinked);
+openLinked();
+</script>
+<nav class="next"><a href="safety.html">← Staying safe</a></nav>
+</main>
+<footer><a href="/legal/help.html">Help</a><a href="/legal/terms.html">Terms</a><a href="/legal/privacy.html">Privacy</a><a href="https://github.com/joinvof/for-web">Source code</a></footer>
+</body>
+</html>
