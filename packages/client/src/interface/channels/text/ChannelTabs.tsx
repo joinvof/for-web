@@ -115,25 +115,32 @@ export function ChannelTabs(props: {
   const primarySidebar = usePrimarySidebar();
   let list: HTMLDivElement | undefined;
 
-  // which ends of the top strip have more tabs out of view
+  // which ends of the tab list have more tabs out of view
   const [moreBefore, setMoreBefore] = createSignal(false);
   const [moreAfter, setMoreAfter] = createSignal(false);
 
   const measure = () => {
     if (!list) return;
-    setMoreBefore(list.scrollLeft > 1);
-    setMoreAfter(list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
+    const [at, shown, total] =
+      props.placement === "side"
+        ? [list.scrollTop, list.clientHeight, list.scrollHeight]
+        : [list.scrollLeft, list.clientWidth, list.scrollWidth];
+    setMoreBefore(at > 1);
+    setMoreAfter(at + shown < total - 1);
   };
 
   const resizeObserver = new ResizeObserver(measure);
   onCleanup(() => resizeObserver.disconnect());
 
   /**
-   * Move the top strip most of a screen left (-1) or right (1)
+   * Move most of a screen back (-1) or on (1), for members without a
+   * wheel or touchpad
    */
   const page = (direction: -1 | 1) =>
     list?.scrollBy({
-      left: direction * list.clientWidth * 0.7,
+      ...(props.placement === "side"
+        ? { top: direction * list.clientHeight * 0.7 }
+        : { left: direction * list.clientWidth * 0.7 }),
       behavior: "smooth",
     });
 
@@ -262,6 +269,7 @@ export function ChannelTabs(props: {
       type="button"
       placement={props.placement}
       data-channel={ch.id}
+      data-unread={ch.id !== props.channel.id && ch.unread ? "" : undefined}
       use:floating={{
         contextMenu: () => <ChannelContextMenu channel={ch} />,
       }}
@@ -392,22 +400,12 @@ export function ChannelTabs(props: {
             </Show>
           </Switcher>
         </Show>
-        <Show when={props.placement === "top" && moreBefore()}>
-          <PageButton
-            type="button"
-            title="Earlier tabs"
-            aria-label="Earlier tabs"
+        <Show when={moreBefore()}>
+          <PageArrow
+            placement={props.placement}
+            direction={-1}
             onClick={() => page(-1)}
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-              <path
-                d="M15 5l-7 7 7 7"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-              />
-            </svg>
-          </PageButton>
+          />
         </Show>
         <List
           ref={attachList}
@@ -459,22 +457,12 @@ export function ChannelTabs(props: {
           </Show>
           <For each={groups().recent}>{renderTab}</For>
         </List>
-        <Show when={props.placement === "top" && moreAfter()}>
-          <PageButton
-            type="button"
-            title="More tabs"
-            aria-label="More tabs"
+        <Show when={moreAfter()}>
+          <PageArrow
+            placement={props.placement}
+            direction={1}
             onClick={() => page(1)}
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-              <path
-                d="M9 5l7 7-7 7"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-              />
-            </svg>
-          </PageButton>
+          />
         </Show>
       </Tabs>
     </Show>
@@ -589,20 +577,56 @@ const List = styled("div", {
 });
 
 /**
- * Arrow at either end of the top strip (phones swipe instead)
+ * Arrow at either end of the tabs (phones swipe instead)
  */
+function PageArrow(props: {
+  placement: "top" | "side";
+  direction: -1 | 1;
+  onClick: () => void;
+}) {
+  const label = () => (props.direction < 0 ? "Earlier tabs" : "More tabs");
+  const path = () =>
+    props.placement === "side"
+      ? props.direction < 0
+        ? "M5 15l7-7 7 7"
+        : "M5 9l7 7 7-7"
+      : props.direction < 0
+        ? "M15 5l-7 7 7 7"
+        : "M9 5l7 7-7 7";
+
+  return (
+    <PageButton
+      type="button"
+      placement={props.placement}
+      title={label()}
+      aria-label={label()}
+      onClick={() => props.onClick()}
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+        <path d={path()} fill="none" stroke="currentColor" stroke-width="2.5" />
+      </svg>
+    </PageButton>
+  );
+}
+
 const PageButton = styled("button", {
   base: {
     flexShrink: 0,
     display: "flex",
     alignItems: "center",
-    padding: "0 6px",
+    justifyContent: "center",
     border: "none",
     background: "transparent",
     cursor: "pointer",
     color: "var(--md-sys-color-primary)",
     "&:hover": { background: "var(--md-sys-color-surface-container-high)" },
     _phone: { display: "none" },
+  },
+  variants: {
+    placement: {
+      top: { padding: "0 6px" },
+      side: { padding: "4px 0", borderRadius: "var(--borderRadius-md)" },
+    },
   },
 });
 

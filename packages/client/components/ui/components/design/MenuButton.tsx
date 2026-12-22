@@ -88,7 +88,7 @@ export function MenuButton(
         <span class="hover-hide">
           <Unreads
             count={typeof local.alert === "number" ? local.alert : 0}
-            size={typeof local.alert === "number" ? "0.85rem" : "0.4rem"}
+            size={typeof local.alert === "number" ? "0.85rem" : "0.5rem"}
             unread
           />
         </span>

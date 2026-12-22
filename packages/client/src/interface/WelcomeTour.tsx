@@ -99,6 +99,36 @@ const cards = (): Card[] => [
     ),
   },
   {
+    icon: "/emoji-anim/1f440.webp",
+    title: "Spot new messages",
+    target: "[data-unread]",
+    hint: (
+      <>
+        <Chip>
+          Daily Links <Gold>●</Gold>
+        </Chip>
+        <Chip>
+          Prayer Requests <Mentions>2</Mentions>
+        </Chip>
+      </>
+    ),
+    body: (
+      <ul>
+        <li>
+          A <Gold>gold dot</Gold> means a channel has messages you haven't read.
+        </li>
+        <li>
+          A <b>red number</b> means someone mentioned you there.
+        </li>
+        <li>
+          In the full channel list, unread channels are also <b>bright white</b>
+          . Ones you've read are gray.
+        </li>
+        <li>Open the channel and the mark goes away.</li>
+      </ul>
+    ),
+  },
+  {
     icon: "/emoji-anim/1f6a8.webp",
     title: "Stay safe",
     target: '[data-tour="members"]',
@@ -156,10 +186,6 @@ const cards = (): Card[] => [
       <ul>
         <li>
           Busy channel? Right-click or long-press its tab to <b>mute</b> it.
-        </li>
-        <li>
-          A <Gold>gold dot</Gold> means new messages. A red number means someone
-          mentioned you.
         </li>
         <li>
           Sounds and alerts live in <b>Settings → Notifications</b>.
@@ -376,6 +402,19 @@ export function WelcomeTour() {
 function Gold(props: { children: JSX.Element }) {
   return <span style={{ color: "#E3B93C" }}>{props.children}</span>;
 }
+
+const Mentions = styled("span", {
+  base: {
+    minWidth: "16px",
+    padding: "0 4px",
+    borderRadius: "8px",
+    fontSize: "11px",
+    lineHeight: "16px",
+    textAlign: "center",
+    color: "#fff",
+    background: "#D93A4A",
+  },
+});
 
 const Backdrop = styled("div", {
   base: {
