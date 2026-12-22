@@ -12,7 +12,7 @@ It is our own code and has no dependencies beyond Node.js.
 | --- | --- | --- |
 | Usernames, display names and server nicknames can't look like staff (MarkZ, Admin, Mod, Support, VOF, Official, look-alikes such as `M4rkZ` or Cyrillic letters) | Everyone except staff | `ENFORCE_NAMES` |
 | No links in messages or edits (joinvof.com is allowed) | Members without the Verified role | `ENFORCE_LINKS` |
-| No images or files in messages, DMs included | Members without the Verified role | `ENFORCE_UPLOADS` |
+| No images or files in messages, DMs included, except in the channels listed in `UPLOAD_CHANNEL_IDS` (comma separated; `tools/vof-testers.py` adds the testers' bug reports channel) | Members without the Verified role | `ENFORCE_UPLOADS` |
 | Can't send friend requests (accepting one is fine). Stoat already only lets friends DM each other, so this means only Verified members and staff can start a DM | Members without the Verified role | `ENFORCE_FRIEND_REQUESTS` |
 | Can't post under another name ("masquerade"), which Stoat allows in DMs by default | Everyone except staff | `ENFORCE_MASQUERADE` |
 | Can't set a profile picture (removing one is fine), since impostors copy staff photos | Members without the Verified role | `ENFORCE_AVATARS` |

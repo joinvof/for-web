@@ -86,6 +86,7 @@ before(async () => {
     VOF_SERVER_ID: "S1",
     STAFF_ROLE_IDS: "R_MOD",
     VERIFIED_ROLE_ID: "R_VERIFIED",
+    UPLOAD_CHANNEL_IDS: "C_BUGS, C_OTHER",
     LOG_DIR: join(logDir, "logs"),
     RESERVED_NAMES_URL: `http://127.0.0.1:${api.address().port}/reserved-names`,
     AUTO_JOIN_INVITE: "HOME",
@@ -207,6 +208,17 @@ test("links and uploads need Verified", async () => {
     ).status,
     200,
   );
+});
+
+test("upload channels take files from anyone, but not links", async () => {
+  const send = (channel, content) =>
+    call("POST", `/channels/${channel}/messages`, "member", {
+      content,
+      attachments: ["A"],
+    });
+  assert.equal((await send("C_BUGS", "screenshot")).status, 200);
+  assert.equal((await send("C_BUGS", "https://x.io")).body.reason, "links");
+  assert.equal((await send("C1", "screenshot")).body.reason, "uploads");
 });
 
 test("masquerade is staff only", async () => {
