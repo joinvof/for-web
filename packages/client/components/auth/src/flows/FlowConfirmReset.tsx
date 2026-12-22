@@ -1,17 +1,18 @@
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 
 import { useApi } from "@revolt/client";
 import { A, useNavigate, useParams } from "@revolt/routing";
 import { Button } from "@revolt/ui";
 
 import { FlowTitle } from "./Flow";
-import { Fields, Form } from "./Form";
+import { Fields, Form, passwordsMatch } from "./Form";
 
 /**
  * Flow for confirming a new password
  */
 export default function FlowConfirmReset() {
   const api = useApi();
+  const { t } = useLingui();
   const { token } = useParams();
   const navigate = useNavigate();
 
@@ -20,6 +21,10 @@ export default function FlowConfirmReset() {
    * @param data Form Data
    */
   async function reset(data: FormData) {
+    if (!passwordsMatch(data)) {
+      throw new Error(t`The two passwords don't match. Please check them.`);
+    }
+
     const password = data.get("new-password") as string;
     const remove_sessions = !!(data.get("log-out") as "on" | undefined);
 
@@ -40,7 +45,7 @@ export default function FlowConfirmReset() {
         <Trans>Reset password</Trans>
       </FlowTitle>
       <Form onSubmit={reset}>
-        <Fields fields={["new-password", "log-out"]} />
+        <Fields fields={["new-password", "confirm-password", "log-out"]} />
         <Button type="submit" size="md">
           <Trans>Reset</Trans>
         </Button>

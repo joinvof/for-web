@@ -31,6 +31,7 @@ type Field =
   | "email"
   | "password"
   | "new-password"
+  | "confirm-password"
   | "log-out"
   | "username"
   | "invite";
@@ -67,6 +68,16 @@ const useFieldConfiguration = () => {
       hidePasswordIcon: "visibility_off",
       name: () => t`New Password`,
       placeholder: () => t`Enter a new password.`,
+    },
+    "confirm-password": {
+      minLength: 8,
+      type: "password" as const,
+      autocomplete: "new-password",
+      "toggle-password": true,
+      showPasswordIcon: "visibility",
+      hidePasswordIcon: "visibility_off",
+      name: () => t`Confirm Password`,
+      placeholder: () => t`Type the same password again.`,
     },
     "log-out": {
       name: () => t`Log out of all other sessions`,
@@ -241,6 +252,13 @@ export function Fields(props: FieldProps) {
   );
 }
 
+/**
+ * Whether the "new-password" and "confirm-password" fields match
+ */
+export function passwordsMatch(data: FormData) {
+  return data.get("new-password") === data.get("confirm-password");
+}
+
 interface Props {
   /**
    * Form children
@@ -304,6 +322,7 @@ export function Form(props: Props) {
         if ((await props.onSubmit(formData)) !== false) bubble?.flashSuccess();
       } catch (err) {
         console.error(err);
+        setError(undefined);
         setError(err);
         bubble?.flashError();
       }
@@ -317,7 +336,14 @@ export function Form(props: Props) {
       <Column gap="lg">
         {props.children}
         <Show when={error()}>
-          <ErrorContainer>
+          <ErrorContainer
+            // VOF: on short screens the error landed below the fold
+            ref={(el) =>
+              requestAnimationFrame(() =>
+                el.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+              )
+            }
+          >
             <MdError
               {...iconSize("1rem")}
               fill="currentColor"

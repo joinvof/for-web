@@ -20,6 +20,7 @@ import { LoadingScreen } from "@revolt/ui";
 import ClientController from "./Controller";
 
 export type { default as ClientController } from "./Controller";
+export { useFriendRequests } from "./friendRequests";
 export { useNotifications } from "./NotificationsController";
 export { SoundContext, SoundController, useSound } from "./Sounds";
 

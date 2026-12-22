@@ -6,7 +6,7 @@ import { PublicBot, ServerMember, User } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
 import { UserContextMenu } from "@revolt/app";
-import { useClient } from "@revolt/client";
+import { useClient, useFriendRequests } from "@revolt/client";
 import { useModals } from "@revolt/modal";
 
 import MdCancel from "@material-design-icons/svg/filled/cancel.svg?component-solid";
@@ -29,6 +29,7 @@ export function ProfileActions(props: {
   const navigate = useNavigate();
   const client = useClient();
   const { openModal } = useModals();
+  const { addFriend } = useFriendRequests();
 
   const [publicBot] = createResource(
     () => props.user.bot && props.user.id,
@@ -62,10 +63,10 @@ export function ProfileActions(props: {
   return (
     <Actions width={props.width}>
       <Show when={props.user.relationship === "None" && !props.user.bot}>
-        <Button onPress={() => props.user.addFriend()}>Add Friend</Button>
+        <Button onPress={() => addFriend(props.user)}>Add Friend</Button>
       </Show>
       <Show when={props.user.relationship === "Incoming"}>
-        <Button onPress={() => props.user.addFriend()}>
+        <Button onPress={() => addFriend(props.user)}>
           Accept friend request
         </Button>
         <IconButton onPress={() => props.user.removeFriend()}>

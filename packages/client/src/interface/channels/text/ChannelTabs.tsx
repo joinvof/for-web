@@ -1,4 +1,12 @@
-import { For, Show, createEffect, createMemo, on } from "solid-js";
+import {
+  For,
+  Show,
+  createEffect,
+  createMemo,
+  createSignal,
+  on,
+  onCleanup,
+} from "solid-js";
 
 import type { Channel } from "stoat.js";
 import { styled } from "styled-system/jsx";
@@ -11,6 +19,7 @@ import { useState } from "@revolt/state";
 import { orderedCategories } from "../../navigation/channels/ordering";
 
 import { allOpen, setAllOpen } from "./allFeed";
+import { usePrimarySidebar } from "./channelTabsLayout";
 
 /**
  * Layout key remembering whether tabs sit on the left instead of on top
@@ -103,20 +112,47 @@ export function ChannelTabs(props: {
 }) {
   const navigate = useNavigate();
   const state = useState();
+  const primarySidebar = usePrimarySidebar();
   let list: HTMLDivElement | undefined;
+
+  // which ends of the top strip have more tabs out of view
+  const [moreBefore, setMoreBefore] = createSignal(false);
+  const [moreAfter, setMoreAfter] = createSignal(false);
+
+  const measure = () => {
+    if (!list) return;
+    setMoreBefore(list.scrollLeft > 1);
+    setMoreAfter(list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
+  };
+
+  const resizeObserver = new ResizeObserver(measure);
+  onCleanup(() => resizeObserver.disconnect());
+
+  /**
+   * Move the top strip most of a screen left (-1) or right (1)
+   */
+  const page = (direction: -1 | 1) =>
+    list?.scrollBy({
+      left: direction * list.clientWidth * 0.7,
+      behavior: "smooth",
+    });
 
   /**
    * Keep swipes on the tabs from opening the phone's slide-out menu
    */
   const attachList = (el: HTMLDivElement) => {
     list = el;
+    resizeObserver.disconnect();
+    resizeObserver.observe(el);
+    el.addEventListener("scroll", measure, { passive: true });
     el.addEventListener("touchstart", (e) => e.stopPropagation(), {
       passive: true,
     });
   };
 
   const side = () => state.layout.getSectionState(SIDE_KEY, false);
-  const visible = () => (props.placement === "side") === side();
+  const visible = () =>
+    (props.placement === "side") === side() && !primarySidebar.replacesTabs();
   const toggle = () => state.layout.toggleSectionState(SIDE_KEY, false);
 
   // admins switch pin editing on when they want to change the pinned set
@@ -181,6 +217,15 @@ export function ChannelTabs(props: {
             ?.querySelector(`[data-channel="${id}"]`)
             ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
         ),
+    ),
+  );
+
+  // tabs coming, going or being renamed changes how far the strip scrolls
+  createEffect(
+    on(
+      () =>
+        [...groups().pinned, ...groups().recent].map((ch) => ch.name).join(),
+      () => requestAnimationFrame(measure),
     ),
   );
 
@@ -347,6 +392,23 @@ export function ChannelTabs(props: {
             </Show>
           </Switcher>
         </Show>
+        <Show when={props.placement === "top" && moreBefore()}>
+          <PageButton
+            type="button"
+            title="Earlier tabs"
+            aria-label="Earlier tabs"
+            onClick={() => page(-1)}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+              <path
+                d="M15 5l-7 7 7 7"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              />
+            </svg>
+          </PageButton>
+        </Show>
         <List
           ref={attachList}
           role="tablist"
@@ -397,6 +459,23 @@ export function ChannelTabs(props: {
           </Show>
           <For each={groups().recent}>{renderTab}</For>
         </List>
+        <Show when={props.placement === "top" && moreAfter()}>
+          <PageButton
+            type="button"
+            title="More tabs"
+            aria-label="More tabs"
+            onClick={() => page(1)}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+              <path
+                d="M9 5l7 7-7 7"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              />
+            </svg>
+          </PageButton>
+        </Show>
       </Tabs>
     </Show>
   );
@@ -506,6 +585,24 @@ const List = styled("div", {
         overflowX: "hidden",
       },
     },
+  },
+});
+
+/**
+ * Arrow at either end of the top strip (phones swipe instead)
+ */
+const PageButton = styled("button", {
+  base: {
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    padding: "0 6px",
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+    color: "var(--md-sys-color-primary)",
+    "&:hover": { background: "var(--md-sys-color-surface-container-high)" },
+    _phone: { display: "none" },
   },
 });
 

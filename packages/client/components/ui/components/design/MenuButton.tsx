@@ -187,11 +187,12 @@ const base = cva({
     },
     attention: {
       normal: {
-        "--color": "var(--md-sys-color-outline)",
+        // VOF: "outline" was too dark to read on navy
+        "--color": "var(--md-sys-color-on-surface-variant)",
         background: "transparent",
       },
       muted: {
-        "--color": "var(--md-sys-color-outline-variant)",
+        "--color": "var(--md-sys-color-outline)",
         background: "transparent",
 
         "& img": {

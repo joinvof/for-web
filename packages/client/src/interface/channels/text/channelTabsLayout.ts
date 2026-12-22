@@ -10,7 +10,8 @@ const SERVER_CHANNEL_LIST = "VOF_SERVER_CHANNEL_LIST";
 /**
  * VOF: inside a server the channel tabs replace the channel list (like
  * Telegram topics), so on desktop the list starts closed and the header
- * chevron opens it. Elsewhere, and on phones, nothing changes.
+ * chevron opens it. The tabs hide while the list is open, so rooms are never
+ * listed twice. Elsewhere, and on phones, nothing changes.
  */
 export function usePrimarySidebar() {
   const state = useState();
@@ -23,10 +24,13 @@ export function usePrimarySidebar() {
       ? state.layout.getSectionState(SERVER_CHANNEL_LIST, false)
       : state.layout.getSectionState(LAYOUT_SECTIONS.PRIMARY_SIDEBAR, true);
 
+  /** Whether the full channel list is standing in for the tabs */
+  const replacesTabs = () => inServer() && open();
+
   const toggle = () =>
     inServer()
       ? state.layout.toggleSectionState(SERVER_CHANNEL_LIST, false)
       : state.layout.toggleSectionState(LAYOUT_SECTIONS.PRIMARY_SIDEBAR, true);
 
-  return { open, toggle };
+  return { open, replacesTabs, toggle };
 }
