@@ -752,10 +752,7 @@ export function Messages(props: Props) {
    * @param message Message object
    */
   function onMessage(message: MessageInterface) {
-    if (
-      message.channelId === props.channel.id &&
-      !deletedIds.has(message.id)
-    ) {
+    if (message.channelId === props.channel.id && !deletedIds.has(message.id)) {
       if (collectedMessages) {
         collectedMessages.push(message);
         return;
