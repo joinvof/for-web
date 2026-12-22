@@ -11,10 +11,11 @@ names before they are posted. This bot handles behaviour after that.
 
 | Rule | Default | What happens |
 | --- | --- | --- |
-| Flood | 10 messages in 20 seconds, across all channels | Messages removed, member muted |
+| Flood | 10 messages in 20 seconds, across all channels | Messages removed, with anything else they posted in the 2 minutes before, and the member is muted. A second look 5 seconds later removes stragglers |
 | Repeats | The same text 3 times in 10 minutes, across all channels. Only texts of 25+ letters count, so "Amen" or "Good morning" never do | First time: extra copies removed and a friendly warning. Again within 10 minutes: muted |
 | New members, first 24 hours | 5 messages in 10 seconds, or more than 5 people tagged in one message | Muted |
 | Copy-paste raid | The same text (40+ letters) from 3 different new members in 10 minutes | Copies removed, staff alerted, nobody muted |
+| Swearing | A built-in list of strong swear words and slurs (`words.mjs`), plus words staff add. Catches disguises such as `sh1t`, `f*ck`, `f.u.c.k` and stretched letters. Mild words (damn, hell, crap) are allowed | Message removed, a reminder at most every 5 minutes per member, staff alerted, nobody muted. Edited messages are checked too |
 
 Mutes last 10 minutes, then 1 hour, then 24 hours for repeat offences within 7
 days. They are normal Stoat timeouts, so they end on their own and show in the
@@ -45,6 +46,7 @@ the server settings.
 | `/save name text`, or reply with `/save name` | Manage Messages | Save a note |
 | `/clear name` | Manage Messages | Delete a note |
 | `/welcome`, `/welcome set …`, `reset`, `on`, `off` | Manage Messages | Welcome message; `{names}`, `{server}` and `{rules}` are filled in |
+| `/badwords`, `/badwords add word`, `remove word`, `on`, `off` | Manage Messages | Bad-word filter. `word*` also catches longer words that start with it |
 | `/mute @name 1h reason`, or reply with `/mute 1h` | Timeout Members | Mute (1 minute to 28 days, 1 hour if no time given) |
 | `/unmute @name` | Timeout Members | Unmute and clear strikes |
 | `/slow 30`, `/slow 5m`, `/slow off` | Manage Channel | Stoat's own slow mode for that channel |
@@ -59,14 +61,15 @@ bash /tmp/vof-moderator-install.sh
 
 It asks for the VOF Guard bot token, then uses your own login once
 (`setup-bot.py`) to add the bot to the server, make its role under the staff
-roles, and let it into Staff Alerts. Notes, strikes and the welcome text are kept
+roles, and let it into Staff Alerts. Notes, strikes, the welcome text and bad-word changes are kept
 in `/root/stoat/data/vof-moderator/moderator.json`.
 
 ## Limits to know about
 
 - It acts after a message is posted, so a flood is visible for a moment.
 - It misses messages sent while it is restarting or reconnecting.
-- Edited messages are not checked again.
+- Edited messages are only checked for swearing, not for the other rules.
+- The word filter reads text only, not pictures or display names.
 
 ## Develop
 

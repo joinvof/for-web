@@ -8,6 +8,7 @@ import { Events } from '../events.mjs';
 import { check } from '../main.mjs';
 import { Moderator, minutesText, parseMinutes } from '../moderator.mjs';
 import { ModState } from '../state.mjs';
+import { BadWords } from '../words.mjs';
 
 const quiet = { info() {}, warn() {}, error() {} };
 const S = 'SERVER';
@@ -28,7 +29,7 @@ const SERVER = {
   },
 };
 
-function setup(env = {}, { fail = {}, messages = {} } = {}) {
+function setup(env = {}, { fail = {}, messages = {}, recent = [], users = {} } = {}) {
   const calls = [], sent = [], timers = [];
   let clock = T0, n = 0;
   const vof = {
@@ -36,8 +37,8 @@ function setup(env = {}, { fail = {}, messages = {} } = {}) {
     async me() { return { _id: BOT, username: 'VOF_Guard', discriminator: '0001' }; },
     async request(method, path, body) {
       if (path === `/servers/${S}`) return SERVER;
-      if (method === 'GET' && path.startsWith('/users/')) return { bot: path.endsWith(CAT) ? {} : undefined };
-      if (method === 'GET' && path.includes('/members/')) return { roles: ['guard'] };
+      if (method === 'GET' && path.startsWith('/users/')) return { bot: path.endsWith(CAT) ? {} : undefined, ...users[path.split('/').at(-1)] };
+      if (method === 'GET' && path.includes('/members/')) return { roles: path.endsWith(ANN) ? [] : ['guard'] };
       if (method === 'GET') return messages[path.split('/').at(-1)];
       calls.push({ method, path, body });
       if (fail[method]) throw Object.assign(new Error('nope'), fail[method]);
@@ -45,6 +46,7 @@ function setup(env = {}, { fail = {}, messages = {} } = {}) {
     },
     async channelId(name) { return `<${name}>`; },
     async send(channel, msg) { sent.push({ channel, ...msg }); return [{ _id: `sent${++n}` }]; },
+    async recent() { return recent; },
     async remove(channel, mid) { calls.push({ method: 'DELETE', path: `${channel}/${mid}` }); },
   };
   const settings = loadSettings({ VOF_SERVER_ID: S, ...env });
@@ -317,4 +319,127 @@ test('events: authenticates, unpacks bulk, reconnects after a close', async () =
 test('times', () => {
   assert.deepEqual(['10m', '2h', '1d', '15', 'x', ''].map(parseMinutes), [10, 120, 1440, 15, null, null]);
   assert.deepEqual([1, 60, 90, 1440].map(minutesText), ['1 minute', '1 hour', '90 minutes', '1 day']);
+});
+
+test('a flood takes the messages just before it along, but not older ones', async () => {
+  const x = await start();
+  await x.say(ANN, 'good morning everyone'); // m1
+  x.tick(5 * 60_000);
+  await x.say(ANN, 'asdfasdfasdfasdfasdf'); // m2
+  x.tick(60_000);
+  for (let i = 0; i < 10; i++) await x.say(ANN, `f${i}`);
+  assert.equal(x.deleted().length, 11);
+  assert.ok(x.deleted().includes('m2') && !x.deleted().includes('m1'));
+  assert.match(x.alerts()[0].content, /sent 10 messages/);
+});
+
+test('a second look after a flood removes what is still there', async () => {
+  const ulid = (ms, end) => {
+    let t = ms, s = '';
+    for (let i = 0; i < 10; i++) { s = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[t % 32] + s; t = Math.floor(t / 32); }
+    return s + end.padEnd(16, '0');
+  };
+  const recent = [
+    { _id: ulid(T0 - 30_000, 'LEFT'), author: ANN },
+    { _id: ulid(T0 - 600_000, 'EARLY'), author: ANN },
+    { _id: ulid(T0 + 4000, 'AFTER'), author: ANN }, // posted after an early /unmute
+    { _id: ulid(T0 - 1000, 'BOB'), author: BOB },
+  ];
+  const x = await start({}, { recent });
+  for (let i = 0; i < 10; i++) await x.say(ANN, `f${i}`);
+  const before = x.deleted().length;
+  assert.equal(x.timers.length, 1);
+  x.timers[0].fn();
+  await new Promise(r => setImmediate(r));
+  assert.deepEqual(x.deleted().slice(before), [recent[0]._id]);
+});
+
+test('bad words: caught, also in disguise', () => {
+  const w = new BadWords({ added: [], off: [] });
+  for (const t of ['fuck', 'What the FUCK!!', 'motherfucker', 'fuuuuck', 'sh1t', '$hit', 'b!tch', 'a$$hole', 'assho1e', 'f*ck', 'sh*t', 'f**k', 'f#cking',
+    'f.u.c.k', 'f u c k you', 's h i t', 's-h-i-t', '**shit**', 'fuck/you', 'you,bitch,you', 'shit123', 'ｆｕｃｋ', 'fúck', 'fu\u200bck', 'fuсk', 'bitches', 'motherf*cker', '||shit||']) {
+    assert.ok(w.find(t), t);
+  }
+});
+
+test('bad words: ordinary talk is left alone', () => {
+  const w = new BadWords({ added: [], off: [] });
+  for (const t of ['Scunthorpe', 'shiitake mushrooms', 'assassin class pass', "who're you", 'Nigeria and Niger', 'niggardly', 'snigger', 'Dick Cheney', 'cocktail', 'Fukushima',
+    'damn, hell, crap', 'fire retardant', 'push it', 'pass it on', 'I a m h e r e', 'spic and span', 'Matsushita', 'title', 'a*b*c', '5 * 4', 'Amen!!! 🙏🙏', '', null,
+    `<@${ANN}> hi`, 'https://example.com/shit', '1310 dinar @ $0.00076', 'f****', 'Dinar RV 2026 $$$', 'constitution', 'shirt', 'sheet', 'duck']) {
+    assert.equal(w.find(t), null, String(t));
+  }
+});
+
+test('swearing: removed, one reminder, staff told, no mute, staff exempt', async () => {
+  const x = await start();
+  await x.say(ANN, 'oh shit');
+  await x.say(ANN, 'fuck this');
+  assert.deepEqual(x.deleted(), ['m1', 'm2']);
+  assert.equal(x.mutes().length, 0);
+  assert.equal(x.sent.filter(m => m.channel === 'lounge').length, 1);
+  assert.equal(x.alerts().length, 2);
+  assert.match(x.alerts()[0].content, /userA#1234 used a word/);
+  await x.say(MOD, 'oh shit', { roles: ['mod'] });
+  assert.equal(x.deleted().length, 2);
+});
+
+test('swearing with ENFORCE=false only alerts', async () => {
+  const x = await start({ ENFORCE: 'false' });
+  await x.say(ANN, 'oh shit');
+  assert.equal(x.calls.length, 0);
+  assert.equal(x.sent.length, 1);
+  assert.match(x.sent[0].content, /Watch only/);
+});
+
+test('swearing added by an edit is removed; staff and bot edits are not', async () => {
+  const x = await start({}, {
+    messages: { e1: { _id: 'e1', channel: 'lounge', author: ANN }, e2: { _id: 'e2', channel: 'lounge', author: MOD }, e3: { _id: 'e3', channel: 'lounge', author: CAT } },
+    users: { [ANN]: { username: 'ann', discriminator: '0007' } },
+  });
+  const edit = (mid, content, channel = 'lounge') => x.bot.onEvent({ type: 'MessageUpdate', id: mid, channel, data: { content } });
+  await edit('e1', 'hello');
+  await edit('e1', 'shit', 'dm');
+  await edit('e2', 'shit');
+  await edit('e3', 'shit');
+  await x.bot.onEvent({ type: 'MessageUpdate', id: 'e1', channel: 'lounge', data: { embeds: [] } });
+  assert.equal(x.deleted().length, 0);
+  await edit('e1', 'shit');
+  assert.deepEqual(x.deleted(), ['e1']);
+  assert.match(x.alerts()[0].content, /ann#0007/);
+});
+
+test('/badwords add, remove, on and off', async () => {
+  const x = await start();
+  const cmd = async t => { await x.say(MOD, t, { roles: ['mod'] }); return x.sent.at(-1).content; };
+  const gone = async t => { const n = x.deleted().length; x.tick(60_000); await x.say(ANN, t); return x.deleted().length > n; };
+  assert.equal(await gone('oh crap'), false);
+  assert.match(await cmd('/badwords add crap, Darn*'), /Added: `crap`, `darn\*`/);
+  assert.equal(await gone('oh crap'), true);
+  assert.equal(await gone('darned'), true);
+  assert.match(await cmd('/badwords add crap'), /already/);
+  assert.match(await cmd('/badwords'), /Added by staff: `crap`, `darn\*`/);
+  assert.match(await cmd('/badwords remove crap'), /Removed: `crap`/);
+  assert.equal(await gone('oh crap'), false);
+  assert.match(await cmd('/badwords remove tits'), /Removed/);
+  assert.equal(await gone('tits'), false);
+  await cmd('/badwords add tits');
+  assert.equal(await gone('tits'), true);
+  assert.deepEqual(x.state.data.badWords.off, []);
+  assert.match(await cmd('/badwords add *'), /Use/);
+  await cmd('/badwords off');
+  assert.equal(await gone('shit'), false);
+  await cmd('/badwords on');
+  assert.equal(await gone('shit'), true);
+  // members can't use it
+  const n = x.sent.length;
+  await x.say(BOB, '/badwords off');
+  assert.equal(x.sent.length, n);
+  assert.equal(x.state.data.badWords.on, true);
+});
+
+test('state saved before the filter existed still loads', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'mod-')), 'moderator.json');
+  writeFileSync(file, JSON.stringify({ notes: { a: { text: 'x' } }, strikes: {} }));
+  assert.deepEqual(new ModState(file).data.badWords, { on: true, added: [], off: [] });
 });

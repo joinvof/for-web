@@ -4,6 +4,7 @@
 import { DEFAULT_WELCOME } from './config.mjs';
 import { Limits } from './limits.mjs';
 import { ALL, can, isStaff, permissionsOf } from './perms.mjs';
+import { BadWords, cleanEntry } from './words.mjs';
 
 const MENTION = /<@([0-9A-HJKMNP-TV-Z]{26})>/;
 const NOTE_NAME = /^[\p{L}\p{N}_-]{1,32}$/u;
@@ -21,6 +22,16 @@ export function minutesText(min) {
   return `${n} ${unit}${n === 1 ? '' : 's'}`;
 }
 
+/** When a message was posted: its id starts with the time (ULID). */
+export function idTime(id) {
+  let t = 0;
+  for (const c of String(id).slice(0, 10)) t = t * 32 + '0123456789ABCDEFGHJKMNPQRSTVWXYZ'.indexOf(c);
+  return t;
+}
+
+const SWEEP_DELAY_MS = 5000;
+const LANGUAGE_NOTICE_MS = 5 * 60_000;
+
 const seconds = n => `${n} second${n === 1 ? '' : 's'}`;
 
 export class Moderator {
@@ -34,6 +45,8 @@ export class Moderator {
   constructor({ settings, vof, act = vof, state, log = console, now = () => Date.now(), setTimer = setTimeout }) {
     Object.assign(this, { settings, vof, act, state, log, now, setTimer });
     this.limits = new Limits(settings);
+    this.words = new BadWords(state.data.badWords);
+    this.languageNotice = new Map(); // user id -> time of the last "keep it clean" notice
     this.mutedUntil = new Map(); // user id -> time; catches messages already on their way
     this.warned = new Map(); // user id -> time of the last repeat warning
     this.members = new Map(); // user id -> {at, member}, only for messages that came without one
@@ -61,6 +74,7 @@ export class Moderator {
   async onEvent(e) {
     const S = this.settings.serverId;
     if (e.type === 'Message') return this.onMessage(e);
+    if (e.type === 'MessageUpdate') return this.onEdit(e);
     if (e.type === 'ServerMemberJoin' && e.id === S) return this.onJoin(e.member?._id?.user ?? e.user);
     if (e.type === 'ServerMemberLeave' && e.id === S) {
       this.joiners = this.joiners.filter(id => id !== e.user);
@@ -100,10 +114,45 @@ export class Moderator {
       mentions: (m.mentions?.length ?? 0) + (m.role_mentions?.length ?? 0),
       isNew: this.isNew(member),
     });
-    if (!hit) return;
+    if (!hit) {
+      const word = this.badWord(m.content);
+      if (word) await this.onBadWord(m, word);
+      return;
+    }
     if (hit.kind === 'copies') return void await this.onCopies(m, hit);
     if (hit.kind === 'repeat' && !this.wasWarned(m.author, at)) return void await this.warnRepeat(m, hit);
     await this.mute({ ...m, member }, hit);
+  }
+
+  /** Someone edited a message: only the language is checked, so an edit can't get around it. */
+  async onEdit(e) {
+    const word = this.badWord(e.data?.content);
+    if (!word || !this.server.channels?.includes(e.channel)) return;
+    // The event doesn't say whose message it is.
+    const m = await this.act.request('GET', `/channels/${e.channel}/messages/${e.id}`).catch(() => null);
+    if (!m || m.system || m.webhook || m.author === this.botId) return;
+    const user = await this.act.request('GET', `/users/${m.author}`).catch(() => null);
+    if (user?.bot || user?.privileged) return;
+    const member = await this.fetchMember(m.author);
+    if (!member || isStaff(permissionsOf(this.server, m.author, member.roles))) return;
+    await this.onBadWord({ ...m, content: e.data.content, user: user ?? undefined }, word);
+  }
+
+  badWord(content) {
+    return this.state.data.badWords.on ? this.words.find(content) : null;
+  }
+
+  /** Swearing: remove it and say why. Never a mute. */
+  async onBadWord(m, word) {
+    await this.remove([{ id: m._id, channel: m.channel }]);
+    const now = this.now();
+    // One notice per member every few minutes, so the reminders don't fill the room.
+    if (this.settings.enforce && now - (this.languageNotice.get(m.author) ?? -Infinity) >= LANGUAGE_NOTICE_MS) {
+      this.languageNotice.set(m.author, now);
+      await this.say(m.channel, `<@${m.author}>, please keep it clean here. I removed your message because of the language.`);
+    }
+    await this.alert(`🧼 ${this.who(m)} used a word on the bad-word list`, m,
+      `${this.settings.enforce ? 'Message removed. Not muted.' : 'Watch only: nothing was removed.'} Matched: \`${word}\``);
   }
 
   /** Look up a member, remembered for a minute because Stoat limits these requests. */
@@ -169,6 +218,7 @@ export class Moderator {
       this.log.warn(`Could not mute ${m.author}: ${e.message}`);
     }
     await this.remove(hit.messages);
+    if (hit.kind === 'flood') this.sweepLater(m.author, hit.messages, now, this.now());
     if (muted) {
       await this.say(m.channel, `🔇 <@${m.author}> is muted for ${minutesText(minutes)} (${{
         flood: 'too many messages too fast', repeat: 'repeating the same message', mentions: 'tagging too many people',
@@ -177,6 +227,30 @@ export class Moderator {
     await this.alert(`${muted ? '🔇' : '⚠️'} ${this.who(m)} ${why}`, m, muted
       ? `Muted for ${minutesText(minutes)}${strikes > 1 ? ` (time ${strikes} in ${this.settings.strikeDays} days)` : ''}. To undo: \`/unmute ${m.author}\``
       : 'I could NOT mute them. Please check them now, and check that my role sits above theirs and has Timeout Members.');
+  }
+
+  /**
+   * Look again a few seconds after a flood and remove anything of theirs that is
+   * still there: messages that crossed with the mute, or that we never heard about.
+   */
+  sweepLater(userId, messages, floodAt, mutedAt) {
+    const from = floodAt - this.settings.floodCleanSeconds * 1000;
+    const to = mutedAt + 1000; // nothing they post after an early /unmute
+    this.setTimer(() => {
+      this.sweep(userId, new Set(messages.map(x => x.channel)), from, to)
+        .catch(e => this.log.warn(`Clean-up after a flood failed: ${e.message}`));
+    }, SWEEP_DELAY_MS);
+  }
+
+  async sweep(userId, channels, from, to) {
+    for (const channel of channels) {
+      const left = (await this.act.recent(channel, 100))
+        .filter(x => x.author === userId && idTime(x._id) >= from && idTime(x._id) <= to)
+        .map(x => ({ id: x._id, channel }));
+      if (!left.length) continue;
+      this.log.info(`Clean-up: removing ${left.length} leftover message(s) of ${userId}`);
+      await this.remove(left);
+    }
   }
 
   /** The same long text from several new accounts: likely one person behind them. */
@@ -306,7 +380,7 @@ export class Moderator {
     }
 
     const NEEDS = {
-      save: 'ManageMessages', clear: 'ManageMessages', welcome: 'ManageMessages',
+      save: 'ManageMessages', clear: 'ManageMessages', welcome: 'ManageMessages', badwords: 'ManageMessages',
       mute: 'TimeoutMembers', unmute: 'TimeoutMembers', slow: 'ManageChannel', modhelp: null,
     };
     if (!Object.hasOwn(NEEDS, cmd) || !isStaff(perms)) return false;
@@ -388,6 +462,35 @@ export class Moderator {
     }
   }
 
+  async cmd_badwords(m, rest) {
+    const w = this.state.data.badWords;
+    const [, sub, args] = /^(\S*)\s*([\s\S]*)$/.exec(rest);
+    const show = list => list.map(x => `\`${x}\``).join(', ');
+    const action = sub.toLowerCase();
+    if (action === 'on' || action === 'off') {
+      w.on = action === 'on';
+      this.state.save();
+      return `The bad-word filter is ${action}.`;
+    }
+    if (action === 'add' || action === 'remove') {
+      const given = args.split(/[\s,]+/).filter(Boolean);
+      const entries = given.map(cleanEntry);
+      if (!given.length || entries.includes(null)) {
+        return `Use \`/badwords ${action} word\`. Letters only, at least 3. \`word*\` also catches longer words that start with it.`;
+      }
+      const changed = entries.flatMap(x => (action === 'add' ? this.words.add(x) : this.words.remove(x)));
+      this.state.save();
+      if (!changed.length) return action === 'add' ? 'That is already on the list.' : 'That is not on the list.';
+      return `${action === 'add' ? 'Added' : 'Removed'}: ${show(changed)}`;
+    }
+    return [
+      `The bad-word filter is ${w.on ? 'on' : 'off'}. It uses a standard list of strong swear words and slurs, including common ways to disguise them.`,
+      `Added by staff: ${w.added.length ? show(w.added) : 'none'}`,
+      `Taken off the standard list: ${w.off.length ? show(w.off) : 'none'}`,
+      'Change it with `/badwords add word`, `/badwords remove word`, `/badwords on` or `/badwords off`. Best done in the staff channel.',
+    ].join('\n');
+  }
+
   /** The member a command is about: a tag, an id, or the author of the message replied to. */
   async target(m, rest) {
     const tagged = MENTION.exec(rest) ?? /(?:^|\s)([0-9A-HJKMNP-TV-Z]{26})(?=\s|$)/.exec(rest);
@@ -444,6 +547,7 @@ export class Moderator {
       '`/unmute @name` lets them talk again',
       '`/slow 30` turns on slow mode in this channel, `/slow off` turns it off',
       '`/welcome` shows the welcome message and how to change it',
+      '`/badwords` shows the bad-word filter and how to change it',
     ].join('\n');
   }
 }

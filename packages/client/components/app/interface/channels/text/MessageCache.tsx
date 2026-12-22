@@ -33,13 +33,16 @@ export function MessageCache(props: { client: Client; children: JSX.Element }) {
   const lifecycle = useClientLifecycle();
   const cache: Record<string, ChannelState> = {};
 
+  // A deleted message can be announced again when the request that sent it returns
+  const deletedIds = new Set<string>();
+
   /**
    * Handle incoming messages
    * @param message Message object
    */
   function onMessage(message: Message) {
     const entry = cache[message.channelId];
-    if (entry?.atEnd) {
+    if (entry?.atEnd && !deletedIds.has(message.id)) {
       entry.messages = [message, ...entry.messages].slice(0, 50);
     }
   }
@@ -48,9 +51,25 @@ export function MessageCache(props: { client: Client; children: JSX.Element }) {
    * Handle deleted messages
    */
   function onMessageDelete(message: { id: string; channelId: string }) {
+    deletedIds.add(message.id);
     const entry = cache[message.channelId];
     if (entry) {
       entry.messages = entry.messages.filter((msg) => msg.id !== message.id);
+    }
+  }
+
+  /**
+   * Handle bulk-deleted messages
+   */
+  function onMessageDeleteBulk(
+    messages: { id: string; channelId: string }[],
+    channel?: { id: string },
+  ) {
+    for (const message of messages) deletedIds.add(message.id);
+
+    const entry = channel && cache[channel.id];
+    if (entry) {
+      entry.messages = entry.messages.filter((msg) => !deletedIds.has(msg.id));
     }
   }
 
@@ -58,11 +77,13 @@ export function MessageCache(props: { client: Client; children: JSX.Element }) {
   onMount(() => {
     props.client.addListener("messageCreate", onMessage);
     props.client.addListener("messageDelete", onMessageDelete);
+    props.client.addListener("messageDeleteBulk", onMessageDeleteBulk);
   });
 
   onCleanup(() => {
     props.client.removeListener("messageCreate", onMessage);
     props.client.removeListener("messageDelete", onMessageDelete);
+    props.client.removeListener("messageDeleteBulk", onMessageDeleteBulk);
   });
 
   // Clear cache when we reconnect

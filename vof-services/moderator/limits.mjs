@@ -11,7 +11,7 @@ export class Limits {
     this.s = settings;
     this.byUser = new Map(); // user id -> [{id, channel, at, key}]
     this.copies = new Map(); // text -> [{id, channel, at, user}], new members only
-    this.keepMs = Math.max(settings.repeatMinutes * 60_000, settings.floodSeconds * 1000, settings.newFloodSeconds * 1000);
+    this.keepMs = Math.max(settings.repeatMinutes * 60_000, settings.floodSeconds * 1000, settings.floodCleanSeconds * 1000, settings.newFloodSeconds * 1000);
     this.lastSweep = 0;
   }
 
@@ -30,7 +30,11 @@ export class Limits {
     const count = m.isNew ? s.newFloodCount : s.floodCount;
     const windowMs = (m.isNew ? s.newFloodSeconds : s.floodSeconds) * 1000;
     const burst = mine.filter(x => m.at - x.at < windowMs);
-    if (count > 0 && burst.length >= count) return { kind: 'flood', messages: burst, count: burst.length };
+    if (count > 0 && burst.length >= count) {
+      // Clean up from the start of the spree, not only the messages that tripped the limit
+      const messages = mine.filter(x => burst.includes(x) || m.at - x.at < s.floodCleanSeconds * 1000);
+      return { kind: 'flood', messages, count: burst.length };
+    }
 
     if (m.isNew && s.newMaxMentions > 0 && m.mentions > s.newMaxMentions) {
       return { kind: 'mentions', messages: [{ id: m.id, channel: m.channel }], count: m.mentions };

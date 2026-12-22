@@ -35,6 +35,7 @@ ENFORCE=true
 # Too many messages: this many within this many seconds
 FLOOD_MESSAGES=10
 FLOOD_SECONDS=20
+FLOOD_CLEAN_SECONDS=120
 # The same message (25+ letters) this many times within this many minutes
 REPEAT_MESSAGES=3
 REPEAT_MINUTES=10
