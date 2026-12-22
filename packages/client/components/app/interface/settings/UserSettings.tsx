@@ -113,12 +113,8 @@ const Config: SettingsConfiguration<{ server: Server }> = {
     const { limits, config } = useInstance();
     const client = useClient();
 
-    // VOF: only staff can create bots (VOF Guard refuses everyone else)
-    const isStaff = () =>
-      client().user?.privileged ||
-      client()
-        .servers.toList()
-        .some((server) => server.havePermission("KickMembers"));
+    // VOF: only platform admins can create bots (VOF Guard refuses everyone else)
+    const isAdmin = () => !!client().user?.privileged;
 
     return {
       context: null!,
@@ -228,7 +224,7 @@ const Config: SettingsConfiguration<{ server: Server }> = {
         },
         {
           title: "VOF",
-          hidden: !isStaff(),
+          hidden: !isAdmin(),
           entries: [
             {
               id: "bots",

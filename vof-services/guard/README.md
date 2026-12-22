@@ -8,16 +8,16 @@ It is our own code and has no dependencies beyond Node.js.
 
 ## What it does
 
-| Rule | Who it applies to | Env switch |
-| --- | --- | --- |
-| Usernames, display names and server nicknames can't look like staff (MarkZ, Admin, Mod, Support, VOF, Official, look-alikes such as `M4rkZ` or Cyrillic letters) | Everyone except staff | `ENFORCE_NAMES` |
-| No links in messages or edits (joinvof.com is allowed) | Members without the Verified role | `ENFORCE_LINKS` |
-| No images or files in messages, DMs included, except in the channels listed in `UPLOAD_CHANNEL_IDS` (comma separated; `tools/vof-testers.py` adds the testers' bug reports channel) | Members without the Verified role | `ENFORCE_UPLOADS` |
-| Can't send friend requests (accepting one is fine). Stoat already only lets friends DM each other, so this means only Verified members and staff can start a DM | Members without the Verified role | `ENFORCE_FRIEND_REQUESTS` |
-| Can't post under another name ("masquerade"), which Stoat allows in DMs by default | Everyone except staff | `ENFORCE_MASQUERADE` |
-| Can't set a profile picture (removing one is fine), since impostors copy staff photos | Members without the Verified role | `ENFORCE_AVATARS` |
-| Can't create bots | Everyone except staff | `ENFORCE_BOTS` |
-| An invite code makes one account only. (Stoat marks a code as used but still accepts it again.) Used codes are kept in `/data/used-invites.txt` | Everyone | `ENFORCE_ONE_USE_INVITES` |
+| Rule                                                                                                                                                                                                                            | Who it applies to                   | Env switch                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------- |
+| Usernames, display names and server nicknames can't look like staff (MarkZ, Admin, Mod, Support, VOF, Official, look-alikes such as `M4rkZ` or Cyrillic letters)                                                                | Everyone except staff               | `ENFORCE_NAMES`                    |
+| No links in messages or edits (joinvof.com is allowed)                                                                                                                                                                          | Members without the Verified role   | `ENFORCE_LINKS`                    |
+| No images or files in messages, DMs included, except in the channels listed in `UPLOAD_CHANNEL_IDS` (comma separated; `tools/vof-testers.py` adds the testers' bug reports channel)                                             | Members without the Verified role   | `ENFORCE_UPLOADS`                  |
+| Can't send friend requests (accepting one is fine). Stoat already only lets friends DM each other, so this means only Verified members and staff can start a DM                                                                 | Members without the Verified role   | `ENFORCE_FRIEND_REQUESTS`          |
+| Can't post under another name ("masquerade"), which Stoat allows in DMs by default                                                                                                                                              | Everyone except staff               | `ENFORCE_MASQUERADE`               |
+| Can't set a profile picture (removing one is fine), since impostors copy staff photos                                                                                                                                           | Members without the Verified role   | `ENFORCE_AVATARS`                  |
+| Can't create bots                                                                                                                                                                                                               | Everyone except instance admins     | `ENFORCE_BOTS`                     |
+| An invite code makes one account only. (Stoat marks a code as used but still accepts it again.) Used codes are kept in `/data/used-invites.txt`                                                                                 | Everyone                            | `ENFORCE_ONE_USE_INVITES`          |
 | Names that belong to a member who moved over from Telegram (their @username, and staff display names) can't be taken by anyone else, in any look-alike spelling. The list comes from the migration bot (`vof-services/migrate`) | Everyone except staff and the owner | `RESERVED_NAMES_URL` (empty = off) |
 
 Staff means instance admins (`privileged`) and anyone holding a role listed in
@@ -49,11 +49,32 @@ Don't delete that invite in the server's settings, or new members stop being
 joined. Run the script again to replace it. Empty `AUTO_JOIN_INVITE` in
 `vof-guard.env` and run `docker compose up -d vof-guard` to turn it off.
 
+## Moderators can remove an offensive status
+
+A status belongs to the account, so Stoat only lets instance admins edit it.
+When `STATUS_BOT_TOKEN` is set, staff can remove the status text of any MarkZ
+server member who isn't staff (right-click the member, **Remove status text**).
+The guard checks the request and sends that one fixed edit itself; staff get no
+other power over accounts. Each removal is recorded as `status_removed`.
+
+Turn it on (safe to run again):
+
+```bash
+curl -fsSLo /tmp/vof-mod-status.sh https://raw.githubusercontent.com/joinvof/for-web/vof/vof-services/guard/mod-status.sh
+bash /tmp/vof-mod-status.sh
+```
+
+The script makes a platform bot called `VOF_Status` that is an instance admin
+and is in no server. **Its token is as powerful as an admin login.** It stays in
+`vof-guard.env` on the droplet; never post it or reuse it for another bot. To
+turn this off, empty `STATUS_BOT_TOKEN`, run `docker compose up -d vof-guard`
+and delete the bot in Settings, My Bots.
+
 ## Records
 
 Each line in `/data/logs/YYYY-MM-DD.jsonl` is one event: `account_create`
 (email, invite code, IP), `login`, `login_failed`, `onboard`, `auto_join`,
-`auto_join_failed`, `seen` (first
+`auto_join_failed`, `status_removed`, `status_remove_failed`, `seen` (first
 request per user per IP per day), name changes and `blocked` actions. Passwords
 and session tokens are never written. Files older than `RETENTION_DAYS`
 (default 90) are deleted automatically.
