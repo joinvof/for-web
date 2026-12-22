@@ -81,7 +81,7 @@ const MESSAGES = {
   member_name:
     "That name belongs to another member who moved over from Telegram. Please choose a different name.",
   invite_used:
-    "That invite code has already been used. Each code works once. Ask the VOF Telegram bot for your own code.",
+    "That invite code has already been used. Each code works once. Ask the person who invited you, or the VOF Telegram bot, for a new one.",
 };
 
 /**

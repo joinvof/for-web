@@ -1,5 +1,6 @@
 import { Trans } from "@lingui/solid/macro";
 import { useClient, useFriendRequests } from "@revolt/client";
+import { friendInvitesStatus } from "@revolt/common/lib/friendInvites";
 import { useModals } from "@revolt/modal";
 import { useSmartParams } from "@revolt/routing";
 import { useState } from "@revolt/state";
@@ -255,6 +256,19 @@ export function UserContextMenu(props: {
       !props.user.self &&
       (!!client().user?.privileged || canTimeout()) &&
       (!!props.user.status?.text || !props.user.online)
+    );
+  }
+
+  /**
+   * VOF: whether we can see and stop this member's friend invites (the
+   * service has the final say on who counts as an admin)
+   */
+  function canManageInvites() {
+    return (
+      friendInvitesStatus() !== "unavailable" &&
+      !props.user.bot &&
+      (!!client().user?.privileged ||
+        !!props.member?.server?.havePermission("ManageServer"))
     );
   }
 
@@ -750,6 +764,23 @@ export function UserContextMenu(props: {
           destructive
         >
           <Trans>Remove status text</Trans>
+        </ContextMenuButton>
+      </Show>
+
+      {/* VOF: who invited them, whom they invited, stop their invites */}
+      <Show when={canManageInvites()}>
+        <ContextMenuDivider />
+        <ContextMenuButton
+          symbol={
+            <IconSlot>
+              <Symbol size={16}>group_add</Symbol>
+            </IconSlot>
+          }
+          onClick={() =>
+            openModal({ type: "member_invites", user: props.user })
+          }
+        >
+          <Trans>Friend invites</Trans>
         </ContextMenuButton>
       </Show>
 

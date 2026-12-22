@@ -239,6 +239,13 @@ export type Modals =
       user: User;
     }
   | {
+      type: "invite_friend";
+    }
+  | {
+      type: "member_invites";
+      user: User;
+    }
+  | {
       type: "invite";
       invite: PublicChannelInvite;
     }

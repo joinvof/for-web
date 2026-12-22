@@ -41,10 +41,12 @@ import { EmojiPreviewModal } from "./modals/EmojiPreview";
 import { Error2Modal } from "./modals/Error2";
 import { ImageViewerModal } from "./modals/ImageViewer";
 import { InviteModal } from "./modals/Invite";
+import { InviteFriendModal } from "./modals/InviteFriend";
 import { JoinServerModal } from "./modals/JoinServer";
 import { KickMemberModal } from "./modals/KickMember";
 import { LeaveServerModal } from "./modals/LeaveServer";
 import { LinkWarningModal } from "./modals/LinkWarning";
+import { MemberInvitesModal } from "./modals/MemberInvites";
 import { MFAEnableTOTPModal } from "./modals/MFAEnableTOTP";
 import { MFAFlowModal } from "./modals/MFAFlow";
 import { MFARecoveryModal } from "./modals/MFARecovery";
@@ -62,8 +64,8 @@ import { ScreenShareSettingsModal } from "./modals/ScreenShareSettings";
 import { ServerIdentityModal } from "./modals/ServerIdentity";
 import { ServerInfoModal } from "./modals/ServerInfo";
 import { SettingsModal } from "./modals/Settings";
-import { SignOutSessionsModal } from "./modals/SignOutSessions";
 import { SignedOutModal } from "./modals/SignedOut";
+import { SignOutSessionsModal } from "./modals/SignOutSessions";
 import { SwapUserModal } from "./modals/SwapUser";
 import { TimeoutMemberModal } from "./modals/TimeoutMember";
 import { TransferOwnershipModal } from "./modals/TransferGroup";
@@ -153,6 +155,10 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <ImageViewerModal {...modalProps} />;
     case "invite":
       return <InviteModal {...modalProps} />;
+    case "invite_friend":
+      return <InviteFriendModal {...modalProps} />;
+    case "member_invites":
+      return <MemberInvitesModal {...modalProps} />;
     case "join_server":
       return <JoinServerModal {...modalProps} />;
     case "kick_member":
