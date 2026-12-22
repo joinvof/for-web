@@ -2,7 +2,8 @@
 
 Replaces Rose Bot and Combot from the Telegram group. It is our own service: it
 listens to chat.joinvof.com as the **VOF Guard** bot account and uses the normal
-Stoat API. No changes to the Stoat backend, no dependencies beyond Node.js 22.
+Stoat API. No changes to the Stoat backend. It reads member reports straight from the
+Stoat database, because Stoat has no API for them.
 
 VOF Guard the *proxy* (`vof-services/guard`) stops links, uploads and staff-like
 names before they are posted. This bot handles behaviour after that.
@@ -34,6 +35,20 @@ alert staff without deleting or muting.
 New members are welcomed in Community Lounge. Arrivals are grouped, with at most
 one message every 5 minutes, and the previous welcome is removed, so a wave of
 hundreds doesn't fill the room.
+
+## Member reports
+
+When a member uses **Report message** or **Report user**, Stoat saves the report
+and tells nobody. The bot checks for new ones every 10 seconds and posts each in
+**🛡 Staff Alerts**: who reported whom, the reason, and the message with a link.
+The text comes from the copy Stoat makes at that moment, so it shows even if the
+message was deleted since.
+
+A reported private message is shown too, but only that one message. Reports about
+another community on the platform are announced without their content. On its first
+run the bot also posts reports from the last 7 days (`REPORTS_FIRST_DAYS`).
+`REPORTS=false` switches this off. It only reads the database, at `MONGO_URL`
+(default `mongodb://database`).
 
 ## Commands
 
@@ -74,5 +89,6 @@ in `/root/stoat/data/vof-moderator/moderator.json`.
 ## Develop
 
 ```bash
+npm ci
 npm test
 ```

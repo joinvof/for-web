@@ -12,6 +12,14 @@ export function loadSettings(env = process.env) {
     rulesChannel: env.RULES_CHANNEL ?? 'Rules',
     dataDir: env.DATA_DIR ?? '/data',
 
+    // Post "Report message" and "Report user" reports in the staff channel
+    reports: flag(env.REPORTS, true),
+    reportsSeconds: Math.max(2, num(env.REPORTS_SECONDS, 10)),
+    // The first time it runs, also post reports from this many days back
+    reportsFirstDays: num(env.REPORTS_FIRST_DAYS, 7),
+    mongoUrl: env.MONGO_URL || 'mongodb://database',
+    webUrl: (env.VOF_WEB_URL || 'https://chat.joinvof.com').replace(/\/+$/, ''),
+
     // false = watch only: tell staff what it would do, but delete and mute nothing
     enforce: flag(env.ENFORCE, true),
 

@@ -6,6 +6,9 @@
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "engines": { "node": ">=22" },
+  "dependencies": {
+    "mongodb": "7.10.1"
+  },
   "scripts": {
     "start": "node main.mjs",
     "test": "node --test test/*.test.mjs"

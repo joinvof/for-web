@@ -281,14 +281,17 @@ test('state survives a restart; a damaged file stops the bot instead of wiping n
 
 test('--check passes on a good setup and names a role that is too high', async () => {
   const { vof, settings } = setup();
+  const db = { async since() { return []; }, async close() {} };
   const out = [];
-  assert.equal(await check(settings, vof, l => out.push(l)), true);
+  assert.equal(await check(settings, vof, l => out.push(l), db), true);
   assert.match(out.join('\n'), /MODERATOR: \/mute \/unmute \/save \/clear \/welcome/);
+  assert.equal(await check(settings, vof, l => out.push(l), { ...db, async since() { throw new Error('no database'); } }), false);
+  assert.match(out.join('\n'), /!! {2}Member reports: no database/);
   SERVER.roles.verify = { name: 'VOF Verify', rank: 0, permissions: { a: 1 << 9, d: 0 } };
-  assert.equal(await check(settings, vof, () => {}), true); // a non-staff role above the staff is fine
+  assert.equal(await check(settings, vof, () => {}, db), true); // a non-staff role above the staff is fine
   SERVER.roles.ver.rank = 1.5;
   try {
-    assert.equal(await check(settings, vof, l => out.push(l)), false);
+    assert.equal(await check(settings, vof, l => out.push(l), db), false);
     assert.match(out.join('\n'), /above: Verified/);
   } finally { SERVER.roles.ver.rank = 4; delete SERVER.roles.verify; }
 });
