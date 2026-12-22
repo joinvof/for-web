@@ -5,6 +5,7 @@ import { Server } from "stoat.js";
 import { css } from "styled-system/css";
 
 import { useClient, useClientLifecycle } from "@revolt/client";
+import { friendInvitesStatus } from "@revolt/common/lib/friendInvites";
 import { useInstance } from "@revolt/instance";
 import { useUser } from "@revolt/markdown/users";
 import { useModals } from "@revolt/modal";
@@ -314,6 +315,15 @@ const Config: SettingsConfiguration<{ server: Server }> = {
         },
         {
           entries: [
+            {
+              id: "invite_friend",
+              hidden: friendInvitesStatus() !== "on",
+              icon: <Symbol size={20}>person_add</Symbol>,
+              title: <Trans>Invite a friend</Trans>,
+              onClick() {
+                openModal({ type: "invite_friend" });
+              },
+            },
             {
               href: "/legal/help.html",
               icon: <Symbol size={20}>help</Symbol>,

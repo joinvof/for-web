@@ -7,6 +7,7 @@ import {
   Switch,
   createMemo,
   createSignal,
+  onMount,
 } from "solid-js";
 import { Portal } from "solid-js/web";
 
@@ -18,6 +19,10 @@ import { styled } from "styled-system/jsx";
 import { ServerFolderContextMenu } from "@revolt/app/menus";
 import { useClient } from "@revolt/client";
 import { useDevice } from "@revolt/common";
+import {
+  checkFriendInvites,
+  friendInvitesStatus,
+} from "@revolt/common/lib/friendInvites";
 import { useInstance } from "@revolt/instance";
 import { KeybindAction, createKeybind } from "@revolt/keybinds";
 import { useModals } from "@revolt/modal";
@@ -92,6 +97,14 @@ export const ServerList = (props: Props) => {
   const { openModal } = useModals();
   const { t } = useLingui();
   const instance = useInstance();
+
+  onMount(checkFriendInvites);
+
+  // VOF: while invites are switched off only platform admins see the button,
+  // because that's where they switch them on
+  const showInvite = () =>
+    friendInvitesStatus() === "on" ||
+    (friendInvitesStatus() === "paused" && !!client().user?.privileged);
 
   const navigateServer = (byOffset: number) => {
     const serverId = props.selectedServer();
@@ -460,6 +473,22 @@ export const ServerList = (props: Props) => {
       <Shadow>
         <div />
       </Shadow>
+      <Show when={showInvite()}>
+        <Tooltip placement="right" content={t`Invite a friend`}>
+          <a
+            role="button"
+            aria-label={t`Invite a friend`}
+            class={entryContainer()}
+            onClick={() => openModal({ type: "invite_friend" })}
+          >
+            <Avatar
+              size={42}
+              fallback={<Symbol fill>person_add</Symbol>}
+              interactive
+            />
+          </a>
+        </Tooltip>
+      </Show>
       <Tooltip placement="right" content="Settings">
         <a
           data-tour="settings"
