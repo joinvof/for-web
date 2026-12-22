@@ -12,7 +12,7 @@ export const PERM = {
   ManageMessages: 1n << 23n,
   BypassSlowmode: 1n << 39n,
 };
-const ALL = (1n << 52n) - 1n;
+export const ALL = (1n << 52n) - 1n;
 
 /** Holding any of these makes someone staff: the limits don't apply to them. */
 const STAFF = PERM.KickMembers | PERM.BanMembers | PERM.TimeoutMembers | PERM.ManageMessages;
