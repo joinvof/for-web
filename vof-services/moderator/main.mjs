@@ -12,12 +12,13 @@ import { loadSettings } from './config.mjs';
 import { Events } from './events.mjs';
 import { Moderator } from './moderator.mjs';
 import { can, isStaff, permissionsOf } from './perms.mjs';
+import { ReportSource, Reports } from './reports.mjs';
 import { ModState } from './state.mjs';
 
 const stamp = (fn, tag) => (...a) => fn(new Date().toISOString(), ...(tag ? [tag] : []), ...a);
 const log = { info: stamp(console.log), warn: stamp(console.warn, 'WARN'), error: stamp(console.error, 'ERROR') };
 
-export async function check(settings, vof, print = console.log) {
+export async function check(settings, vof, print = console.log, source = new ReportSource(settings.mongoUrl)) {
   let ok = true;
   const line = (good, text) => { print(`${good ? '  OK ' : '  !! '} ${text}`); if (!good) ok = false; };
   try {
@@ -52,7 +53,10 @@ export async function check(settings, vof, print = console.log) {
     for (const [what, name] of [['Staff alerts', settings.alertChannel], ['Welcome messages', settings.welcomeChannel], ['Rules link', settings.rulesChannel]]) {
       try { line(true, `${what}: "${name}" ${await vof.channelId(name)}`); } catch (e) { line(false, `${what}: ${e.message.split('\n')[0]}`); }
     }
-  } catch (e) { line(false, e.message); }
+    if (settings.reports) {
+      try { await source.since('Z'); line(true, 'Member reports: can read them from the database'); } catch (e) { line(false, `Member reports: ${e.message}`); }
+    }
+  } catch (e) { line(false, e.message); } finally { await source.close(); }
   print(`\n  Mode: ${settings.enforce ? 'on (deletes and mutes)' : 'watch only (alerts, no deleting or muting)'}`);
   print(`  Flood: ${settings.floodCount} messages in ${settings.floodSeconds}s. New members (first ${settings.newHours}h): ${settings.newFloodCount} in ${settings.newFloodSeconds}s.`);
   print(`  Repeats: ${settings.repeatCount} in ${settings.repeatMinutes} min. Mutes: ${settings.muteMinutes.join(', ')} min.`);
@@ -73,6 +77,12 @@ async function main(argv) {
   const events = new Events({ wsUrl: process.env.VOF_WS_URL || ws, token: vof.token, log, onEvent: e => bot.onEvent(e) });
   events.start();
   setInterval(() => bot.refresh().catch(e => log.warn(`Could not refresh roles: ${e.message}`)), 10 * 60_000);
+  if (settings.reports) {
+    const reports = new Reports({ settings, vof, state, source: new ReportSource(settings.mongoUrl), log });
+    const poll = () => reports.poll().catch(e => log.warn(`Could not read member reports: ${e.message}`));
+    poll();
+    setInterval(poll, settings.reportsSeconds * 1000);
+  }
   log.info(`Moderation bot running in "${bot.server.name}", ${settings.enforce ? 'enforcing' : 'watch only'}.`);
 }
 

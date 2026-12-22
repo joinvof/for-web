@@ -3,7 +3,9 @@
 FROM node:22-alpine
 WORKDIR /app
 COPY poster/*.mjs poster/package.json ./poster/
-COPY moderator/*.mjs moderator/package.json ./moderator/
+COPY moderator/package.json moderator/package-lock.json ./moderator/
+RUN cd moderator && npm ci --omit=dev && npm cache clean --force
+COPY moderator/*.mjs ./moderator/
 ENV DATA_DIR=/data
 VOLUME /data
 CMD ["node", "moderator/main.mjs"]
