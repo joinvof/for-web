@@ -9,8 +9,8 @@ const SERVER_CHANNEL_LIST = "VOF_SERVER_CHANNEL_LIST";
 
 /**
  * VOF: inside a server the channel tabs replace the channel list (like
- * Telegram topics), so on desktop the list starts closed and the header
- * chevron opens it. The tabs hide while the list is open, so rooms are never
+ * Telegram topics), so on desktop the list starts closed and the header's
+ * Rooms button opens it. The tabs hide while the list is open, so rooms are never
  * listed twice. Elsewhere, and on phones, nothing changes.
  */
 export function usePrimarySidebar() {
