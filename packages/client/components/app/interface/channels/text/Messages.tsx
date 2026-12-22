@@ -150,6 +150,14 @@ export function Messages(props: Props) {
   let collectedMessages: MessageInterface[] | undefined;
 
   /**
+   * IDs of messages deleted while this list is open
+   *
+   * If one of our own messages is deleted before the request that sent it
+   * returns, the client creates it again and announces it as a new message.
+   */
+  const deletedIds = new Set<string>();
+
+  /**
    * Pre-empt the current fetch
    */
   let preemptFetch: () => void | undefined;
@@ -205,7 +213,10 @@ export function Messages(props: Props) {
    */
   function setMessagesSafely(...messagesArr: MessageInterface[][]) {
     setMessages(
-      messagesArr.flat().toSorted((a, b) => b.id.localeCompare(a.id)),
+      messagesArr
+        .flat()
+        .filter((message) => !deletedIds.has(message.id))
+        .toSorted((a, b) => b.id.localeCompare(a.id)),
     );
   }
 
@@ -741,7 +752,10 @@ export function Messages(props: Props) {
    * @param message Message object
    */
   function onMessage(message: MessageInterface) {
-    if (message.channelId === props.channel.id) {
+    if (
+      message.channelId === props.channel.id &&
+      !deletedIds.has(message.id)
+    ) {
       if (collectedMessages) {
         collectedMessages.push(message);
         return;
@@ -756,6 +770,7 @@ export function Messages(props: Props) {
    * Handle deleted messages
    */
   function onMessageDelete(message: { id: string; channelId: string }) {
+    deletedIds.add(message.id);
     if (
       message.channelId === props.channel.id &&
       messages().find((msg) => msg.id === message.id)
@@ -772,6 +787,7 @@ export function Messages(props: Props) {
     deleted_messages: { id: string; channelId: string }[],
     channel?: { id: string },
   ) {
+    for (const message of deleted_messages) deletedIds.add(message.id);
     if (channel?.id === props.channel.id) {
       setMessages((messages) =>
         messages.filter(

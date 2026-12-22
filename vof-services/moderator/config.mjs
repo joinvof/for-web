@@ -18,6 +18,8 @@ export function loadSettings(env = process.env) {
     // Too many messages in a short time, in any mix of channels
     floodCount: num(env.FLOOD_MESSAGES, 10),
     floodSeconds: num(env.FLOOD_SECONDS, 20),
+    // After a flood, also remove what that member posted just before it
+    floodCleanSeconds: num(env.FLOOD_CLEAN_SECONDS, 120),
 
     // The same text again and again (short texts like "Amen" never count)
     repeatCount: num(env.REPEAT_MESSAGES, 3),

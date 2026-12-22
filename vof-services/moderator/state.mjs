@@ -8,11 +8,11 @@ export class ModState {
   /** @param {string|null} file  null keeps everything in memory */
   constructor(file) {
     this.file = file;
-    this.data = { notes: {}, welcome: { on: true, text: null, lastId: null }, strikes: {} };
+    this.data = { notes: {}, welcome: { on: true, text: null, lastId: null }, badWords: { on: true, added: [], off: [] }, strikes: {} };
     if (!file) return;
     try {
       const saved = JSON.parse(readFileSync(file, 'utf8'));
-      this.data = { ...this.data, ...saved, welcome: { ...this.data.welcome, ...saved.welcome } };
+      this.data = { ...this.data, ...saved, welcome: { ...this.data.welcome, ...saved.welcome }, badWords: { ...this.data.badWords, ...saved.badWords } };
     } catch (e) {
       // Refuse to start on a damaged file: starting empty would overwrite the notes.
       if (e.code !== 'ENOENT') throw new Error(`Can't read ${file}: ${e.message}`);
