@@ -17,6 +17,7 @@ import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
 
 import MdGroup from "@material-design-icons/svg/outlined/group.svg?component-solid";
+import MdMenu from "@material-design-icons/svg/outlined/menu.svg?component-solid";
 import MdSettings from "@material-design-icons/svg/outlined/settings.svg?component-solid";
 import MdViewSidebar from "@material-design-icons/svg/outlined/view_sidebar.svg?component-solid";
 
@@ -79,7 +80,7 @@ const cards = (): Card[] => [
       <>
         <Chip>💬 All</Chip>
         <Chip>
-          <MdViewSidebar /> Tabs on top / left
+          <MdViewSidebar viewBox="0 0 24 24" /> Tabs on top / left
         </Chip>
       </>
     ),
@@ -94,6 +95,31 @@ const cards = (): Card[] => [
         </li>
         <li>
           The <b>panel button</b> puts the tabs on top or down the left side.
+        </li>
+      </ul>
+    ),
+  },
+  {
+    icon: "/emoji-anim/1f3af.webp",
+    title: "See every room",
+    target: '[data-tour="rooms"]',
+    hint: (
+      <Chip>
+        <MdMenu viewBox="0 0 24 24" style={{ color: "#E3B93C" }} /> Rooms
+      </Chip>
+    ),
+    body: (
+      <ul>
+        <li>
+          <b>On a computer</b>, the gold <b>☰ Rooms</b> button at the top opens
+          the full list of rooms in place of the tabs.
+        </li>
+        <li>
+          It stays <Gold>solid gold</Gold> while the list is open. Click it
+          again to go back to the tabs.
+        </li>
+        <li>
+          <b>On a phone</b>, tap the <b>☰</b> at the top left.
         </li>
       </ul>
     ),
@@ -134,7 +160,7 @@ const cards = (): Card[] => [
     target: '[data-tour="members"]',
     hint: (
       <Chip>
-        <MdGroup /> Member list
+        <MdGroup viewBox="0 0 24 24" /> Member list
       </Chip>
     ),
     body: (
@@ -179,7 +205,7 @@ const cards = (): Card[] => [
     target: '[data-tour="settings"]',
     hint: (
       <Chip>
-        <MdSettings /> Settings
+        <MdSettings viewBox="0 0 24 24" /> Settings
       </Chip>
     ),
     body: (
