@@ -11,6 +11,7 @@ import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { scrollableStyles } from "@revolt/ui/directives";
 
 import { ParticipantTile, tile } from "./ParticipantTile";
+import { EmptyStage, StagePanel, StageStatus } from "./StageControls";
 import { VoiceCallCardActions } from "./VoiceCallCardActions";
 import { VoiceCallCardStatus } from "./VoiceCallCardStatus";
 
@@ -23,7 +24,12 @@ export function VoiceCallCardActiveRoom() {
 
   return (
     <View collapsed={collapsed()}>
-      <Participants />
+      <Show when={voice.stagePanel()} fallback={<Participants />}>
+        <StagePanel />
+      </Show>
+      <Show when={voice.stage() && !collapsed()}>
+        <StageStatus />
+      </Show>
       <VoiceCallControls>
         <VoiceCallControlHolder left collapsed={collapsed()}>
           <VoiceCallCardStatus />
@@ -98,6 +104,7 @@ function LayoutButtons() {
 }
 
 const TILE_MIN_WIDTH = "250px",
+  STAGE_TILE_MIN_WIDTH = "150px",
   TILE_MIN_FOCUS_HEIGHT = "100px";
 
 /**
@@ -116,7 +123,9 @@ function Participants() {
     const vidWidth = Math.round(
       100 / (voice.vidTracks().length + testTrackCount),
     );
-    return `max(${TILE_MIN_WIDTH}, ${vidWidth}% - var(--gap-md))`;
+    // Two people on stage fit side by side on a phone
+    const min = voice.stage() ? STAGE_TILE_MIN_WIDTH : TILE_MIN_WIDTH;
+    return `max(${min}, ${vidWidth}% - var(--gap-md))`;
   };
 
   // Clear out any focus when the track that was focused is no longer available.
@@ -167,6 +176,9 @@ function Participants() {
           class={voice.focusId() ? scrollableStyles({ direction: "x" }) : ""}
           style={{ "--vc-tile-width": tileWidth() }}
         >
+          <Show when={voice.stage()?.onStage.length === 0}>
+            <EmptyStage />
+          </Show>
           <TrackLoop
             tracks={() => voice.vidTracks().filter((t) => !voice.isFocus(t))}
           >

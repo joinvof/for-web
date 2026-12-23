@@ -5,7 +5,7 @@ import { Channel } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
 import { useUsers } from "@revolt/markdown/users";
-import { useVoice } from "@revolt/rtc";
+import { isStage, useVoice } from "@revolt/rtc";
 import { Avatar, Ripple, Text, typography } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { css } from "styled-system/css";
@@ -17,10 +17,22 @@ export function VoiceCallCardPreview(props: { channel: Channel }) {
   const voice = useVoice();
   const { t } = useLingui();
 
-  const ids = () => [...props.channel.voiceParticipants.keys()];
+  const staged = () => isStage(props.channel.id);
+  const count = () => props.channel.voiceParticipants.size;
+
+  // A stage can have a big audience, so a few faces are enough
+  const ids = () => {
+    const all = [...props.channel.voiceParticipants.keys()];
+    return staged() ? all.slice(0, 5) : all;
+  };
   const users = useUsers(ids);
 
   function subtext() {
+    if (staged())
+      return count()
+        ? t`${count()} here now. Raise a hand to talk.`
+        : t`Listen in. Raise a hand to talk.`;
+
     const names = users()
       .map((user) => user?.username)
       .filter((x) => x);
@@ -49,7 +61,12 @@ export function VoiceCallCardPreview(props: { channel: Channel }) {
           when={voice.state() === "READY"}
           fallback={<Trans>Switch to this voice channel</Trans>}
         >
-          <Trans>Join the voice channel</Trans>
+          <Show
+            when={staged()}
+            fallback={<Trans>Join the voice channel</Trans>}
+          >
+            <Trans>Join the Live Stage</Trans>
+          </Show>
         </Show>
       </Text>
       <p class={css(typography.raw({ class: "body" }), LineClampText)}>

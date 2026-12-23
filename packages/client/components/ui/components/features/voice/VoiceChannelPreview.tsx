@@ -7,6 +7,7 @@ import {
   useTracks,
 } from "solid-livekit-components";
 
+import { Trans } from "@lingui/solid/macro";
 import { Track } from "livekit-client";
 import { Channel, VoiceParticipant } from "stoat.js";
 import { cva } from "styled-system/css";
@@ -14,7 +15,7 @@ import { styled } from "styled-system/jsx";
 
 import { UserContextMenu } from "@revolt/app";
 import { useUser } from "@revolt/markdown/users";
-import { InRoom } from "@revolt/rtc";
+import { InRoom, isStage, onStage, useVoice } from "@revolt/rtc";
 
 import { Avatar, Ripple, typography } from "../../design";
 import { Row } from "../../layout";
@@ -41,14 +42,30 @@ export function VoiceChannelPreview(props: { channel: Channel }) {
  * Use API as the source of truth
  */
 function VariantLive() {
+  const voice = useVoice();
   const tracks = useTracks(
     [{ source: Track.Source.Camera, withPlaceholder: true }],
     { onlySubscribed: false },
   );
 
+  // On a stage, list the people on it and count the rest
+  const shown = () =>
+    voice.stage()
+      ? tracks().filter((track) => onStage(track.participant))
+      : tracks();
+  const audience = () => {
+    const people = voice.stage();
+    return people ? people.hands.length + people.listening.length : 0;
+  };
+
   return (
     <Base>
-      <TrackLoop tracks={tracks}>{() => <ParticipantLive />}</TrackLoop>
+      <TrackLoop tracks={shown}>{() => <ParticipantLive />}</TrackLoop>
+      <Show when={audience()}>
+        <Audience>
+          <Trans>{audience()} listening</Trans>
+        </Audience>
+      </Show>
     </Base>
   );
 }
@@ -60,9 +77,18 @@ function VariantPreview(props: { channel: Channel }) {
   return (
     <Show when={props.channel.voiceParticipants.size}>
       <Base>
-        <For each={[...props.channel.voiceParticipants.values()]}>
-          {(participant) => <ParticipantPreview participant={participant} />}
-        </For>
+        <Show
+          when={!isStage(props.channel.id)}
+          fallback={
+            <Audience>
+              <Trans>{props.channel.voiceParticipants.size} here now</Trans>
+            </Audience>
+          }
+        >
+          <For each={[...props.channel.voiceParticipants.values()]}>
+            {(participant) => <ParticipantPreview participant={participant} />}
+          </For>
+        </Show>
       </Base>
     </Show>
   );
@@ -171,6 +197,13 @@ const Base = styled("div", {
     color: "var(--md-sys-color-outline)",
 
     borderRadius: "var(--borderRadius-md)",
+  },
+});
+
+const Audience = styled("span", {
+  base: {
+    ...typography.raw(),
+    padding: "var(--gap-sm)",
   },
 });
 

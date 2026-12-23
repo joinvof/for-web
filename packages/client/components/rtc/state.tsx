@@ -5,6 +5,7 @@ import {
   createEffect,
   createSignal,
   JSX,
+  onMount,
   Setter,
   useContext,
 } from "solid-js";
@@ -17,6 +18,7 @@ import {
 import {
   LocalTrackPublication,
   Room,
+  RoomEvent,
   ScreenShareCaptureOptions,
   ScreenSharePresets,
   Track,
@@ -25,7 +27,7 @@ import {
 } from "livekit-client";
 import { Channel } from "stoat.js";
 
-import { SoundController, useSound } from "@revolt/client";
+import { SoundController, useClient, useSound } from "@revolt/client";
 import { useInstance } from "@revolt/instance";
 import { ModalController, useModals } from "@revolt/modal";
 import { useState } from "@revolt/state";
@@ -37,8 +39,19 @@ import {
 import { VoiceCallCardContext } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
 
 import { Device, useDevice } from "@revolt/common";
+import { vofBlockedReason } from "@revolt/state/stores/Draft";
 import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
+import {
+  checkStages,
+  isStage,
+  onStage,
+  runStage,
+  setHand,
+  StageAction,
+  StagePeople,
+  stagePeople,
+} from "./stage";
 import { VoiceProcessor } from "./VoiceProcessor";
 
 type State =
@@ -57,6 +70,10 @@ type ScreenShareQuality = Required<
   fullName: string;
   encoding: VideoEncoding;
 };
+
+/** Whether there is something to see, rather than just a profile picture */
+const hasVideo = (t: TrackReferenceOrPlaceholder) =>
+  !!t.publication && !t.publication.isMuted;
 
 class Voice {
   #settings: VoiceSettings;
@@ -90,8 +107,16 @@ class Voice {
   showBar: Accessor<boolean>;
   #setShowBar: Setter<boolean>;
 
+  /** Everyone in the Live Stage, or undefined in any other room */
+  stage: Accessor<StagePeople | undefined>;
+  #setStage: Setter<StagePeople | undefined>;
+
+  stagePanel: Accessor<boolean>;
+  #setStagePanel: Setter<boolean>;
+
   private sound: SoundController;
   private device: Device;
+  private auth: () => [string, string];
 
   private openModal;
   private config;
@@ -104,7 +129,9 @@ class Voice {
     modals: ModalController,
     sound: SoundController,
     device: Device,
+    auth: () => [string, string],
   ) {
+    this.auth = auth;
     this.#settings = voiceSettings;
     this.sound = sound;
     this.device = device;
@@ -124,7 +151,21 @@ class Voice {
     this.#setState = setState;
 
     this.deafen = () => voiceSettings.deafen;
-    this.microphone = () => voiceSettings.micOn && !voiceSettings.deafen;
+    const [stage, setStage] = createSignal<StagePeople>();
+    this.stage = stage;
+    this.#setStage = setStage;
+
+    const [stagePanel, setStagePanel] = createSignal(false);
+    this.stagePanel = stagePanel;
+    this.#setStagePanel = setStagePanel;
+
+    // On a stage the microphone starts off, whatever it was in other rooms
+    this.microphone = () => {
+      const people = stage();
+      return people
+        ? people.me.isMicrophoneEnabled
+        : voiceSettings.micOn && !voiceSettings.deafen;
+    };
 
     const [video, setVideo] = createSignal(false);
     this.video = video;
@@ -211,7 +252,13 @@ class Voice {
 
     this.device.setWakeLocked();
 
+    void checkStages(); // in case it failed when the app opened
+    const staged = isStage(channel.id);
+
     const room = new Room({
+      // Many people watch a stage: only send each the video size they show
+      adaptiveStream: staged,
+      dynacast: staged,
       audioCaptureDefaults: {
         deviceId: this.#settings.preferredAudioInputDevice,
         echoCancellation: this.#settings.echoCancellation,
@@ -233,13 +280,21 @@ class Voice {
       },
     });
 
-    this.vidTracks = useTracks(
+    const tracks = useTracks(
       [
         { source: Track.Source.Camera, withPlaceholder: true },
         { source: Track.Source.ScreenShare, withPlaceholder: false },
       ],
       { room, onlySubscribed: false },
     );
+    this.vidTracks = staged
+      ? () => {
+          this.stage(); // people move on and off without a new track
+          return tracks()
+            .filter((t) => onStage(t.participant))
+            .sort((a, b) => Number(hasVideo(b)) - Number(hasVideo(a)));
+        }
+      : tracks;
 
     batch(() => {
       this.#setRoom(room);
@@ -251,7 +306,8 @@ class Voice {
 
     room.addListener("connected", () => {
       this.#setState("CONNECTED");
-      if (this.speakingPermission)
+      if (staged) this.watchStage(room);
+      else if (this.speakingPermission)
         room.localParticipant
           .setMicrophoneEnabled(this.#settings.micOn)
           .then((track) => {
@@ -280,13 +336,16 @@ class Voice {
       }
     });
 
-    room.addListener("participantConnected", () => {
-      this.sound.playSound("userJoinVoice");
-    });
+    // An audience comes and goes all the time, so a stage stays quiet
+    if (!staged) {
+      room.addListener("participantConnected", () => {
+        this.sound.playSound("userJoinVoice");
+      });
 
-    room.addListener("participantDisconnected", () => {
-      this.sound.playSound("userLeaveVoice");
-    });
+      room.addListener("participantDisconnected", () => {
+        this.sound.playSound("userLeaveVoice");
+      });
+    }
 
     room.addListener("trackPublished", (pub) => {
       if (pub.source === Track.Source.ScreenShare) {
@@ -319,13 +378,113 @@ class Voice {
       }),
     );
 
-    if (!auth) {
-      auth = await channel.joinCall(selected);
-    }
+    try {
+      if (!auth) {
+        auth = await channel.joinCall(selected);
+      }
 
-    await room.connect(auth.url, auth.token, {
-      autoSubscribe: false,
+      await room.connect(auth.url, auth.token, {
+        autoSubscribe: false,
+      });
+    } catch (err) {
+      if (!staged) throw err;
+      // Such as a full stage. Leave, so the join button comes back.
+      if (this.room() === room) this.disconnect();
+      const reason = vofBlockedReason(err);
+      this.onErr(reason ? new Error(reason) : err);
+    }
+  }
+
+  /**
+   * Keep up with who is on stage and who has a hand up
+   */
+  private watchStage(room: Room) {
+    const update = () => {
+      if (this.room() === room) this.#setStage(stagePeople(room));
+    };
+
+    // Changes come in bursts when a show starts, so take them together
+    let queued = false;
+    const later = () => {
+      if (queued) return;
+      queued = true;
+      setTimeout(() => {
+        queued = false;
+        update();
+      }, 100);
+    };
+
+    for (const event of [
+      RoomEvent.ParticipantConnected,
+      RoomEvent.ParticipantDisconnected,
+      RoomEvent.ParticipantAttributesChanged,
+      RoomEvent.ParticipantPermissionsChanged,
+      RoomEvent.TrackPublished,
+      RoomEvent.TrackUnpublished,
+      RoomEvent.TrackMuted,
+      RoomEvent.TrackUnmuted,
+      RoomEvent.LocalTrackPublished,
+      RoomEvent.LocalTrackUnpublished,
+      RoomEvent.Reconnected,
+    ] as const)
+      room.on(event, later);
+
+    let wasUp = onStage(room.localParticipant);
+    room.on(RoomEvent.ParticipantAttributesChanged, (_, participant) => {
+      if (participant !== room.localParticipant) return;
+      const up = onStage(room.localParticipant);
+      if (up === wasUp) return;
+      wasUp = up;
+      this.sound.playSound(up ? "streamStart" : "streamEnd");
+      if (!up) this.stopSending(room);
     });
+
+    update();
+  }
+
+  /**
+   * Switch off the microphone, camera and screen share
+   */
+  private stopSending(room: Room) {
+    for (const { track } of room.localParticipant.trackPublications.values())
+      if (track) {
+        room.localParticipant.unpublishTrack(track, true).catch(() => {});
+        track.stop();
+      }
+    this.#setVideo(false);
+    this.#setScreenshare(false);
+  }
+
+  toggleStagePanel() {
+    this.#setStagePanel((open) => !open);
+  }
+
+  /**
+   * Raise my hand, or lower it
+   */
+  async toggleHand() {
+    const people = this.stage();
+    if (!people) return;
+    try {
+      await setHand(
+        this.auth(),
+        this.channel()!.id,
+        !people.me.attributes.hand,
+      );
+    } catch (e) {
+      this.onErr(e);
+    }
+  }
+
+  /**
+   * Bring someone up, move them down, lower their hand or mute them
+   */
+  async stageAction(action: StageAction, userId: string) {
+    try {
+      await runStage(this.auth(), action, this.channel()!.id, userId);
+    } catch (e) {
+      this.onErr(e);
+    }
   }
 
   disconnect() {
@@ -342,6 +501,8 @@ class Voice {
         this.#setRoom();
         this.#setChannel();
         this.#setLayout();
+        this.#setStage();
+        this.#setStagePanel(false);
         this.vidTracks = () => [];
       });
 
@@ -357,13 +518,19 @@ class Voice {
     try {
       const room = this.room();
       if (!room) throw "invalid state";
-      await room.localParticipant.setMicrophoneEnabled(
-        (this.#settings.micOn || !!fromMute) &&
-          !room.localParticipant.isMicrophoneEnabled,
-      );
+      if (this.stage()) {
+        // Never opens the microphone on a stage, unless that was the button
+        if (this.canTalk)
+          await room.localParticipant.setMicrophoneEnabled(!!fromMute);
+      } else {
+        await room.localParticipant.setMicrophoneEnabled(
+          (this.#settings.micOn || !!fromMute) &&
+            !room.localParticipant.isMicrophoneEnabled,
+        );
+      }
 
       this.#settings.deafen = !this.#settings.deafen;
-      if (fromMute) {
+      if (fromMute && !this.stage()) {
         this.#settings.micOn = room.localParticipant.isMicrophoneEnabled;
       }
       if (this.#settings.deafen) {
@@ -388,9 +555,10 @@ class Voice {
         !room.localParticipant.isMicrophoneEnabled,
       );
 
-      this.#settings.micOn = room.localParticipant.isMicrophoneEnabled;
+      const micOn = room.localParticipant.isMicrophoneEnabled;
+      if (!this.stage()) this.#settings.micOn = micOn;
 
-      if (this.#settings.micOn) {
+      if (micOn) {
         this.sound.playSound("unmute");
       } else {
         this.sound.playSound("mute");
@@ -697,6 +865,12 @@ class Voice {
     return !!this.channel()?.havePermission("Speak");
   }
 
+  /** Whether I may talk here: on a stage, only while I'm up there */
+  get canTalk() {
+    const people = this.stage();
+    return people ? onStage(people.me) : this.speakingPermission;
+  }
+
   private onErr(e: unknown) {
     if ((e as Error).name !== "NotAllowedError")
       this.openModal({ type: "error2", error: e });
@@ -713,7 +887,16 @@ export function VoiceContext(props: { children: JSX.Element }) {
   const modals = useModals();
   const sound = useSound();
   const device = useDevice();
-  const voice = new Voice(state.voice, modals, sound, device);
+  const client = useClient();
+  const voice = new Voice(
+    state.voice,
+    modals,
+    sound,
+    device,
+    () => client().authenticationHeader as [string, string],
+  );
+
+  onMount(checkStages);
 
   return (
     <voiceContext.Provider value={voice}>

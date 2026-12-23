@@ -4,11 +4,14 @@ import { Show } from "solid-js";
 import { useLingui } from "@lingui/solid/macro";
 import { styled } from "styled-system/jsx";
 
+import { useDevice } from "@revolt/common";
 import { useInstance } from "@revolt/instance";
 import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
 import { Button, IconButton } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
+
+import { HandButton, StageButtons } from "./StageControls";
 
 export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
   const voice = useVoice();
@@ -16,6 +19,11 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
   const navigate = useNavigate();
   const { t } = useLingui();
   const { limits } = useInstance();
+  // Phone browsers can't share a screen, and the stage needs the space
+  const { isMobile } = useDevice();
+
+  /** In the audience of a Live Stage, where only a raised hand helps */
+  const listening = () => !!voice.stage() && !voice.canTalk;
 
   return (
     <Actions>
@@ -52,26 +60,31 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
           <Symbol>unfold_more</Symbol>
         </IconButton>
       </Show>
-      <IconButton
-        size={props.size}
-        variant={voice.microphone() ? "filled" : "tonal"}
-        onPress={() => voice.toggleMute()}
-        use:floating={{
-          tooltip: {
-            placement: "top",
-            content: voice.speakingPermission
-              ? voice.microphone()
-                ? t`Mute`
-                : t`Unmute`
-              : t`Missing permission`,
-          },
-        }}
-        isDisabled={!voice.speakingPermission}
-      >
-        <Show when={voice.microphone()} fallback={<Symbol>mic_off</Symbol>}>
-          <Symbol>mic</Symbol>
-        </Show>
-      </IconButton>
+      <Show when={listening()}>
+        <HandButton size={props.size} />
+      </Show>
+      <Show when={!listening()}>
+        <IconButton
+          size={props.size}
+          variant={voice.microphone() ? "filled" : "tonal"}
+          onPress={() => voice.toggleMute()}
+          use:floating={{
+            tooltip: {
+              placement: "top",
+              content: voice.canTalk
+                ? voice.microphone()
+                  ? t`Mute`
+                  : t`Unmute`
+                : t`Missing permission`,
+            },
+          }}
+          isDisabled={!voice.canTalk}
+        >
+          <Show when={voice.microphone()} fallback={<Symbol>mic_off</Symbol>}>
+            <Symbol>mic</Symbol>
+          </Show>
+        </IconButton>
+      </Show>
       <IconButton
         size={props.size}
         variant={voice.deafen() || !voice.listenPermission ? "tonal" : "filled"}
@@ -95,51 +108,58 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
           <Symbol>headset_off</Symbol>
         </Show>
       </IconButton>
-      <IconButton
-        size={props.size}
-        variant={limits().video && voice.video() ? "filled" : "tonal"}
-        onPress={() => {
-          if (limits().video) voice.toggleCamera();
-        }}
-        use:floating={{
-          tooltip: {
-            placement: "top",
-            content: limits().video
-              ? voice.video()
-                ? t`Stop camera`
-                : t`Start camera`
-              : t`Coming soon! 👀`,
-          },
-        }}
-        isDisabled={!limits().video}
-      >
-        <Symbol>camera_video</Symbol>
-      </IconButton>
-      <IconButton
-        size={props.size}
-        variant={limits().video && voice.screenshare() ? "filled" : "tonal"}
-        onPress={() => {
-          if (limits().video) voice.toggleScreenshare();
-        }}
-        use:floating={{
-          tooltip: {
-            placement: "top",
-            content: limits().video
-              ? voice.screenshare()
-                ? t`Stop sharing`
-                : t`Share screen`
-              : t`Coming soon! 👀`,
-          },
-        }}
-        isDisabled={!limits().video}
-      >
-        <Show
-          when={!limits().video || voice.screenshare()}
-          fallback={<Symbol>stop_screen_share</Symbol>}
+      <Show when={!listening()}>
+        <IconButton
+          size={props.size}
+          variant={limits().video && voice.video() ? "filled" : "tonal"}
+          onPress={() => {
+            if (limits().video) voice.toggleCamera();
+          }}
+          use:floating={{
+            tooltip: {
+              placement: "top",
+              content: limits().video
+                ? voice.video()
+                  ? t`Stop camera`
+                  : t`Start camera`
+                : t`Coming soon! 👀`,
+            },
+          }}
+          isDisabled={!limits().video}
         >
-          <Symbol>screen_share</Symbol>
+          <Symbol>camera_video</Symbol>
+        </IconButton>
+        <Show when={!voice.stage() || !isMobile}>
+          <IconButton
+            size={props.size}
+            variant={limits().video && voice.screenshare() ? "filled" : "tonal"}
+            onPress={() => {
+              if (limits().video) voice.toggleScreenshare();
+            }}
+            use:floating={{
+              tooltip: {
+                placement: "top",
+                content: limits().video
+                  ? voice.screenshare()
+                    ? t`Stop sharing`
+                    : t`Share screen`
+                  : t`Coming soon! 👀`,
+              },
+            }}
+            isDisabled={!limits().video}
+          >
+            <Show
+              when={!limits().video || voice.screenshare()}
+              fallback={<Symbol>stop_screen_share</Symbol>}
+            >
+              <Symbol>screen_share</Symbol>
+            </Show>
+          </IconButton>
         </Show>
-      </IconButton>
+      </Show>
+      <Show when={voice.stage()}>
+        <StageButtons size={props.size} />
+      </Show>
       <Button
         size={props.size}
         variant="_error"
