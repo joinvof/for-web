@@ -3,6 +3,7 @@ import {
   JSX,
   Show,
   createEffect,
+  createMemo,
   createSignal,
   on,
   onCleanup,
@@ -22,6 +23,7 @@ import MdSettings from "@material-design-icons/svg/outlined/settings.svg?compone
 import MdViewSidebar from "@material-design-icons/svg/outlined/view_sidebar.svg?component-solid";
 
 import { landingPath } from "./landing";
+import { zuvomedTourServer } from "./tourServer";
 
 /**
  * Layout key remembering that this device has finished the tour
@@ -222,6 +224,79 @@ const cards = (): Card[] => [
 ];
 
 /**
+ * VOF: the tour for people who joined through ZuvoMed. Same steps, with the
+ * MarkZ parts swapped for the ZuvoMed server's own welcome, rooms and staff.
+ */
+const zuvomedCards = (icon?: string): Card[] => {
+  const [welcome, channels, rooms, unread, safe, ...rest] = cards();
+
+  return [
+    {
+      icon: icon ?? welcome.icon,
+      title: "Welcome to the ZuvoMed Community",
+      body: (
+        <>
+          <p>
+            A private place for adults to share their health journeys and cheer
+            each other on.
+          </p>
+          <ul>
+            <li>It runs on VOF, our own platform. Invite only.</li>
+            <li>No outside ad networks. Your data is never sold.</li>
+            <li>
+              <b>This is peer support, not medical care.</b> In an emergency,
+              call 911.
+            </li>
+          </ul>
+        </>
+      ),
+    },
+    channels,
+    rooms,
+    {
+      ...unread,
+      hint: (
+        <>
+          <Chip>
+            My Journey <Gold>●</Gold>
+          </Chip>
+          <Chip>
+            Introductions <Mentions>2</Mentions>
+          </Chip>
+        </>
+      ),
+    },
+    {
+      ...safe,
+      body: (
+        <>
+          <Box>
+            <b>
+              The ZuvoMed team will NEVER message you first about money,
+              passwords or codes.
+            </b>{" "}
+            Anyone who does is an impostor.
+          </Box>
+          <ul>
+            <li>
+              Everyone here can read your posts. Leave out your full name.
+            </li>
+            <li>
+              Real staff are under ZuvoMed Team and Moderator in the list.
+            </li>
+            <li>
+              See something off? Open the message menu and tap{" "}
+              <b>Report message</b>.
+            </li>
+          </ul>
+        </>
+      ),
+    },
+    ...rest,
+  ];
+};
+
+/**
  * First-visit welcome tour. Shows once per device; /?tour=1 shows it again.
  */
 export function WelcomeTour() {
@@ -230,7 +305,13 @@ export function WelcomeTour() {
   const navigate = useNavigate();
   const [open, setOpen] = createSignal(false);
   const [index, setIndex] = createSignal(0);
-  const CARDS = cards();
+  const zuvomed = createMemo(() =>
+    zuvomedTourServer(state.ordering.orderedServers(client())),
+  );
+  const deck = createMemo(() => {
+    const server = zuvomed();
+    return server ? zuvomedCards(server.iconURL) : cards();
+  });
   let touchX: number | undefined;
 
   onMount(() => {
@@ -256,7 +337,7 @@ export function WelcomeTour() {
   const [spot, setSpot] = createSignal<DOMRect>();
 
   function measure() {
-    const selector = open() ? CARDS[index()].target : undefined;
+    const selector = open() ? deck()[index()].target : undefined;
     const el = selector
       ? [...document.querySelectorAll<HTMLElement>(selector)].find((e) => {
           // bring it into view inside scrolling tab bars
@@ -305,7 +386,7 @@ export function WelcomeTour() {
     return r.top + r.height / 2 < innerHeight / 2 ? "flex-end" : "flex-start";
   };
 
-  const last = () => index() === CARDS.length - 1;
+  const last = () => index() === deck().length - 1;
   const next = () => (last() ? close() : setIndex(index() + 1));
   const back = () => setIndex(Math.max(0, index() - 1));
 
@@ -350,7 +431,9 @@ export function WelcomeTour() {
           style={{ "align-items": cardAt() }}
           role="dialog"
           aria-modal="true"
-          aria-label="Welcome to VOF"
+          aria-label={
+            zuvomed() ? "Welcome to the ZuvoMed Community" : "Welcome to VOF"
+          }
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") next();
             if (e.key === "ArrowLeft") back();
@@ -368,23 +451,23 @@ export function WelcomeTour() {
             }}
           >
             <Step>
-              {index() + 1} of {CARDS.length}
+              {index() + 1} of {deck().length}
             </Step>
             <Icon
-              src={CARDS[index()].icon}
+              src={deck()[index()].icon}
               alt=""
               data-logo={index() === 0 ? "" : undefined}
             />
-            <Title>{CARDS[index()].title}</Title>
-            <Show when={CARDS[index()].hint}>
+            <Title>{deck()[index()].title}</Title>
+            <Show when={deck()[index()].hint}>
               <Hints>
                 <span>Look for</span>
-                {CARDS[index()].hint}
+                {deck()[index()].hint}
               </Hints>
             </Show>
-            <Body>{CARDS[index()].body}</Body>
+            <Body>{deck()[index()].body}</Body>
             <Dots>
-              <For each={CARDS}>
+              <For each={deck()}>
                 {(_, i) => (
                   <Dot
                     data-on={i() === index() ? "" : undefined}
