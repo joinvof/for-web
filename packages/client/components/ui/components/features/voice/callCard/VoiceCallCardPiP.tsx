@@ -14,7 +14,7 @@ import { Track } from "livekit-client";
 import { styled } from "styled-system/jsx";
 
 import { useUser } from "@revolt/markdown/users";
-import { useVoice } from "@revolt/rtc";
+import { onStage, useVoice } from "@revolt/rtc";
 import { Avatar } from "@revolt/ui/components/design";
 import { Row } from "@revolt/ui/components/layout";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
@@ -28,6 +28,12 @@ export function VoiceCallCardPiP() {
     [{ source: Track.Source.Microphone, withPlaceholder: true }],
     { onlySubscribed: false },
   );
+
+  // On a stage, just the people on it
+  const shownTracks = () =>
+    voice.stage()
+      ? audTracks().filter((track) => onStage(track.participant))
+      : audTracks();
 
   const hasFocusVideo = () => {
     const track = voice.focusTrack();
@@ -47,7 +53,7 @@ export function VoiceCallCardPiP() {
       <VoiceCallCardStatus pip />
       <Show when={!hasFocusVideo()} fallback={<MiniVideoTile />}>
         <Row align justify grow wrap>
-          <TrackLoop tracks={audTracks}>{() => <ConnectedUser />}</TrackLoop>
+          <TrackLoop tracks={shownTracks}>{() => <ConnectedUser />}</TrackLoop>
         </Row>
       </Show>
       <VoiceCallCardActions size="xs" />

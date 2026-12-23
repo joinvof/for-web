@@ -2,6 +2,14 @@ import { getVirtmic } from "./virtualMic";
 
 export { useVoice, VoiceContext } from "./state";
 
+export {
+  type StageAction,
+  isStage,
+  isStageStaff,
+  onStage,
+  participantName,
+} from "./stage";
+
 export { InRoom } from "./components/InRoom";
 export { RoomAudioManager } from "./components/RoomAudioManager";
 export { stoatSinkName } from "./virtualMic";
