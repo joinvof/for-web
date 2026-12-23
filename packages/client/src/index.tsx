@@ -21,6 +21,7 @@ import FlowLogin from "@revolt/auth/src/flows/FlowLogin";
 import FlowResend from "@revolt/auth/src/flows/FlowResend";
 import FlowReset from "@revolt/auth/src/flows/FlowReset";
 import FlowVerify from "@revolt/auth/src/flows/FlowVerify";
+import FlowWelcome from "@revolt/auth/src/flows/FlowWelcome";
 import { ClientContext, SoundContext, useClient } from "@revolt/client";
 import { DeviceContext } from "@revolt/common";
 import { I18nProvider } from "@revolt/i18n";
@@ -152,6 +153,7 @@ const routes = () => (
       <Route path="/reset" component={FlowReset} />
       <Route path="/verify/:token" component={FlowVerify} />
       <Route path="/reset/:token" component={FlowConfirmReset} />
+      <Route path="/welcome/:token" component={FlowWelcome} />
       <Route path="/*" component={FlowLogin} />
     </Route>
     <Route path="/" component={Interface as never}>
