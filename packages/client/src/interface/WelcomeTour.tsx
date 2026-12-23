@@ -3,6 +3,7 @@ import {
   JSX,
   Show,
   createEffect,
+  createMemo,
   createSignal,
   on,
   onCleanup,
@@ -21,6 +22,12 @@ import MdMenu from "@material-design-icons/svg/outlined/menu.svg?component-solid
 import MdSettings from "@material-design-icons/svg/outlined/settings.svg?component-solid";
 import MdViewSidebar from "@material-design-icons/svg/outlined/view_sidebar.svg?component-solid";
 
+import {
+  CommunityTour,
+  TourStep,
+  boldParts,
+  fetchCommunityTour,
+} from "./communityTour";
 import { landingPath } from "./landing";
 
 /**
@@ -34,6 +41,10 @@ const SEEN_KEY = "VOF_TOUR_SEEN";
 const FORCED = new URLSearchParams(location.search).has("tour");
 
 interface Card {
+  /**
+   * Name a community's own tour uses to replace this card's text
+   */
+  id?: keyof CommunityTour;
   icon: string;
   title: JSX.Element;
   body: JSX.Element;
@@ -52,6 +63,7 @@ interface Card {
  */
 const cards = (): Card[] => [
   {
+    id: "welcome",
     icon: "/assets/web/android-chrome-192x192.png",
     title: (
       <>
@@ -125,6 +137,7 @@ const cards = (): Card[] => [
     ),
   },
   {
+    id: "unread",
     icon: "/emoji-anim/1f440.webp",
     title: "Spot new messages",
     target: "[data-unread]",
@@ -155,6 +168,7 @@ const cards = (): Card[] => [
     ),
   },
   {
+    id: "safe",
     icon: "/emoji-anim/1f6a8.webp",
     title: "Stay safe",
     target: '[data-tour="members"]',
@@ -222,6 +236,69 @@ const cards = (): Card[] => [
 ];
 
 /**
+ * Text from a community's tour, with **bold** parts
+ */
+function Bold(props: { text: string }) {
+  return (
+    <For each={boldParts(props.text)}>
+      {(part) => (part.bold ? <b>{part.text}</b> : part.text)}
+    </For>
+  );
+}
+
+/**
+ * A card with a community's own words. Buttons and pictures stay the same,
+ * except the first card, which shows the community's icon.
+ */
+function communityCard(card: Card, step: TourStep, icon?: string): Card {
+  return {
+    ...card,
+    icon: (card.id === "welcome" && icon) || card.icon,
+    title: step.title ?? card.title,
+    hint: step.rooms ? (
+      <For each={step.rooms}>
+        {(room, i) => (
+          <Chip>
+            {room} {i() ? <Mentions>2</Mentions> : <Gold>●</Gold>}
+          </Chip>
+        )}
+      </For>
+    ) : (
+      card.hint
+    ),
+    body: step.points ? (
+      <>
+        <Show when={step.intro}>
+          {(text) => (
+            <p>
+              <Bold text={text()} />
+            </p>
+          )}
+        </Show>
+        <Show when={step.warning}>
+          {(text) => (
+            <Box>
+              <Bold text={text()} />
+            </Box>
+          )}
+        </Show>
+        <ul>
+          <For each={step.points}>
+            {(text) => (
+              <li>
+                <Bold text={text} />
+              </li>
+            )}
+          </For>
+        </ul>
+      </>
+    ) : (
+      card.body
+    ),
+  };
+}
+
+/**
  * First-visit welcome tour. Shows once per device; /?tour=1 shows it again.
  */
 export function WelcomeTour() {
@@ -230,11 +307,28 @@ export function WelcomeTour() {
   const navigate = useNavigate();
   const [open, setOpen] = createSignal(false);
   const [index, setIndex] = createSignal(0);
-  const CARDS = cards();
+  const [community, setCommunity] =
+    createSignal<Awaited<ReturnType<typeof fetchCommunityTour>>>();
+  const deck = createMemo(() => {
+    const own = community();
+    if (!own) return cards();
+    const icon = client().servers.get(own.server)?.iconURL;
+    return cards().map((card) => {
+      const step = card.id && own.tour[card.id];
+      return step ? communityCard(card, step, icon) : card;
+    });
+  });
   let touchX: number | undefined;
 
-  onMount(() => {
+  onMount(async () => {
     if (FORCED || !state.layout.getSectionState(SEEN_KEY, false)) {
+      // VOF: people who joined through another community may have their own tour
+      setCommunity(
+        await fetchCommunityTour(
+          client().options.baseURL,
+          client().authenticationHeader,
+        ),
+      );
       setOpen(true);
     }
   });
@@ -256,7 +350,7 @@ export function WelcomeTour() {
   const [spot, setSpot] = createSignal<DOMRect>();
 
   function measure() {
-    const selector = open() ? CARDS[index()].target : undefined;
+    const selector = open() ? deck()[index()].target : undefined;
     const el = selector
       ? [...document.querySelectorAll<HTMLElement>(selector)].find((e) => {
           // bring it into view inside scrolling tab bars
@@ -305,7 +399,7 @@ export function WelcomeTour() {
     return r.top + r.height / 2 < innerHeight / 2 ? "flex-end" : "flex-start";
   };
 
-  const last = () => index() === CARDS.length - 1;
+  const last = () => index() === deck().length - 1;
   const next = () => (last() ? close() : setIndex(index() + 1));
   const back = () => setIndex(Math.max(0, index() - 1));
 
@@ -350,7 +444,7 @@ export function WelcomeTour() {
           style={{ "align-items": cardAt() }}
           role="dialog"
           aria-modal="true"
-          aria-label="Welcome to VOF"
+          aria-label={community()?.tour.welcome?.title ?? "Welcome to VOF"}
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") next();
             if (e.key === "ArrowLeft") back();
@@ -368,23 +462,23 @@ export function WelcomeTour() {
             }}
           >
             <Step>
-              {index() + 1} of {CARDS.length}
+              {index() + 1} of {deck().length}
             </Step>
             <Icon
-              src={CARDS[index()].icon}
+              src={deck()[index()].icon}
               alt=""
               data-logo={index() === 0 ? "" : undefined}
             />
-            <Title>{CARDS[index()].title}</Title>
-            <Show when={CARDS[index()].hint}>
+            <Title>{deck()[index()].title}</Title>
+            <Show when={deck()[index()].hint}>
               <Hints>
                 <span>Look for</span>
-                {CARDS[index()].hint}
+                {deck()[index()].hint}
               </Hints>
             </Show>
-            <Body>{CARDS[index()].body}</Body>
+            <Body>{deck()[index()].body}</Body>
             <Dots>
-              <For each={CARDS}>
+              <For each={deck()}>
                 {(_, i) => (
                   <Dot
                     data-on={i() === index() ? "" : undefined}

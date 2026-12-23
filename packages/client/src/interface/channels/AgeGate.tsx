@@ -43,6 +43,8 @@ export function AgeGate(props: {
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
     throwOnError: true,
+    // VOF: this is an outside server, so only ask it when there is something to gate
+    enabled: !!props.enabled,
   }));
 
   return (
