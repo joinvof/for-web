@@ -25,9 +25,11 @@ import { LoadingScreen } from "@revolt/ui";
 import { SlideDrawer } from "../components/ui/components/navigation/SlideDrawer";
 import { setRoleColourTheme } from "../components/ui/components/utils/readableColour";
 import { usePrimarySidebar } from "./interface/channels/text/channelTabsLayout";
+import { FriendRequestAlert } from "./interface/FriendRequestAlert";
 import { PhoneBar } from "./interface/navigation/PhoneBar";
 import { useRememberPlace } from "./interface/navigation/places";
 import { Sidebar } from "./interface/Sidebar";
+import { UpdateBar } from "./interface/UpdateBar";
 import { WelcomeTour } from "./interface/WelcomeTour";
 
 /**
@@ -105,6 +107,7 @@ const Interface = (props: { children: JSX.Element }) => {
     <MessageCache client={client()}>
       <AppRoot ref={rootRef} class="app_root">
         <Titlebar />
+        <UpdateBar />
         <Switch fallback={<LoadingScreen />}>
           <Match when={!isLoggedIn()}>
             <Navigate href="/login" />
@@ -142,6 +145,7 @@ const Interface = (props: { children: JSX.Element }) => {
               </Content>
             </Layout>
             <PhoneBar />
+            <FriendRequestAlert />
             <WelcomeTour />
           </Match>
         </Switch>

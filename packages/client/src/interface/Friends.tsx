@@ -4,6 +4,7 @@ import {
   Match,
   Show,
   Switch,
+  createEffect,
   createMemo,
   createSignal,
   splitProps,
@@ -15,11 +16,14 @@ import type { User } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
 import { UserContextMenu } from "@revolt/app";
-import { useClient } from "@revolt/client";
+import { useClient, useFriendRequests } from "@revolt/client";
+import { useDevice } from "@revolt/common";
 import { useModals } from "@revolt/modal";
+import { useLocation } from "@revolt/routing";
 import {
   Avatar,
   Badge,
+  Button,
   Deferred,
   Header,
   IconButton,
@@ -58,6 +62,7 @@ const Base = styled("div", {
 export function Friends() {
   const { t } = useLingui();
   const client = useClient();
+  const device = useDevice();
   const { openModal } = useModals();
 
   /**
@@ -100,7 +105,17 @@ export function Friends() {
     return incoming.length > 99 ? "99+" : incoming.length;
   };
 
-  const [page, setPage] = createSignal("online");
+  // VOF: open on the requests when some are waiting, so they aren't missed
+  const [page, setPage] = createSignal(
+    // eslint-disable-next-line solid/reactivity
+    lists().incoming.length ? "pending" : "online",
+  );
+
+  // The friend request card links here with ?tab=pending
+  const location = useLocation();
+  createEffect(() => {
+    if (location.query.tab === "pending") setPage("pending");
+  });
 
   return (
     <Base>
@@ -187,6 +202,7 @@ export function Friends() {
                   <People
                     title={t`Incoming`}
                     users={lists().incoming}
+                    itemHeight={device.layout() === "phone" ? 100 : undefined}
                     scrollTargetElement={targetSignal}
                   />
                   <People
@@ -217,6 +233,8 @@ export function Friends() {
 function People(props: {
   users: User[];
   title: string;
+  /** Height of each row, 58px unless given */
+  itemHeight?: number;
   scrollTargetElement: Accessor<HTMLDivElement>;
 }) {
   return (
@@ -234,7 +252,7 @@ function People(props: {
       <VirtualContainer
         items={props.users}
         scrollTarget={props.scrollTargetElement()}
-        itemSize={{ height: 58 }}
+        itemSize={{ height: props.itemHeight ?? 58 }}
         // grid rendering:
         // itemSize={{ height: 60, width: 240 }}
         // crossAxisCount={(measurements) =>
@@ -277,6 +295,7 @@ function Entry(
   >,
 ) {
   const { openModal } = useModals();
+  const { addFriend, removeRequest } = useFriendRequests();
   const [local, remote] = splitProps(props, ["user"]);
 
   return (
@@ -303,12 +322,34 @@ function Entry(
             </Show>
           }
         />
-        <OverflowingText>
-          {local.user.displayName}{" "}
-          <UserTag>
-            {local.user.username}#{local.user.discriminator}
-          </UserTag>
-        </OverflowingText>
+        <EntryContent>
+          <OverflowingText>
+            {local.user.displayName}{" "}
+            <UserTag>
+              {local.user.username}#{local.user.discriminator}
+            </UserTag>
+          </OverflowingText>
+          <Show when={local.user.relationship === "Incoming"}>
+            <RequestButtons
+              onClick={(event) => {
+                // don't open the profile behind the buttons
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+            >
+              <Button
+                size="sm"
+                variant="tonal"
+                onPress={() => removeRequest(local.user)}
+              >
+                <Trans>Decline</Trans>
+              </Button>
+              <Button size="sm" onPress={() => addFriend(local.user)}>
+                <Trans>Accept</Trans>
+              </Button>
+            </RequestButtons>
+          </Show>
+        </EntryContent>
       </ListItem>
     </a>
   );
@@ -322,5 +363,35 @@ const UserTag = styled("span", {
   base: {
     opacity: 0.6,
     fontSize: "0.85em",
+  },
+});
+
+/**
+ * Name, and the buttons of a waiting request: side by side on a computer,
+ * stacked on a phone so the full name stays readable
+ */
+const EntryContent = styled("div", {
+  base: {
+    minWidth: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "var(--gap-md)",
+
+    _phone: {
+      flexDirection: "column",
+      alignItems: "stretch",
+    },
+  },
+});
+
+/**
+ * Accept and Decline next to a waiting request
+ */
+const RequestButtons = styled("div", {
+  base: {
+    display: "flex",
+    flexShrink: 0,
+    gap: "var(--gap-md)",
   },
 });

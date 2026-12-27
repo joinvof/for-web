@@ -7,13 +7,13 @@ import { useSnackbar } from "@revolt/ui";
 import { useClient } from ".";
 
 /**
- * Send or accept friend requests, telling the member what happened
+ * Send, accept or remove friend requests, telling the member what happened
  */
 export function useFriendRequests() {
   const { t } = useLingui();
   const client = useClient();
   const snackbar = useSnackbar();
-  const { showError } = useModals();
+  const { openModal, showError } = useModals();
 
   /**
    * Send a friend request, or accept the one this user sent us
@@ -41,5 +41,12 @@ export function useFriendRequests() {
     });
   }
 
-  return { addFriend };
+  /**
+   * Decline a request, or take back one we sent, after checking they meant to
+   */
+  function removeRequest(user: User) {
+    openModal({ type: "remove_friend_request", user });
+  }
+
+  return { addFriend, removeRequest };
 }

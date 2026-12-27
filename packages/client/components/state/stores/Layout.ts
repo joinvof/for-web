@@ -202,6 +202,19 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
   }
 
   /**
+   * Forget the state of sections that are no longer needed
+   * @param prefix Only look at section IDs starting with this
+   * @param keep Whether to keep a section, given the rest of its ID
+   */
+  forgetSections(prefix: string, keep: (suffix: string) => boolean) {
+    for (const id of Object.keys(this.get().openSections)) {
+      if (id.startsWith(prefix) && !keep(id.slice(prefix.length))) {
+        this.set("openSections", id, undefined!);
+      }
+    }
+  }
+
+  /**
    * Toggle state of a section
    * @param id Section ID
    * @param defaultValue Default state value
