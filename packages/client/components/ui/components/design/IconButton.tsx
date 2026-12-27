@@ -25,6 +25,8 @@ type Props = Omit<
  */
 export function IconButton(props: Props) {
   const [passthrough, propsRest] = splitProps(props, [
+    // VOF: createButton drops the label, which left icon-only buttons nameless
+    "aria-label",
     "aria-selected",
     "tabIndex",
     "role",

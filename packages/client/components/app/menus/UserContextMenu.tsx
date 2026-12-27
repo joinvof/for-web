@@ -186,6 +186,13 @@ export function UserContextMenu(props: {
   }
 
   /**
+   * Decline or cancel a friend request (asks first)
+   */
+  function removeRequest() {
+    friendRequests.removeRequest(props.user);
+  }
+
+  /**
    * Remove friend
    */
   function removeFriend() {
@@ -627,10 +634,10 @@ export function UserContextMenu(props: {
                 <Symbol size={16}>cancel</Symbol>
               </IconSlot>
             }
-            onClick={removeFriend}
+            onClick={removeRequest}
             destructive
           >
-            <Trans>Reject friend request</Trans>
+            <Trans>Decline friend request</Trans>
           </ContextMenuButton>
         </Show>
         <Show when={props.user.relationship === "Outgoing"}>
@@ -640,7 +647,7 @@ export function UserContextMenu(props: {
                 <Symbol size={16}>cancel</Symbol>
               </IconSlot>
             }
-            onClick={removeFriend}
+            onClick={removeRequest}
             destructive
           >
             <Trans>Cancel friend request</Trans>

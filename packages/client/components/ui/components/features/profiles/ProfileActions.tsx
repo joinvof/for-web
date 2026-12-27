@@ -9,7 +9,6 @@ import { UserContextMenu } from "@revolt/app";
 import { useClient, useFriendRequests } from "@revolt/client";
 import { useModals } from "@revolt/modal";
 
-import MdCancel from "@material-design-icons/svg/filled/cancel.svg?component-solid";
 import MdEdit from "@material-design-icons/svg/filled/edit.svg?component-solid";
 import MdMoreVert from "@material-design-icons/svg/filled/more_vert.svg?component-solid";
 
@@ -29,7 +28,7 @@ export function ProfileActions(props: {
   const navigate = useNavigate();
   const client = useClient();
   const { openModal } = useModals();
-  const { addFriend } = useFriendRequests();
+  const { addFriend, removeRequest } = useFriendRequests();
 
   const [publicBot] = createResource(
     () => props.user.bot && props.user.id,
@@ -66,15 +65,15 @@ export function ProfileActions(props: {
         <Button onPress={() => addFriend(props.user)}>Add Friend</Button>
       </Show>
       <Show when={props.user.relationship === "Incoming"}>
-        <Button onPress={() => addFriend(props.user)}>
-          Accept friend request
+        <Button variant="tonal" onPress={() => removeRequest(props.user)}>
+          <Trans>Decline</Trans>
         </Button>
-        <IconButton onPress={() => props.user.removeFriend()}>
-          <MdCancel />
-        </IconButton>
+        <Button onPress={() => addFriend(props.user)}>
+          <Trans>Accept friend request</Trans>
+        </Button>
       </Show>
       <Show when={props.user.relationship === "Outgoing"}>
-        <Button onPress={() => props.user.removeFriend()}>
+        <Button onPress={() => removeRequest(props.user)}>
           Cancel friend request
         </Button>
       </Show>
