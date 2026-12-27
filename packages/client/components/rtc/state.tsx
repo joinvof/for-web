@@ -5,6 +5,7 @@ import {
   createEffect,
   createSignal,
   JSX,
+  on,
   onMount,
   Setter,
   useContext,
@@ -45,12 +46,15 @@ import { RoomAudioManager } from "./components/RoomAudioManager";
 import {
   checkStages,
   isStage,
+  isStageStaff,
   onStage,
+  refreshStage,
   runStage,
   setHand,
   StageAction,
   StagePeople,
   stagePeople,
+  StageView,
 } from "./stage";
 import { VoiceProcessor } from "./VoiceProcessor";
 
@@ -111,8 +115,15 @@ class Voice {
   stage: Accessor<StagePeople | undefined>;
   #setStage: Setter<StagePeople | undefined>;
 
-  stagePanel: Accessor<boolean>;
-  #setStagePanel: Setter<boolean>;
+  /** What is open next to the Live Stage video */
+  stagePanel: Accessor<StageView | undefined>;
+  #setStagePanel: Setter<StageView | undefined>;
+  /** The panel made the call window bigger, so closing it undoes that */
+  private panelEnlarged = false;
+
+  /** Where the room's messages go while they show next to the video */
+  stageChat: Accessor<HTMLElement | undefined>;
+  setStageChat: Setter<HTMLElement | undefined>;
 
   private sound: SoundController;
   private device: Device;
@@ -155,9 +166,13 @@ class Voice {
     this.stage = stage;
     this.#setStage = setStage;
 
-    const [stagePanel, setStagePanel] = createSignal(false);
+    const [stagePanel, setStagePanel] = createSignal<StageView>();
     this.stagePanel = stagePanel;
     this.#setStagePanel = setStagePanel;
+
+    const [stageChat, setStageChat] = createSignal<HTMLElement>();
+    this.stageChat = stageChat;
+    this.setStageChat = setStageChat;
 
     // On a stage the microphone starts off, whatever it was in other rooms
     this.microphone = () => {
@@ -455,8 +470,49 @@ class Voice {
     this.#setScreenshare(false);
   }
 
-  toggleStagePanel() {
-    this.#setStagePanel((open) => !open);
+  /** Whether the call window covers the room's messages */
+  get enlarged() {
+    return this.layout() === "expanded" || this.layout() === "fullscreen";
+  }
+
+  /**
+   * Open the people or the chat next to the Live Stage video
+   */
+  openStagePanel(view: StageView) {
+    batch(() => {
+      // The small window has the chat below it, and only fits people on a
+      // desktop
+      if (
+        !this.enlarged &&
+        (view === "chat" || this.device.layout() !== "desktop")
+      ) {
+        this.panelEnlarged = true;
+        this.#setLayout("expanded");
+      }
+      this.#setStagePanel(view);
+    });
+  }
+
+  closeStagePanel() {
+    batch(() => {
+      if (this.panelEnlarged && this.layout() === "expanded") this.#setLayout();
+      this.panelEnlarged = false;
+      this.#setStagePanel();
+    });
+  }
+
+  /**
+   * Keep the panel in step after the person changed the size of the window
+   */
+  private syncStagePanel() {
+    this.panelEnlarged = false;
+    if (!this.enlarged) this.#setStagePanel();
+    else if (
+      this.stage() &&
+      !this.stagePanel() &&
+      this.device.layout() === "desktop"
+    )
+      this.#setStagePanel(isStageStaff(this.stage()!.me) ? "people" : "chat");
   }
 
   /**
@@ -474,6 +530,16 @@ class Voice {
     } catch (e) {
       this.onErr(e);
     }
+  }
+
+  /**
+   * My roles changed, so I may be staff now, or not any more
+   */
+  refreshStage() {
+    if (this.stage())
+      refreshStage(this.auth(), this.channel()!.id).catch(() => {
+        /* joining again does the same */
+      });
   }
 
   /**
@@ -502,7 +568,8 @@ class Voice {
         this.#setChannel();
         this.#setLayout();
         this.#setStage();
-        this.#setStagePanel(false);
+        this.#setStagePanel();
+        this.panelEnlarged = false;
         this.vidTracks = () => [];
       });
 
@@ -804,11 +871,17 @@ class Voice {
   }
 
   resetLayout() {
-    this.#setLayout();
+    batch(() => {
+      this.#setLayout();
+      this.syncStagePanel();
+    });
   }
 
   toggleLayout(type: VoiceLayout) {
-    this.#setLayout((l) => (l === type ? undefined : type));
+    batch(() => {
+      this.#setLayout((l) => (l === type ? undefined : type));
+      this.syncStagePanel();
+    });
   }
 
   trackId(t: TrackReferenceOrPlaceholder) {
@@ -897,6 +970,19 @@ export function VoiceContext(props: { children: JSX.Element }) {
   );
 
   onMount(checkStages);
+
+  createEffect(
+    on(
+      () => [
+        voice.channel()?.id,
+        voice.channel()?.server?.member?.roles.join(),
+      ],
+      ([channel, roles], previous) => {
+        if (channel && previous?.[0] === channel && previous[1] !== roles)
+          voice.refreshStage();
+      },
+    ),
+  );
 
   return (
     <voiceContext.Provider value={voice}>

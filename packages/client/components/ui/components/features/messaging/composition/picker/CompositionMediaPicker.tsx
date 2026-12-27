@@ -216,6 +216,8 @@ function Picker(
  */
 const Base = styled("div", {
   base: {
+    // Above the call window, which would otherwise cover it
+    zIndex: 999,
     width: "400px",
     height: "400px",
     maxWidth: "100%",

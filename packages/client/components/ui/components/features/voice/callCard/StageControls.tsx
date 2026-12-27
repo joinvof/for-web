@@ -1,4 +1,4 @@
-import { For, JSX, Match, Show, Switch } from "solid-js";
+import { For, JSX, Match, Show, Switch, onCleanup } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import type { Participant } from "livekit-client";
@@ -7,6 +7,7 @@ import { styled } from "styled-system/jsx";
 import { useUser } from "@revolt/markdown/users";
 import {
   type StageAction,
+  type StagePeople,
   isStageStaff,
   onStage,
   participantName,
@@ -50,49 +51,27 @@ export function HandButton(props: { size: "xs" | "sm" }) {
 }
 
 /**
- * Staff open the stage list here. A member who was brought up can step down.
+ * Someone who was brought up can step down
  */
-export function StageButtons(props: { size: "xs" | "sm" }) {
+export function LeaveStageButton(props: { size: "xs" | "sm" }) {
   const voice = useVoice();
   const { t } = useLingui();
-  const people = () => voice.stage()!;
+  const me = () => voice.stage()!.me;
 
   return (
-    <Switch>
-      <Match when={isStageStaff(people().me)}>
-        <Show when={props.size !== "xs"}>
-          <Badged>
-            <IconButton
-              size={props.size}
-              variant={voice.stagePanel() ? "filled" : "tonal"}
-              aria-label={t`Manage the stage`}
-              onPress={() => voice.toggleStagePanel()}
-              use:floating={{
-                tooltip: { placement: "top", content: t`Manage the stage` },
-              }}
-            >
-              <Symbol>groups</Symbol>
-            </IconButton>
-            <Show when={people().hands.length}>
-              <HandCount>{people().hands.length}</HandCount>
-            </Show>
-          </Badged>
-        </Show>
-      </Match>
-      <Match when={onStage(people().me)}>
-        <IconButton
-          size={props.size}
-          variant="tonal"
-          aria-label={t`Leave the stage`}
-          onPress={() => voice.stageAction("down", people().me.identity)}
-          use:floating={{
-            tooltip: { placement: "top", content: t`Leave the stage` },
-          }}
-        >
-          <Symbol>arrow_downward</Symbol>
-        </IconButton>
-      </Match>
-    </Switch>
+    <Show when={onStage(me()) && !isStageStaff(me())}>
+      <IconButton
+        size={props.size}
+        variant="tonal"
+        aria-label={t`Leave the stage`}
+        onPress={() => voice.stageAction("down", me().identity)}
+        use:floating={{
+          tooltip: { placement: "top", content: t`Leave the stage` },
+        }}
+      >
+        <Symbol>arrow_downward</Symbol>
+      </IconButton>
+    </Show>
   );
 }
 
@@ -102,28 +81,159 @@ export function StageButtons(props: { size: "xs" | "sm" }) {
 export function StageStatus() {
   const voice = useVoice();
   const people = () => voice.stage()!;
-  const audience = () => people().hands.length + people().listening.length;
 
   return (
-    <StatusLine role="status">
-      <Switch
-        fallback={<Trans>You're listening. Raise your hand to talk.</Trans>}
-      >
-        <Match when={onStage(people().me) && voice.microphone()}>
-          <Trans>You're on stage and everyone can hear you.</Trans>
-        </Match>
-        <Match when={onStage(people().me)}>
-          <Trans>You're on stage. Tap the microphone to talk.</Trans>
-        </Match>
-        <Match when={people().me.attributes.hand}>
-          <Trans>Your hand is up. Staff can see it.</Trans>
-        </Match>
-      </Switch>{" "}
-      <Count>
-        <Trans>({audience()} listening)</Trans>
-      </Count>
+    <StatusLine>
+      <span role="status">
+        <Switch
+          fallback={<Trans>You're listening. Raise your hand to talk.</Trans>}
+        >
+          <Match when={onStage(people().me) && voice.microphone()}>
+            <Trans>You're on stage and everyone can hear you.</Trans>
+          </Match>
+          <Match when={onStage(people().me)}>
+            <Trans>You're on stage. Tap the microphone to talk.</Trans>
+          </Match>
+          <Match when={people().me.attributes.hand}>
+            <Trans>Your hand is up. Staff can see it.</Trans>
+          </Match>
+        </Switch>
+      </span>
+      <Show when={!voice.stagePanel()}>
+        <PanelButtons />
+      </Show>
     </StatusLine>
   );
+}
+
+const everyone = (people: StagePeople) =>
+  people.onStage.length + people.hands.length + people.listening.length;
+
+/**
+ * Open the people, or the chat when the window covers it
+ */
+function PanelButtons() {
+  const voice = useVoice();
+  const { t } = useLingui();
+  const people = () => voice.stage()!;
+
+  return (
+    <Buttons>
+      <Badged>
+        <Button
+          size="xs"
+          variant="filled"
+          aria-label={t`See who is here`}
+          onPress={() => voice.openStagePanel("people")}
+        >
+          <Symbol>groups</Symbol>
+          <Label>
+            <Trans>People ({everyone(people())})</Trans>
+          </Label>
+        </Button>
+        <HandCount />
+      </Badged>
+      <Show when={voice.enlarged}>
+        <Badged>
+          <Button
+            size="xs"
+            variant="filled"
+            onPress={() => voice.openStagePanel("chat")}
+          >
+            <Symbol>chat</Symbol>
+            <Label>
+              <Trans>Chat</Trans>
+            </Label>
+          </Button>
+          <UnreadDot />
+        </Badged>
+      </Show>
+    </Buttons>
+  );
+}
+
+/** Raised hands, for the staff who act on them */
+function HandCount() {
+  const voice = useVoice();
+  const { t } = useLingui();
+  const hands = () => voice.stage()?.hands.length ?? 0;
+
+  return (
+    <Show when={hands() && isStageStaff(voice.stage()!.me)}>
+      <Bubble aria-label={t`Hands up (${hands()})`}>{hands()}</Bubble>
+    </Show>
+  );
+}
+
+function UnreadDot() {
+  const voice = useVoice();
+  const { t } = useLingui();
+
+  return (
+    <Show when={voice.stagePanel() !== "chat" && voice.channel()?.unread}>
+      <Bubble dot role="img" aria-label={t`New messages`} />
+    </Show>
+  );
+}
+
+/**
+ * The people and the chat, next to the video or below it on a phone
+ */
+export function StagePanel() {
+  const voice = useVoice();
+  const { t } = useLingui();
+  const view = () => voice.stagePanel();
+
+  return (
+    <PanelBase>
+      <PanelHeader>
+        <Badged>
+          <Button
+            size="xs"
+            variant={view() === "people" ? "filled" : "text"}
+            aria-pressed={view() === "people"}
+            onPress={() => voice.openStagePanel("people")}
+          >
+            <Trans>People ({everyone(voice.stage()!)})</Trans>
+          </Button>
+          <HandCount />
+        </Badged>
+        <Badged>
+          <Button
+            size="xs"
+            variant={view() === "chat" ? "filled" : "text"}
+            aria-pressed={view() === "chat"}
+            onPress={() => voice.openStagePanel("chat")}
+          >
+            <Trans>Chat</Trans>
+          </Button>
+          <UnreadDot />
+        </Badged>
+        <Spacer />
+        <IconButton
+          size="xs"
+          variant="standard"
+          aria-label={t`Close`}
+          onPress={() => voice.closeStagePanel()}
+        >
+          <Symbol>close</Symbol>
+        </IconButton>
+      </PanelHeader>
+      <Show when={view() === "chat"} fallback={<StagePeopleList />}>
+        <ChatSlot />
+      </Show>
+    </PanelBase>
+  );
+}
+
+/**
+ * The room's own messages. The channel page puts them here, so there is only
+ * ever one copy of them and of the message box.
+ */
+function ChatSlot() {
+  const voice = useVoice();
+  onCleanup(() => voice.setStageChat());
+  return <Slot ref={(el) => voice.setStageChat(el)} />;
 }
 
 /**
@@ -138,15 +248,15 @@ export function EmptyStage() {
 }
 
 /**
- * Staff: who has a hand up, who is on stage and who is listening
+ * Who has a hand up, who is on stage and who is listening
  */
-export function StagePanel() {
+function StagePeopleList() {
   const voice = useVoice();
   const { t } = useLingui();
   const people = () => voice.stage();
 
   return (
-    <Panel class={scrollableStyles()}>
+    <List class={scrollableStyles()}>
       <Show when={people()}>
         <Section title={t`Hands up (${people()!.hands.length})`}>
           <For
@@ -201,7 +311,7 @@ export function StagePanel() {
           </Show>
         </Section>
       </Show>
-    </Panel>
+    </List>
   );
 }
 
@@ -218,17 +328,31 @@ function PersonRow(props: {
   person: Participant;
   /** Don't load the account: there can be a lot of listeners */
   plain?: boolean;
+  /** What staff can do */
   children: JSX.Element;
 }) {
+  const voice = useVoice();
+
   return (
     <Person>
       <Show
         when={!props.plain}
-        fallback={<Name>{participantName(props.person)}</Name>}
+        fallback={
+          <>
+            <Avatar size={24} fallback={participantName(props.person)} />
+            <Name>{participantName(props.person)}</Name>
+          </>
+        }
       >
         <Account person={props.person} />
       </Show>
-      {props.children}
+      <Show when={isStageStaff(props.person)}>
+        <StaffMark>
+          <Trans>Staff</Trans>
+        </StaffMark>
+      </Show>
+      <Spacer />
+      <Show when={isStageStaff(voice.stage()!.me)}>{props.children}</Show>
     </Person>
   );
 }
@@ -281,7 +405,7 @@ const Badged = styled("div", {
   base: { position: "relative" },
 });
 
-const HandCount = styled("span", {
+const Bubble = styled("span", {
   base: {
     position: "absolute",
     top: "-6px",
@@ -297,20 +421,39 @@ const HandCount = styled("span", {
     color: "var(--md-sys-color-on-error)",
     background: "var(--md-sys-color-error)",
   },
+  variants: {
+    dot: {
+      true: {
+        top: "-2px",
+        insetInlineEnd: "-2px",
+        minWidth: 0,
+        width: "10px",
+        height: "10px",
+        paddingInline: 0,
+      },
+    },
+  },
 });
 
 const StatusLine = styled("div", {
   base: {
     ...typography.raw({ class: "body" }),
     flexShrink: 0,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "var(--gap-sm) var(--gap-lg)",
     textAlign: "center",
     color: "var(--md-sys-color-on-secondary-container)",
+
+    // While typing on a phone, the video needs what space is left
+    "@media (max-width: 600px) and (max-height: 500px)": { display: "none" },
   },
 });
 
-/** Wraps to the next line in one piece on a phone */
-const Count = styled("span", {
-  base: { display: "inline-block" },
+const Buttons = styled("div", {
+  base: { display: "flex", gap: "var(--gap-md)" },
 });
 
 const Empty = styled("div", {
@@ -321,16 +464,56 @@ const Empty = styled("div", {
   },
 });
 
-const Panel = styled("div", {
+const PanelBase = styled("aside", {
+  base: {
+    flexShrink: 0,
+    width: "min(360px, 45%)",
+    minHeight: 0,
+    display: "flex",
+    flexDirection: "column",
+    overflow: "hidden",
+    borderRadius: "var(--borderRadius-lg)",
+    userSelect: "text",
+    color: "var(--md-sys-color-on-surface)",
+    background: "var(--md-sys-color-surface-container-lowest)",
+
+    _phone: {
+      width: "100%",
+      height: "58%",
+    },
+  },
+});
+
+const PanelHeader = styled("div", {
+  base: {
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    gap: "var(--gap-md)",
+    padding: "var(--gap-md)",
+  },
+});
+
+const Spacer = styled("div", {
+  base: { flexGrow: 1 },
+});
+
+const Slot = styled("div", {
   base: {
     flexGrow: 1,
     minHeight: 0,
-    width: "100%",
-    maxWidth: "640px",
-    alignSelf: "center",
+    display: "flex",
+    flexDirection: "column",
+  },
+});
+
+const List = styled("div", {
+  base: {
+    flexGrow: 1,
+    minHeight: 0,
+    paddingInline: "var(--gap-lg)",
     // The card is dragged by touch when it floats, so allow scrolling here
     touchAction: "pan-y",
-    color: "var(--md-sys-color-on-secondary-container)",
   },
 });
 
@@ -357,10 +540,19 @@ const Person = styled("div", {
   },
 });
 
+const StaffMark = styled("span", {
+  base: {
+    ...typography.raw({ class: "label", size: "small" }),
+    paddingInline: "var(--gap-md)",
+    borderRadius: "var(--borderRadius-full)",
+    color: "var(--md-sys-color-on-primary-container)",
+    background: "var(--md-sys-color-primary-container)",
+  },
+});
+
 const NameBase = styled("div", {
   base: {
     ...typography.raw({ class: "body" }),
-    flexGrow: 1,
     minWidth: 0,
     display: "flex",
   },
