@@ -26,6 +26,7 @@ import { SlideDrawer } from "../components/ui/components/navigation/SlideDrawer"
 import { setRoleColourTheme } from "../components/ui/components/utils/readableColour";
 import { usePrimarySidebar } from "./interface/channels/text/channelTabsLayout";
 import { Sidebar } from "./interface/Sidebar";
+import { UpdateBar } from "./interface/UpdateBar";
 import { WelcomeTour } from "./interface/WelcomeTour";
 
 /**
@@ -102,6 +103,7 @@ const Interface = (props: { children: JSX.Element }) => {
     <MessageCache client={client()}>
       <AppRoot ref={rootRef} class="app_root">
         <Titlebar />
+        <UpdateBar />
         <Switch fallback={<LoadingScreen />}>
           <Match when={!isLoggedIn()}>
             <Navigate href="/login" />

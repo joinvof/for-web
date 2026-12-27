@@ -48,7 +48,8 @@ export default defineConfig({
     }),
     VitePWA({
       srcDir: "src",
-      registerType: "autoUpdate",
+      // VOF: people choose when to update, see serviceWorkerInterface.ts
+      registerType: "prompt",
       filename: "serviceWorker.ts",
       strategies: "injectManifest",
       injectManifest: {
