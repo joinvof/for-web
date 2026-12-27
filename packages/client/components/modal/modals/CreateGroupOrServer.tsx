@@ -17,7 +17,7 @@ export function CreateGroupOrServer(
     <Dialog
       show={props.show}
       onClose={props.onClose}
-      title="Create a group or server"
+      title="Create or join"
       actions={[
         {
           text: "Group",
@@ -37,9 +37,17 @@ export function CreateGroupOrServer(
             });
           },
         },
+        {
+          text: "Join a server",
+          onClick: () => {
+            openModal({ type: "join_server", client: props.client });
+          },
+        },
       ]}
     >
-      <Trans>Would you like to create a new group or server?</Trans>
+      <Trans>
+        Would you like to create a new group or server, or join one?
+      </Trans>
     </Dialog>
   );
 }

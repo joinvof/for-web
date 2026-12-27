@@ -36,6 +36,16 @@ export interface TypeLayout {
    * Only the contrary is ever stored
    */
   openSections: Record<string, boolean>;
+
+  /**
+   * VOF: server the member was in last
+   */
+  lastServer?: string;
+
+  /**
+   * VOF: private conversation the member had open last
+   */
+  lastConversation?: string;
 }
 
 /**
@@ -96,6 +106,14 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
       }
     }
 
+    if (typeof input.lastServer === "string") {
+      layout.lastServer = input.lastServer;
+    }
+
+    if (typeof input.lastConversation === "string") {
+      layout.lastConversation = input.lastConversation;
+    }
+
     return layout;
   }
 
@@ -138,6 +156,29 @@ export class Layout extends AbstractStore<"layout", TypeLayout> {
       : (params.serverId ?? "home");
     this.set("activeInterface", section);
     this.set("activePath", section, Instance.relPath(pathname));
+  }
+
+  /**
+   * VOF: remember which server or private conversation is open
+   */
+  rememberPlace(pathname: string) {
+    const params = paramsFromPathname(pathname);
+    if (params.serverId) this.set("lastServer", params.serverId);
+    else if (params.channelId) this.set("lastConversation", params.channelId);
+  }
+
+  /**
+   * VOF: get the server the member was in last
+   */
+  getLastServer() {
+    return this.get().lastServer;
+  }
+
+  /**
+   * VOF: get the private conversation the member had open last
+   */
+  getLastConversation() {
+    return this.get().lastConversation;
   }
 
   /**

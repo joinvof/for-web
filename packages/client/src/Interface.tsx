@@ -25,6 +25,8 @@ import { LoadingScreen } from "@revolt/ui";
 import { SlideDrawer } from "../components/ui/components/navigation/SlideDrawer";
 import { setRoleColourTheme } from "../components/ui/components/utils/readableColour";
 import { usePrimarySidebar } from "./interface/channels/text/channelTabsLayout";
+import { PhoneBar } from "./interface/navigation/PhoneBar";
+import { useRememberPlace } from "./interface/navigation/places";
 import { Sidebar } from "./interface/Sidebar";
 import { WelcomeTour } from "./interface/WelcomeTour";
 
@@ -34,6 +36,7 @@ import { WelcomeTour } from "./interface/WelcomeTour";
 const Interface = (props: { children: JSX.Element }) => {
   const state = useState();
   const primarySidebar = usePrimarySidebar();
+  useRememberPlace();
 
   // VOF: let role colours adapt to the current theme
   createEffect(() =>
@@ -138,6 +141,7 @@ const Interface = (props: { children: JSX.Element }) => {
                 {props.children}
               </Content>
             </Layout>
+            <PhoneBar />
             <WelcomeTour />
           </Match>
         </Switch>
@@ -164,6 +168,9 @@ const Layout = styled("div", {
     display: "flex",
     height: "100%",
     minWidth: 0,
+
+    // VOF: keeps the phone menu above the bottom bar
+    _phone: { position: "relative" },
   },
   variants: {
     disconnected: {

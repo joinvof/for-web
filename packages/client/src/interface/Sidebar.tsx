@@ -65,7 +65,7 @@ export const Sidebar = (props: {
         onCreateOrJoinServer={() =>
           // VOF: the button is only shown to admins (privileged users)
           openModal({
-            type: "create_or_join_server",
+            type: "create_group_or_server",
             client: client(),
           })
         }

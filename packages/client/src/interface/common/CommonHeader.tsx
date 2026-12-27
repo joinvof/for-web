@@ -33,7 +33,8 @@ export function HeaderIcon(props: { children: JSX.Element }) {
     <>
       <RoomsButton
         type="button"
-        data-tour="rooms"
+        // phones have a Rooms button in the bottom bar to point at
+        data-tour={phone() ? undefined : "rooms"}
         phone={phone()}
         open={open()}
         aria-label={label()}
