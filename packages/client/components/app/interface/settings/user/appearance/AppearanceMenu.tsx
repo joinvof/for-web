@@ -284,7 +284,7 @@ function EmojiPack(props: { pack: UnicodeEmojiPacks }) {
 
 const Preview = styled("div", {
   base: {
-    height: "126px",
+    height: "160px",
     overflow: "hidden",
     borderRadius: "var(--borderRadius-lg)",
     background: "var(--md-sys-color-surface-container-lowest)",
