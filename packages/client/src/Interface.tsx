@@ -25,6 +25,7 @@ import { LoadingScreen } from "@revolt/ui";
 import { SlideDrawer } from "../components/ui/components/navigation/SlideDrawer";
 import { setRoleColourTheme } from "../components/ui/components/utils/readableColour";
 import { usePrimarySidebar } from "./interface/channels/text/channelTabsLayout";
+import { FriendRequestAlert } from "./interface/FriendRequestAlert";
 import { Sidebar } from "./interface/Sidebar";
 import { WelcomeTour } from "./interface/WelcomeTour";
 
@@ -138,6 +139,7 @@ const Interface = (props: { children: JSX.Element }) => {
                 {props.children}
               </Content>
             </Layout>
+            <FriendRequestAlert />
             <WelcomeTour />
           </Match>
         </Switch>

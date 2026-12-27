@@ -55,6 +55,7 @@ import { OnboardingModal } from "./modals/Onboarding";
 import { PinMessageModal } from "./modals/PinMessage";
 import { PolicyChangeModal } from "./modals/PolicyChange";
 import { ReaderModal } from "./modals/Reader";
+import { RemoveFriendRequestModal } from "./modals/RemoveFriendRequest";
 import { RemoveMemberModal } from "./modals/RemoveMember";
 import { RemoveTimeoutModal } from "./modals/RemoveTimeout";
 import { RenameSessionModal } from "./modals/RenameSession";
@@ -222,6 +223,8 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <ScreenSharePickerModal {...modalProps} />;
     case "timeout_member":
       return <TimeoutMemberModal {...modalProps} />;
+    case "remove_friend_request":
+      return <RemoveFriendRequestModal {...modalProps} />;
     case "remove_timeout":
       return <RemoveTimeoutModal {...modalProps} />;
     case "edit_emoji":

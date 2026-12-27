@@ -390,6 +390,10 @@ export type Modals =
       member: ServerMember;
     }
   | {
+      type: "remove_friend_request";
+      user: User;
+    }
+  | {
       type: "remove_timeout";
       member: ServerMember;
     }
