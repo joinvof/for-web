@@ -1,11 +1,20 @@
-import { For, Show } from "solid-js";
+import {
+  For,
+  Match,
+  Show,
+  Switch,
+  createEffect,
+  on,
+  onCleanup,
+} from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { Channel } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
+import { useClient } from "@revolt/client";
 import { useUsers } from "@revolt/markdown/users";
-import { isStage, useVoice } from "@revolt/rtc";
+import { canStart, checkStages, isLive, isStage, useVoice } from "@revolt/rtc";
 import { Avatar, Ripple, Text, typography } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { css } from "styled-system/css";
@@ -15,10 +24,26 @@ import { css } from "styled-system/css";
  */
 export function VoiceCallCardPreview(props: { channel: Channel }) {
   const voice = useVoice();
+  const client = useClient();
   const { t } = useLingui();
 
   const staged = () => isStage(props.channel.id);
   const count = () => props.channel.voiceParticipants.size;
+
+  const closed = () => staged() && !isLive(props.channel.id);
+
+  // The host comes in when a show starts, and everyone leaves when it ends.
+  // Those can be missed, so also look now and then.
+  createEffect(
+    on([staged, () => (closed() ? count() : count() > 0)], ([stage]) => {
+      if (!stage) return;
+      const check = () => void checkStages(true);
+      check();
+      const timer = setInterval(check, 20_000);
+      onCleanup(() => clearInterval(timer));
+    }),
+  );
+  const starting = () => closed() && canStart(props.channel, client().user);
 
   // A stage can have a big audience, so a few faces are enough
   const ids = () => {
@@ -28,6 +53,11 @@ export function VoiceCallCardPreview(props: { channel: Channel }) {
   const users = useUsers(ids);
 
   function subtext() {
+    if (starting()) return t`Opens it to everyone. Your mic starts off.`;
+    if (closed())
+      return voice.endedStage() === props.channel.id
+        ? t`The show has ended. Thanks for coming!`
+        : t`MarkZ or an admin opens it for a show.`;
     if (staged())
       return count()
         ? t`${count()} here now. Raise a hand to talk.`
@@ -46,9 +76,18 @@ export function VoiceCallCardPreview(props: { channel: Channel }) {
     }
   }
 
+  function open() {
+    if (starting()) voice.startStage(props.channel);
+    // It may have started since the last check
+    else if (closed()) void checkStages(true);
+    else voice.connect(props.channel);
+  }
+
   return (
-    <Preview onClick={() => voice.connect(props.channel)}>
-      <Ripple />
+    <Preview onClick={open}>
+      <Show when={!closed() || starting()}>
+        <Ripple />
+      </Show>
       <Avatars>
         <For each={users()} fallback={<Symbol size={24}>voice_chat</Symbol>}>
           {(user) => (
@@ -57,17 +96,20 @@ export function VoiceCallCardPreview(props: { channel: Channel }) {
         </For>
       </Avatars>
       <Text class="title" size="large">
-        <Show
-          when={voice.state() === "READY"}
-          fallback={<Trans>Switch to this voice channel</Trans>}
-        >
-          <Show
-            when={staged()}
-            fallback={<Trans>Join the voice channel</Trans>}
-          >
+        <Switch fallback={<Trans>Join the voice channel</Trans>}>
+          <Match when={starting()}>
+            <Trans>Start the Live Stage</Trans>
+          </Match>
+          <Match when={closed()}>
+            <Trans>The Live Stage is closed</Trans>
+          </Match>
+          <Match when={voice.state() !== "READY"}>
+            <Trans>Switch to this voice channel</Trans>
+          </Match>
+          <Match when={staged()}>
             <Trans>Join the Live Stage</Trans>
-          </Show>
-        </Show>
+          </Match>
+        </Switch>
       </Text>
       <p class={css(typography.raw({ class: "body" }), LineClampText)}>
         {subtext()}

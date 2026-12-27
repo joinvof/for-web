@@ -38,6 +38,7 @@ import { EditPasswordModal } from "./modals/EditPassword";
 import { EditServerFolderModal } from "./modals/EditServerFolder";
 import { EditUsernameModal } from "./modals/EditUsername";
 import { EmojiPreviewModal } from "./modals/EmojiPreview";
+import { EndStageModal } from "./modals/EndStage";
 import { Error2Modal } from "./modals/Error2";
 import { ImageViewerModal } from "./modals/ImageViewer";
 import { InviteModal } from "./modals/Invite";
@@ -135,6 +136,8 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <DeleteChannelModal {...modalProps} />;
     case "delete_category":
       return <DeleteCategoryModal {...modalProps} />;
+    case "end_stage":
+      return <EndStageModal {...modalProps} />;
     case "delete_message":
       return <DeleteMessageModal {...modalProps} />;
     case "delete_role":

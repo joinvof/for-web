@@ -163,7 +163,7 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
       <Button
         size={props.size}
         variant="_error"
-        onPress={() => voice.disconnect()}
+        onPress={() => voice.hangUp()}
         use:floating={{
           tooltip: {
             placement: "top",

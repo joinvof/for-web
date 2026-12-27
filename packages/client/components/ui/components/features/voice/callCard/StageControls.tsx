@@ -9,6 +9,7 @@ import {
   type StageAction,
   type StagePeople,
   isStageStaff,
+  isStarter,
   onStage,
   participantName,
   useVoice,
@@ -81,6 +82,11 @@ export function LeaveStageButton(props: { size: "xs" | "sm" }) {
 export function StageStatus() {
   const voice = useVoice();
   const people = () => voice.stage()!;
+  /** Someone who can end the show is here */
+  const hosted = () =>
+    [...people().onStage, ...people().hands, ...people().listening].some(
+      isStarter,
+    );
 
   return (
     <StatusLine>
@@ -88,6 +94,12 @@ export function StageStatus() {
         <Switch
           fallback={<Trans>You're listening. Raise your hand to talk.</Trans>}
         >
+          <Match when={!hosted()}>
+            <Trans>
+              The host dropped off. The show ends in a few minutes unless they
+              come back.
+            </Trans>
+          </Match>
           <Match when={onStage(people().me) && voice.microphone()}>
             <Trans>You're on stage and everyone can hear you.</Trans>
           </Match>
@@ -101,6 +113,15 @@ export function StageStatus() {
       </span>
       <Show when={!voice.stagePanel()}>
         <PanelButtons />
+      </Show>
+      <Show when={isStarter(people().me)}>
+        <Button
+          size="xs"
+          variant="_error"
+          onPress={() => voice.askToEndStage()}
+        >
+          <Trans>End show</Trans>
+        </Button>
       </Show>
     </StatusLine>
   );
