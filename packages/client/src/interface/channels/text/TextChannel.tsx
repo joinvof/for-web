@@ -7,8 +7,9 @@ import {
   on,
   onCleanup,
 } from "solid-js";
+import { Portal } from "solid-js/web";
 
-import { cva } from "styled-system/css";
+import { css, cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 import { decodeTime, ulid } from "ulid";
 
@@ -16,6 +17,7 @@ import { DraftMessages, Messages } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { Keybind, KeybindAction, createKeybind } from "@revolt/keybinds";
 import { useNavigate, useSmartParams } from "@revolt/routing";
+import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
 import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
 import {
@@ -100,11 +102,19 @@ export function TextChannel(props: ChannelPageProps) {
     ),
   );
 
+  // VOF: next to an enlarged Live Stage video, the messages move there
+  const voice = useVoice();
+  const onStagePage = () =>
+    !!voice.stage() && voice.channel()?.id === props.channel.id;
+  const stageChat = () => (onStagePage() ? voice.stageChat() : undefined);
+  // Behind the video nobody reads them, so they stay unread
+  const chatCovered = () => onStagePage() && voice.enlarged && !stageChat();
+
   // Mark channel as read whenever it is marked as unread
   createEffect(
     on(
       // must be at the end of the conversation
-      () => props.channel.unread && atEnd(),
+      () => props.channel.unread && atEnd() && !chatCovered(),
       (unread) => {
         if (unread) {
           if (document.hasFocus()) {
@@ -124,7 +134,7 @@ export function TextChannel(props: ChannelPageProps) {
 
   // Mark as read on re-focus
   function onFocus() {
-    if (props.channel.unread && atEnd()) {
+    if (props.channel.unread && atEnd() && !chatCovered()) {
       props.channel.ack();
     }
   }
@@ -205,6 +215,31 @@ export function TextChannel(props: ChannelPageProps) {
     ),
   );
 
+  const Chat = () => (
+    <>
+      <Messages
+        channel={props.channel}
+        lastReadId={lastId}
+        pendingMessages={(pendingProps) => (
+          <DraftMessages
+            channel={props.channel}
+            tail={pendingProps.tail}
+            sentIds={pendingProps.ids}
+          />
+        )}
+        highlightedMessageId={highlightMessageId}
+        clearHighlightedMessage={() => navigate(".")}
+        jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
+        atEnd={[atEnd, setEnd]}
+      />
+
+      <MessageComposition
+        channel={props.channel}
+        onMessageSend={() => jumpToBottomRef?.()}
+      />
+    </>
+  );
+
   return (
     <>
       <Header placement="primary">
@@ -251,26 +286,17 @@ export function TextChannel(props: ChannelPageProps) {
               <VoiceChannelCallCardMount channel={props.channel} />
             </Show>
 
-            <Messages
-              channel={props.channel}
-              lastReadId={lastId}
-              pendingMessages={(pendingProps) => (
-                <DraftMessages
-                  channel={props.channel}
-                  tail={pendingProps.tail}
-                  sentIds={pendingProps.ids}
-                />
+            <Show when={stageChat()} fallback={<Chat />}>
+              {(slot) => (
+                <Portal
+                  mount={slot()}
+                  ref={(el) => (el.className = stageChatStyles)}
+                >
+                  <Chat />
+                  <ChannelWatermark channel={props.channel} />
+                </Portal>
               )}
-              highlightedMessageId={highlightMessageId}
-              clearHighlightedMessage={() => navigate(".")}
-              jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
-              atEnd={[atEnd, setEnd]}
-            />
-
-            <MessageComposition
-              channel={props.channel}
-              onMessageSend={() => jumpToBottomRef?.()}
-            />
+            </Show>
           </Show>
         </main>
         <Show
@@ -369,6 +395,17 @@ const Content = styled("div", {
     position: "relative",
     isolation: "isolate",
   },
+});
+
+/** The messages and message box inside the Live Stage panel */
+const stageChatStyles = css({
+  flexGrow: 1,
+  minHeight: 0,
+  display: "flex",
+  flexDirection: "column",
+  position: "relative",
+  isolation: "isolate",
+  paddingInline: "var(--gap-md)",
 });
 
 /**

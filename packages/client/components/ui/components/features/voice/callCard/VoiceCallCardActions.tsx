@@ -11,7 +11,7 @@ import { useState } from "@revolt/state";
 import { Button, IconButton } from "@revolt/ui/components/design";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
-import { HandButton, StageButtons } from "./StageControls";
+import { HandButton, LeaveStageButton } from "./StageControls";
 
 export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
   const voice = useVoice();
@@ -158,7 +158,7 @@ export function VoiceCallCardActions(props: { size: "xs" | "sm" }) {
         </Show>
       </Show>
       <Show when={voice.stage()}>
-        <StageButtons size={props.size} />
+        <LeaveStageButton size={props.size} />
       </Show>
       <Button
         size={props.size}

@@ -23,23 +23,26 @@ export function VoiceCallCardActiveRoom() {
   const collapsed = createMemo(() => voice.layout() === "collapsed");
 
   return (
-    <View collapsed={collapsed()}>
-      <Show when={voice.stagePanel()} fallback={<Participants />}>
+    <Split>
+      <View collapsed={collapsed()}>
+        <Participants />
+        <Show when={voice.stage() && !collapsed()}>
+          <StageStatus />
+        </Show>
+        <VoiceCallControls>
+          <VoiceCallControlHolder left collapsed={collapsed()}>
+            <VoiceCallCardStatus />
+          </VoiceCallControlHolder>
+          <VoiceCallCardActions size="sm" />
+          <VoiceCallControlHolder right collapsed={collapsed()}>
+            <LayoutButtons />
+          </VoiceCallControlHolder>
+        </VoiceCallControls>
+      </View>
+      <Show when={voice.stage() && voice.stagePanel()}>
         <StagePanel />
       </Show>
-      <Show when={voice.stage() && !collapsed()}>
-        <StageStatus />
-      </Show>
-      <VoiceCallControls>
-        <VoiceCallControlHolder left collapsed={collapsed()}>
-          <VoiceCallCardStatus />
-        </VoiceCallControlHolder>
-        <VoiceCallCardActions size="sm" />
-        <VoiceCallControlHolder right collapsed={collapsed()}>
-          <LayoutButtons />
-        </VoiceCallControlHolder>
-      </VoiceCallControls>
-    </View>
+    </Split>
   );
 }
 
@@ -216,11 +219,21 @@ function FocusedParticipant() {
   );
 }
 
+/** The call, with the Live Stage panel at its side or below it on a phone */
+const Split = styled("div", {
+  base: {
+    height: "100%",
+    width: "100%",
+    display: "flex",
+    _phone: { flexDirection: "column" },
+  },
+});
+
 const View = styled("div", {
   base: {
     minHeight: 0,
-    height: "100%",
-    width: "100%",
+    minWidth: 0,
+    flex: 1,
 
     display: "flex",
     flexDirection: "column",

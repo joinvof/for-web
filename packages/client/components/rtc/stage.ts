@@ -14,6 +14,9 @@ type Auth = [string, string];
 
 export type StageAction = "up" | "down" | "lower" | "mute";
 
+/** What can be open next to the video */
+export type StageView = "people" | "chat";
+
 const [channels, setChannels] = createSignal<readonly string[]>([]);
 let checked = false;
 
@@ -62,6 +65,10 @@ export async function checkStages() {
 
 export const setHand = (auth: Auth, channel: string, up: boolean) =>
   call("/hand", auth, { channel, up });
+
+/** Tell the service my roles changed, so new staff don't have to rejoin */
+export const refreshStage = (auth: Auth, channel: string) =>
+  call("/refresh", auth, { channel });
 
 export const runStage = (
   auth: Auth,

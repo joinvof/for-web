@@ -4,6 +4,7 @@ export { useVoice, VoiceContext } from "./state";
 
 export {
   type StageAction,
+  type StagePeople,
   isStage,
   isStageStaff,
   onStage,
