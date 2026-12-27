@@ -17,6 +17,7 @@ import { useClient } from "@revolt/client";
 import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
 
+import MdChatBubble from "@material-design-icons/svg/outlined/chat_bubble.svg?component-solid";
 import MdGroup from "@material-design-icons/svg/outlined/group.svg?component-solid";
 import MdMenu from "@material-design-icons/svg/outlined/menu.svg?component-solid";
 import MdSettings from "@material-design-icons/svg/outlined/settings.svg?component-solid";
@@ -131,7 +132,37 @@ const cards = (): Card[] => [
           again to go back to the tabs.
         </li>
         <li>
-          <b>On a phone</b>, tap the <b>☰</b> at the top left.
+          <b>On a phone</b>, tap <b>Rooms</b> at the bottom.
+        </li>
+      </ul>
+    ),
+  },
+  {
+    icon: "/emoji-anim/1f4ac.webp",
+    title: "Messages and friends",
+    target: '[data-tour="messages"]',
+    hint: (
+      <>
+        <Chip>
+          <MdChatBubble viewBox="0 0 24 24" /> Messages <Mentions>2</Mentions>
+        </Chip>
+        <Chip>
+          <MdGroup viewBox="0 0 24 24" /> Friends <Mentions>1</Mentions>
+        </Chip>
+      </>
+    ),
+    body: (
+      <ul>
+        <li>
+          <b>Messages</b> opens your private messages. <b>Friends</b> opens your
+          friends and friend requests.
+        </li>
+        <li>
+          <b>On a computer</b> they're at the top left. <b>On a phone</b>{" "}
+          they're at the bottom.
+        </li>
+        <li>
+          A <b>red number</b> means something is waiting for you there.
         </li>
       </ul>
     ),

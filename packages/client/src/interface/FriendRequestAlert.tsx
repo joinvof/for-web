@@ -14,6 +14,8 @@ import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { newRequests, requestsToShow } from "./friendRequestQueue";
 
+import { useSlideTo } from "./navigation/places";
+
 /**
  * Prefix of the layout keys remembering requests this device set aside
  */
@@ -28,6 +30,7 @@ export function FriendRequestAlert() {
   const client = useClient();
   const sound = useSound();
   const navigate = useNavigate();
+  const slideTo = useSlideTo();
   const location = useLocation();
   const snackbar = useSnackbar();
   const { openModal } = useModals();
@@ -180,7 +183,11 @@ export function FriendRequestAlert() {
               <Button
                 variant="text"
                 size="sm"
-                onPress={() => navigate("/friends?tab=pending")}
+                onPress={() => {
+                  navigate("/friends?tab=pending");
+                  // on a phone the menu may be covering the page
+                  slideTo("page");
+                }}
               >
                 <Trans>See all {waiting().length} requests</Trans>
               </Button>

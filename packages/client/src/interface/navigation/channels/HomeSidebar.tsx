@@ -70,25 +70,8 @@ export const HomeSidebar = (props: Props) => {
       <div ref={scrollTargetElement} use:invisibleScrollable>
         <List>
           <Header>
-            <Trans>Conversations</Trans>
+            <Trans>Messages</Trans>
           </Header>
-
-          <MenuButton
-            href="/app"
-            size="normal"
-            icon={<Symbol>home</Symbol>}
-            attention={
-              Instance.relPath(location.pathname) === "/app"
-                ? "selected"
-                : "normal"
-            }
-          >
-            <ButtonTitle>
-              <Trans>Home</Trans>
-            </ButtonTitle>
-          </MenuButton>
-
-          <div style={{ height: "5px" }} />
 
           <MenuButton
             href="/friends"
@@ -104,7 +87,10 @@ export const HomeSidebar = (props: Props) => {
               <Trans>Friends</Trans>
               <div style={{ flex: "1 1 auto" }} />
               <Show when={pendingRequests()}>
-                <PendingBadge>{pendingRequests()} requests</PendingBadge>
+                <PendingBadge>
+                  {pendingRequests()}{" "}
+                  {pendingRequests() === 1 ? "request" : "requests"}
+                </PendingBadge>
               </Show>
             </ButtonTitle>
           </MenuButton>
@@ -168,6 +154,14 @@ export const HomeSidebar = (props: Props) => {
               </a>
             </Show>
           </Category>
+
+          <Show when={!props.conversations().length}>
+            <NoConversations>
+              <Trans>
+                No messages yet. You can message anyone on your friends list.
+              </Trans>
+            </NoConversations>
+          </Show>
 
           <Deferred>
             <VirtualContainer
@@ -251,6 +245,17 @@ const Category = styled("div", {
 
     ...typography.raw({ class: "label", size: "small" }),
     fontSize: "13px",
+  },
+});
+
+/**
+ * Shown in place of the list when there is nobody in it
+ */
+const NoConversations = styled("p", {
+  base: {
+    margin: 0,
+    paddingInline: "var(--gap-lg)",
+    ...typography.raw({ class: "body", size: "medium" }),
   },
 });
 

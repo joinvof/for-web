@@ -144,7 +144,7 @@ export function VoiceCallCardContext(props: { children: JSX.Element }) {
       y =
         float[0] === "t"
           ? `calc(var(--inset-top) + ${PAD_Y})`
-          : `calc(100dvh - var(--inset-bottom) - var(--flt-h) - ${PAD_Y})`;
+          : `calc(100dvh - var(--inset-bottom) - var(--vof-phone-bar-height, 0px) - var(--flt-h) - ${PAD_Y})`;
     sty.transform = `translate(${x}, ${y})`;
     sty.width = "";
     sty.height = "";

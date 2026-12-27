@@ -5,7 +5,6 @@ import {
   Match,
   Show,
   Switch,
-  createMemo,
   createSignal,
   onMount,
 } from "solid-js";
@@ -28,6 +27,7 @@ import { KeybindAction, createKeybind } from "@revolt/keybinds";
 import { useModals } from "@revolt/modal";
 import { useNavigate } from "@revolt/routing";
 import { ResolvedEntry, useState } from "@revolt/state";
+import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
 import {
   Avatar,
   Column,
@@ -39,6 +39,9 @@ import {
 } from "@revolt/ui";
 import { VoiceStatus } from "@revolt/ui/components/design/VoiceStatus";
 import { Tooltip } from "@revolt/ui/components/floating";
+
+import { PlaceButton } from "../PlaceButton";
+import { MESSAGES_PATH, usePlaces } from "../places";
 
 import { UserMenu } from "./UserMenu";
 import { RailEntry, createRailDrag } from "./railDrag";
@@ -93,7 +96,9 @@ export const ServerList = (props: Props) => {
   const state = useState();
   const client = useClient();
   const navigate = useNavigate();
-  const { isMobile, hasCoarsePointer } = useDevice();
+  const { isMobile, hasCoarsePointer, layout } = useDevice();
+  const places = usePlaces();
+  const onPhone = () => layout() === "phone";
   const { openModal } = useModals();
   const { t } = useLingui();
   const instance = useInstance();
@@ -126,7 +131,7 @@ export const ServerList = (props: Props) => {
     const nextIndex = currentServerIndex + byOffset;
 
     if (nextIndex === -1) {
-      return navigate("/app");
+      return navigate(MESSAGES_PATH);
     }
 
     // this will wrap the index around
@@ -141,11 +146,6 @@ export const ServerList = (props: Props) => {
 
   createKeybind(KeybindAction.NAVIGATION_SERVER_UP, () => navigateServer(-1));
   createKeybind(KeybindAction.NAVIGATION_SERVER_DOWN, () => navigateServer(1));
-
-  const homeNotifications = createMemo(() => {
-    return client().users.filter((user) => user.relationship === "Incoming")
-      .length;
-  });
 
   // Ref for floating menu
   const [menuButton, setMenuButton] = createSignal<HTMLDivElement>();
@@ -280,35 +280,32 @@ export const ServerList = (props: Props) => {
   return (
     <ServerListBase>
       <div use:invisibleScrollable={{ direction: "y", class: listBase() }}>
-        <a
-          class={entryContainer({
-            indicator: !props.selectedServer() ? "selected" : undefined,
-          })}
-          href="/app"
-          use:floating={{
-            tooltip: {
-              content:
-                homeNotifications() > 0
-                  ? t`You have ${homeNotifications()} pending friend requests.`
-                  : t`Home`,
-              placement: "right",
-            },
-          }}
-        >
-          <Avatar
-            size={42}
-            fallback={<Symbol fill>home</Symbol>}
-            holepunch={homeNotifications() ? "top-right" : undefined}
-            overlay={
-              <Show when={homeNotifications()}>
-                <Unreads.Graphic
-                  unread={homeNotifications() !== 0}
-                  count={homeNotifications()}
-                />
-              </Show>
+        {/* VOF: phones have these in the bar along the bottom */}
+        <Show when={!onPhone()}>
+          <PlaceButton
+            icon="chat_bubble"
+            label={t`Messages`}
+            tour="messages"
+            count={places.unreadMessages()}
+            selected={places.current() === "messages"}
+            href={places.conversationPath()}
+            onClick={() =>
+              state.layout.setSectionState(
+                LAYOUT_SECTIONS.PRIMARY_SIDEBAR,
+                true,
+                true,
+              )
             }
           />
-        </a>
+          <PlaceButton
+            icon="group"
+            label={t`Friends`}
+            count={places.friendRequests()}
+            selected={places.current() === "friends"}
+            href="/friends"
+          />
+          <LineDivider />
+        </Show>
         <Tooltip
           placement="right"
           content={() => (
@@ -365,7 +362,7 @@ export const ServerList = (props: Props) => {
           )}
         </For>
         <Show when={props.unreadConversations.length > 9}>
-          <a class={entryContainer()} href={`/`}>
+          <a class={entryContainer()} href={MESSAGES_PATH}>
             <Avatar
               size={42}
               fallback={<>+{props.unreadConversations.length - 9}</>}
@@ -450,7 +447,10 @@ export const ServerList = (props: Props) => {
         </Show>
         {/* VOF: members are put in their server at sign-up; admins only */}
         <Show when={client().user?.privileged}>
-          <Tooltip placement="right" content={"Create or join a server"}>
+          <Tooltip
+            placement="right"
+            content={t`Create or join a group or server`}
+          >
             <a
               class={entryContainer()}
               onClick={() => props.onCreateOrJoinServer()}
@@ -489,19 +489,21 @@ export const ServerList = (props: Props) => {
           </a>
         </Tooltip>
       </Show>
-      <Tooltip placement="right" content="Settings">
-        <a
-          data-tour="settings"
-          class={entryContainer()}
-          onClick={() => openModal({ type: "settings", config: "user" })}
-        >
-          <Avatar
-            size={42}
-            fallback={<Symbol fill>settings</Symbol>}
-            interactive
-          />
-        </a>
-      </Tooltip>
+      <Show when={!onPhone()}>
+        <Tooltip placement="right" content="Settings">
+          <a
+            data-tour="settings"
+            class={entryContainer()}
+            onClick={() => openModal({ type: "settings", config: "user" })}
+          >
+            <Avatar
+              size={42}
+              fallback={<Symbol fill>settings</Symbol>}
+              interactive
+            />
+          </a>
+        </Tooltip>
+      </Show>
     </ServerListBase>
   );
 };
