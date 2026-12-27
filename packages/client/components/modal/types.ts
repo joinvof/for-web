@@ -128,6 +128,11 @@ export type Modals =
       categoryId: string;
     }
   | {
+      type: "end_stage";
+      /** I'm leaving, and nobody else here could end the show */
+      leaving?: boolean;
+    }
+  | {
       type: "delete_message";
       message: Message;
     }

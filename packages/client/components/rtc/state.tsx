@@ -17,6 +17,7 @@ import {
 } from "solid-livekit-components";
 
 import {
+  DisconnectReason,
   LocalTrackPublication,
   Room,
   RoomEvent,
@@ -47,10 +48,12 @@ import {
   checkStages,
   isStage,
   isStageStaff,
+  isStarter,
   onStage,
   refreshStage,
   runStage,
   setHand,
+  setShow,
   StageAction,
   StagePeople,
   stagePeople,
@@ -121,6 +124,10 @@ class Voice {
   /** The panel made the call window bigger, so closing it undoes that */
   private panelEnlarged = false;
 
+  /** The Live Stage I was in when its show ended */
+  endedStage: Accessor<string | undefined>;
+  #setEndedStage: Setter<string | undefined>;
+
   /** Where the room's messages go while they show next to the video */
   stageChat: Accessor<HTMLElement | undefined>;
   setStageChat: Setter<HTMLElement | undefined>;
@@ -169,6 +176,10 @@ class Voice {
     const [stagePanel, setStagePanel] = createSignal<StageView>();
     this.stagePanel = stagePanel;
     this.#setStagePanel = setStagePanel;
+
+    const [endedStage, setEndedStage] = createSignal<string>();
+    this.endedStage = endedStage;
+    this.#setEndedStage = setEndedStage;
 
     const [stageChat, setStageChat] = createSignal<HTMLElement>();
     this.stageChat = stageChat;
@@ -314,6 +325,7 @@ class Voice {
     batch(() => {
       this.#setRoom(room);
       this.#setChannel(channel);
+      this.#setEndedStage();
       this.#setState("CONNECTING");
       this.#setVideo(false);
       this.#setScreenshare(false);
@@ -339,7 +351,12 @@ class Voice {
       this.sound.playSound("userJoinVoice");
     });
 
-    room.addListener("disconnected", () => this.#setState("DISCONNECTED"));
+    room.addListener("disconnected", (reason) => {
+      if (staged && reason === DisconnectReason.ROOM_DELETED) {
+        this.#setEndedStage(channel.id);
+        if (this.room() === room) this.disconnect();
+      } else this.#setState("DISCONNECTED");
+    });
 
     room.addListener("localTrackPublished", (pub) => {
       if (pub.audioTrack && pub.audioTrack.source === Track.Source.Microphone) {
@@ -530,6 +547,48 @@ class Voice {
     } catch (e) {
       this.onErr(e);
     }
+  }
+
+  /**
+   * Open the Live Stage, so others can join, and go in
+   */
+  async startStage(channel: Channel) {
+    try {
+      await setShow(this.auth(), channel.id, true);
+    } catch (e) {
+      return this.onErr(e);
+    }
+    await this.connect(channel);
+  }
+
+  /**
+   * End the show for everyone
+   */
+  async endStage() {
+    try {
+      await setShow(this.auth(), this.channel()!.id, false);
+    } catch (e) {
+      this.onErr(e);
+    }
+  }
+
+  /**
+   * Leave the call. When nobody else could end the show, ask what to do with it
+   */
+  hangUp() {
+    const people = this.stage();
+    const starters = people
+      ? [...people.onStage, ...people.hands, ...people.listening].filter(
+          isStarter,
+        )
+      : [];
+    if (starters.length === 1 && starters[0] === people!.me)
+      this.openModal({ type: "end_stage", leaving: true });
+    else this.disconnect();
+  }
+
+  askToEndStage() {
+    this.openModal({ type: "end_stage" });
   }
 
   /**

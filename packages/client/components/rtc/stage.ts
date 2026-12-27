@@ -3,9 +3,10 @@
  * talk. The VOF Stage service decides who may do what and enforces it in the
  * voice server. It marks each person with attributes everyone in the room sees.
  */
-import { createSignal } from "solid-js";
+import { batch, createSignal } from "solid-js";
 
 import type { Participant, Room } from "livekit-client";
+import type { Channel, User } from "stoat.js";
 
 /** Where the service lives (same origin, behind Caddy) */
 const PATH = "/vof-stage";
@@ -18,7 +19,20 @@ export type StageAction = "up" | "down" | "lower" | "mute";
 export type StageView = "people" | "chat";
 
 const [channels, setChannels] = createSignal<readonly string[]>([]);
+const [live, setLive] = createSignal<readonly string[]>([]);
+const [startRoles, setStartRoles] = createSignal<readonly string[]>([]);
 let checked = false;
+
+/** Whether a show is on, as of the last check */
+export const isLive = (channelId: string) => live().includes(channelId);
+
+/** Whether I may start and end shows here. The service has the final say. */
+export function canStart(channel: Channel, me?: User) {
+  return (
+    !!me?.privileged ||
+    !!channel.server?.member?.roles.some((role) => startRoles().includes(role))
+  );
+}
 
 /** Whether a room is a stage. Without the service, no room is. */
 export const isStage = (channelId?: string) =>
@@ -53,10 +67,19 @@ async function call<T>(path: string, auth?: Auth, body?: object) {
 /**
  * Find out which rooms are stages, unless we already know
  */
-export async function checkStages() {
-  if (checked) return;
+export async function checkStages(again = false) {
+  if (checked && !again) return;
   try {
-    setChannels((await call<{ channels: string[] }>("/status")).channels);
+    const status = await call<{
+      channels: string[];
+      live?: string[];
+      startRoles?: string[];
+    }>("/status");
+    batch(() => {
+      if (!checked) setChannels(status.channels);
+      setLive(status.live ?? []);
+      setStartRoles(status.startRoles ?? []);
+    });
     checked = true;
   } catch {
     /* not installed, or offline: ask again when joining a room */
@@ -70,6 +93,10 @@ export const setHand = (auth: Auth, channel: string, up: boolean) =>
 export const refreshStage = (auth: Auth, channel: string) =>
   call("/refresh", auth, { channel });
 
+/** Open the stage, or close it and take everyone out */
+export const setShow = (auth: Auth, channel: string, on: boolean) =>
+  call(on ? "/start" : "/end", auth, { channel });
+
 export const runStage = (
   auth: Auth,
   action: StageAction,
@@ -79,6 +106,9 @@ export const runStage = (
 
 export const onStage = (p: Participant) => !!p.attributes.stage;
 export const isStageStaff = (p: Participant) => p.attributes.staff === "1";
+
+/** MarkZ or an admin, who started the show or could have */
+export const isStarter = (p: Participant) => p.attributes.starter === "1";
 
 /** Name to show for someone whose account may not be loaded here */
 export function participantName(p: Participant) {
