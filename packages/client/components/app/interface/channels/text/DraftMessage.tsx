@@ -58,6 +58,7 @@ export function DraftMessage(props: Props) {
             <MessageReply
               message={client().messages.get(reply.id)}
               mention={reply.mention}
+              quote={!state.settings.getValue("appearance:compact_mode")}
             />
           )}
         </For>

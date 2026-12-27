@@ -29,6 +29,11 @@ interface Props {
    * Whether to hide the left side reply indicator
    */
   noDecorations?: boolean;
+
+  /**
+   * Whether to show as a quote block, for use inside a message card
+   */
+  quote?: boolean;
 }
 
 export const Base = styled("div", {
@@ -57,6 +62,19 @@ export const Base = styled("div", {
     },
   },
   variants: {
+    quote: {
+      true: {
+        flexGrow: 0,
+        flexShrink: 0,
+        maxHeight: "none",
+        lineHeight: "1.4em",
+        marginBlock: "3px",
+        padding: "4px 10px",
+        borderRadius: "4px 8px 8px 4px",
+        borderInlineStart: "3px solid var(--md-sys-color-primary)",
+        background: "var(--md-sys-color-surface-container-highest)",
+      },
+    },
     noDecorations: {
       true: {},
       false: {
@@ -70,6 +88,7 @@ export const Base = styled("div", {
     },
   },
   defaultVariants: {
+    quote: false,
     noDecorations: false,
   },
 });
@@ -116,7 +135,10 @@ export function MessageReply(props: Props) {
   };
 
   return (
-    <Base noDecorations={props.noDecorations}>
+    <Base
+      quote={props.quote}
+      noDecorations={props.noDecorations || props.quote}
+    >
       <Switch fallback={<Trans>Message not loaded, click to jump</Trans>}>
         <Match when={props.message?.author?.relationship === "Blocked"}>
           <Trans>Blocked User</Trans>

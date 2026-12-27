@@ -135,10 +135,6 @@ const base = cva({
     borderRadius: "var(--borderRadius-md)",
     minHeight: "1em",
 
-    // VOF: hover/mention highlight stops with the text instead of filling
-    // the whole window
-    maxWidth: "980px",
-
     transition: "background-color var(--transitions-fast)",
 
     "& a:hover": {
@@ -188,12 +184,26 @@ const base = cva({
       },
       false: {
         marginTop: "var(--message-group-spacing) !important",
-
-        "&:hover": {
-          background: "var(--md-sys-color-surface-container)",
-        },
       },
       hide: {},
+    },
+    /**
+     * VOF: each message sits in its own card, sized to its text. The row stops
+     * at the widest a card can be, so the toolbar stays next to it.
+     */
+    card: {
+      true: {
+        "--message-card-width": "calc(var(--message-size) * 42)",
+        maxWidth: "calc(var(--message-card-width) + 66px)",
+        "&:hover .MessageCard": {
+          borderColor: "var(--md-sys-color-outline)",
+        },
+      },
+      false: {
+        // hover/mention highlight stops with the text instead of filling
+        // the whole window
+        maxWidth: "980px",
+      },
     },
     iOSTouch: {
       true: {
@@ -203,7 +213,39 @@ const base = cva({
       },
     },
   },
+  compoundVariants: [
+    {
+      card: false,
+      isLink: false,
+      css: {
+        "&:hover": {
+          background: "var(--md-sys-color-surface-container)",
+        },
+      },
+    },
+    {
+      card: true,
+      mentioned: true,
+      css: {
+        background: "transparent",
+        "& .MessageCard": {
+          borderInlineStart: "3px solid var(--md-sys-color-primary)",
+        },
+      },
+    },
+    {
+      card: true,
+      highlight: true,
+      css: {
+        animation: "none",
+        "& .MessageCard": {
+          animation: "highlightMessageCard 3s",
+        },
+      },
+    },
+  ],
   defaultVariants: {
+    card: false,
     isLink: false,
     sendStatus: "sent",
   },
@@ -259,7 +301,27 @@ const Body = styled("div", {
         overflow: "visible",
       },
     },
+    card: {
+      true: {
+        flexGrow: 0,
+        gap: "2px",
+        maxWidth: "var(--message-card-width)",
+        padding: "7px 14px 9px",
+        marginInlineEnd: "var(--gap-md)",
+        borderRadius: "4px 16px 16px 16px",
+        border: "1px solid var(--md-sys-color-outline-variant)",
+        background: "var(--md-sys-color-surface-container)",
+        transition: "border-color var(--transitions-fast)",
+      },
+    },
   },
+  compoundVariants: [
+    {
+      card: true,
+      editing: true,
+      css: { flexGrow: 1 },
+    },
+  ],
 });
 
 const Content = styled("div", {
@@ -290,6 +352,11 @@ const infoText = cva({
     ...typography.raw({ class: "body", size: "small" }),
   },
   variants: {
+    card: {
+      true: {
+        color: "var(--md-sys-color-on-surface-variant)",
+      },
+    },
     prefix: {
       true: {
         width: "calc(7ch * var(--gap-sm))",
@@ -343,6 +410,11 @@ export function MessageContainer(props: Props) {
   const { message } = useMessage();
   const { isMobile, isIOSTouch } = useDevice();
 
+  /**
+   * Whether to draw the message as a card (not compact, system or link rows)
+   */
+  const card = () => !props.compact && props.isLink !== true;
+
   return (
     <div
       id={message?.id}
@@ -357,6 +429,7 @@ export function MessageContainer(props: Props) {
           highlight: props.highlight,
           sendStatus: props.sendStatus,
           isLink: props.isLink,
+          card: card(),
           iOSTouch: isIOSTouch,
         })
       }
@@ -377,7 +450,7 @@ export function MessageContainer(props: Props) {
         <Ripple />
       </Show>
 
-      {props.header}
+      <Show when={!card()}>{props.header}</Show>
       <Row>
         <Info tail={props.tail} compact={props.compact}>
           <Switch fallback={props.avatar}>
@@ -476,18 +549,26 @@ export function MessageContainer(props: Props) {
             </Match>
           </Switch>
         </Info>
-        <Body editing={props.editing}>
+        <Body
+          class={card() ? "MessageCard" : undefined}
+          card={card()}
+          editing={props.editing}
+        >
           <Show when={!props.tail && !props.compact}>
             <Row gap="sm" align>
               <OverflowingText>{props.username}</OverflowingText>
-              <NonBreakingText class={infoText()}>{props.info}</NonBreakingText>
+              <NonBreakingText class={infoText({ card: card() })}>
+                {props.info}
+              </NonBreakingText>
               <Show when={props.pronouns}>
-                <OverflowingText class={infoText({ shrink: true })}>
+                <OverflowingText
+                  class={infoText({ card: card(), shrink: true })}
+                >
                   <span>{props.pronouns}</span>
                   <span>·</span>
                 </OverflowingText>
               </Show>
-              <NonBreakingText class={infoText()}>
+              <NonBreakingText class={infoText({ card: card() })}>
                 <Show
                   when={props.timestamp instanceof Date}
                   fallback={props.timestamp as JSX.Element}
@@ -542,6 +623,7 @@ export function MessageContainer(props: Props) {
               </NonBreakingText>
             </Row>
           </Show>
+          <Show when={card()}>{props.header}</Show>
           <Content>{props.children}</Content>
         </Body>
       </Row>

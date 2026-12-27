@@ -156,6 +156,11 @@ export function Message(props: Props) {
   const pronouns = () =>
     props.message.member?.pronouns ?? props.message.author?.pronouns;
 
+  /** System messages and compact mode are single lines rather than cards */
+  const compact = () =>
+    !!props.message.systemMessage ||
+    state.settings.getValue("appearance:compact_mode");
+
   const timedOut = createIsTimedOut(() => props.message.member?.timeout);
 
   const moderationPerms = createMemo(() =>
@@ -237,6 +242,7 @@ export function Message(props: Props) {
                     message()!.authorId!,
                   )}
                   message={message()}
+                  quote={!compact() && props.isLink !== true}
                 />
               );
             }}
@@ -343,10 +349,7 @@ export function Message(props: Props) {
           </Match> */}
           </Switch>
         }
-        compact={
-          !!props.message.systemMessage ||
-          state.settings.getValue("appearance:compact_mode")
-        }
+        compact={compact()}
         infoMatch={
           <Match when={props.message.systemMessage}>
             <SystemMessageIcon

@@ -78,6 +78,13 @@ export default defineConfig({
             background: "transparent",
           },
         },
+        // no start/end colour, so cards fade from and back to their own
+        highlightMessageCard: {
+          "5%, 95%": {
+            background: "var(--md-sys-color-primary-container)",
+            borderColor: "var(--md-sys-color-primary)",
+          },
+        },
         skeletonShimmer: {
           "0%": {
             backgroundPosition: "200% 0",
