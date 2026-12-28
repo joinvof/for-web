@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/solid/macro";
 
 import { Client } from "stoat.js";
 
+import { useDevice } from "@revolt/common";
 import { useModals } from "@revolt/modal";
 import { useState } from "@revolt/state";
 
@@ -15,7 +16,8 @@ export function useNotifications() {
   const { settings, auth } = useState();
   const { t } = useLingui();
   const getClient = useClient();
-  const { showError } = useModals();
+  const { openModal, showError } = useModals();
+  const { isIOSTouch, isPWA } = useDevice();
 
   const supportsNotification = "Notification" in window;
 
@@ -117,7 +119,12 @@ export function useNotifications() {
     const reason = error instanceof Error ? error.message : String(error);
 
     if (!("PushManager" in window)) {
-      return t`This browser can't receive notifications while VOF is closed. On an iPhone or iPad, add VOF to your Home Screen, open it from there and try again.`;
+      // VOF: Home Screen apps can receive push from iOS 16.4 onwards
+      if (isIOSTouch) {
+        return t`Your iPhone or iPad needs a newer version of iOS to receive notifications. Open the Settings app, tap General, then Software Update. Then try again.`;
+      }
+
+      return t`This browser can't receive notifications while VOF is closed. Try again in Chrome, Edge, Firefox or Safari.`;
     }
 
     if ("brave" in navigator) {
@@ -144,6 +151,12 @@ export function useNotifications() {
 
   const togglePushPermission = async (modalOnDeny?: boolean) => {
     if (settings.pushNotificationsState !== "allowed") {
+      // VOF: iOS only has push for apps on the Home Screen, so show how
+      if (isIOSTouch && !isPWA && !("PushManager" in window)) {
+        openModal({ type: "ios_push_setup" });
+        return;
+      }
+
       if (supportsNotification) {
         if ((await Notification.requestPermission()) === "granted") {
           await enablePushSubscription(true);
