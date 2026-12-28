@@ -4,13 +4,14 @@ import { styled } from "styled-system/jsx";
 
 import { useApi, useClientLifecycle } from "@revolt/client";
 import { useInstance } from "@revolt/instance";
-import { LegalLink, useModals } from "@revolt/modal";
+import { useModals } from "@revolt/modal";
 import { A, useNavigate, useParams } from "@revolt/routing";
-import { Button, Checkbox, iconSize } from "@revolt/ui";
+import { Button, iconSize } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import MdArrowBack from "@material-design-icons/svg/filled/arrow_back.svg?component-solid";
 
+import { AgreeBox } from "../AgreeBox";
 import { FlowTitle } from "./Flow";
 import { setFlowCheckEmail } from "./FlowCheck";
 import { Fields, Form, passwordsMatch } from "./Form";
@@ -65,26 +66,6 @@ function EmailPrivacyHint() {
  * place the Terms let people aged 13 to 17 join
  */
 const FAMILY_KID_PREFIX = "CLUBKID-";
-
-const Agreement = styled("div", {
-  base: {
-    width: "100%",
-    fontSize: "0.95rem",
-    lineHeight: 1.45,
-
-    // the label wraps on phones, so the box can't have a fixed height
-    "& mdui-checkbox": {
-      height: "auto",
-      alignItems: "center",
-    },
-
-    "& a": {
-      color: "var(--md-sys-color-primary)",
-      textDecoration: "underline",
-      fontWeight: 650,
-    },
-  },
-});
 
 /**
  * Flow for creating a new account
@@ -163,40 +144,7 @@ export default function FlowCreate() {
             <Fields fields={[{ field: "invite", value: code }]} />
           </div>
         </Show>
-        <Agreement>
-          {/* two separate boxes, so a tick never carries over to the other */}
-          <Show
-            when={isFamilyKid()}
-            fallback={
-              <Checkbox name="agree">
-                <span>
-                  <Trans>
-                    I'm at least 18 and I agree to the{" "}
-                    <LegalLink href="/legal/terms.html">Terms</LegalLink> and{" "}
-                    <LegalLink href="/legal/privacy.html">
-                      Privacy Policy
-                    </LegalLink>
-                    .
-                  </Trans>
-                </span>
-              </Checkbox>
-            }
-          >
-            <Checkbox name="agree">
-              <span>
-                <Trans>
-                  I'm 13 to 17, my parent or guardian said I can join, and we
-                  agree to the{" "}
-                  <LegalLink href="/legal/terms.html">Terms</LegalLink> and{" "}
-                  <LegalLink href="/legal/privacy.html">
-                    Privacy Policy
-                  </LegalLink>
-                  .
-                </Trans>
-              </span>
-            </Checkbox>
-          </Show>
-        </Agreement>
+        <AgreeBox teen={isFamilyKid()} />
         <Button type="submit" size="md">
           <Trans>Create account</Trans>
         </Button>
