@@ -14,6 +14,7 @@ import MdArrowBack from "@material-design-icons/svg/filled/arrow_back.svg?compon
 import { FlowTitle } from "./Flow";
 import { setFlowCheckEmail } from "./FlowCheck";
 import { Fields, Form, passwordsMatch } from "./Form";
+import { acceptedHeader } from "./accepted";
 
 const BackAction = styled("div", {
   base: {
@@ -122,12 +123,11 @@ export default function FlowCreate() {
     const captcha = data.get("captcha") as string;
     const invite = data.get("invite") as string;
 
-    await api.post("/auth/account/create", {
-      email,
-      password,
-      captcha,
-      ...(invite ? { invite } : {}),
-    });
+    await api.post(
+      "/auth/account/create",
+      { email, password, captcha, ...(invite ? { invite } : {}) },
+      { headers: acceptedHeader(isFamilyKid() ? "teen" : "adult") },
+    );
 
     if (!config.features.email) {
       await login({ email, password }, modals);
