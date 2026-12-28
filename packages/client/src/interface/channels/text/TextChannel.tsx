@@ -40,6 +40,7 @@ import { MessageComposition } from "./Composition";
 import { isLargeServer } from "./largeServer";
 import { MemberSidebar } from "./MemberSidebar";
 import { TextSearchSidebar } from "./TextSearchSidebar";
+import { VideoRoom } from "./VideoRoom";
 import { ChannelWatermark } from "./Watermark";
 
 /**
@@ -269,6 +270,7 @@ export function TextChannel(props: ChannelPageProps) {
             when={!allActive()}
             fallback={<AllFeed server={props.channel.server!} />}
           >
+            <VideoRoom channel={props.channel} />
             <Show
               when={canConnect()}
               fallback={
