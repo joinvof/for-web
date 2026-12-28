@@ -1,7 +1,9 @@
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { useMutation } from "@tanstack/solid-query";
 import { createFormControl, createFormGroup } from "solid-forms";
 
+import { useClient } from "@revolt/client";
+import { MAX_REASON, withReason } from "@revolt/common";
 import { Avatar, Column, Dialog, DialogProps, Form2, Text } from "@revolt/ui";
 
 import { useDurationFormat } from "@revolt/i18n/durations";
@@ -23,10 +25,13 @@ type DurationKey = (typeof DURATION_SECONDS)[number];
 export function TimeoutMemberModal(
   props: DialogProps & Modals & { type: "timeout_member" },
 ) {
+  const { t } = useLingui();
+  const client = useClient();
   const { showError } = useModals();
 
   const form = createFormGroup({
     duration: createFormControl<string>("60"),
+    reason: createFormControl("", { required: true }),
   });
 
   const duration = useDurationFormat();
@@ -42,10 +47,14 @@ export function TimeoutMemberModal(
 
   const timeout = useMutation(() => ({
     mutationFn: () =>
-      props.member.setTimeout(
-        new Date(
-          Date.now() + Number(form.controls.duration.value) * 1000,
-        ).toISOString(),
+      client().api.patch(
+        `/servers/${props.member.id.server as ""}/members/${props.member.id.user as ""}`,
+        {
+          timeout: new Date(
+            Date.now() + Number(form.controls.duration.value) * 1000,
+          ).toISOString(),
+        },
+        withReason(form.controls.reason.value),
       ),
     onError: showError,
   }));
@@ -60,7 +69,8 @@ export function TimeoutMemberModal(
         { text: <Trans>Cancel</Trans> },
         {
           text: <Trans>Timeout</Trans>,
-          onClick: timeout.mutateAsync,
+          onClick: () => timeout.mutateAsync(),
+          isDisabled: !form.controls.reason.value.trim(),
         },
       ]}
       isDisabled={timeout.isPending}
@@ -93,6 +103,15 @@ export function TimeoutMemberModal(
             }))}
           />
         </Column>
+
+        <Form2.TextField
+          maxlength={MAX_REASON}
+          counter
+          name="reason"
+          control={form.controls.reason}
+          label={t`Reason`}
+          placeholder={t`Staff will see this`}
+        />
       </Column>
     </Dialog>
   );
