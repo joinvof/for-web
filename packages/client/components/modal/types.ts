@@ -29,6 +29,9 @@ import { ScreenShareQualityName } from "@revolt/state/stores/Voice";
 import type { ChangelogResponse } from "./modals/Changelog";
 import { CropProcessOptions } from "./modals/CropProcess";
 
+/** VOF: pages in public/legal that open in a pop-up */
+export type LegalPath = `/legal/${"terms" | "privacy" | "help"}.html`;
+
 export type Modals =
   | {
       type: "add_bot";
@@ -284,6 +287,10 @@ export type Modals =
       type: "link_warning";
       url: URL;
       display: string;
+    }
+  | {
+      type: "legal";
+      href: LegalPath;
     }
   | {
       type: "reader";

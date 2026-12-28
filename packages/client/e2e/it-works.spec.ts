@@ -16,3 +16,24 @@ test("shows a working login page", async ({ page }) => {
     page.locator('mdui-text-field[name="new-password"]'),
   ).toBeVisible();
 });
+
+test("keeps the sign-up form filled in while reading the Terms", async ({
+  page,
+}) => {
+  await page.goto("login/create");
+
+  const email = page.locator('mdui-text-field[name="email"] input');
+  await email.fill("someone@example.org");
+  await expect(page.locator('mdui-checkbox[name="agree"]')).toBeVisible();
+
+  await page.locator('footer a[href$="/terms.html"]').click();
+  const popup = page.getByRole("dialog");
+  await expect(
+    popup.frameLocator("iframe").getByRole("heading", { level: 1 }),
+  ).toHaveText("Terms of Use");
+  await popup.getByRole("button", { name: "Close" }).click();
+
+  await expect(popup).toHaveCount(0);
+  await expect(page).toHaveURL(/\/login\/create$/);
+  await expect(email).toHaveValue("someone@example.org");
+});

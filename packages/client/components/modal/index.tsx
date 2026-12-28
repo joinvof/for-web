@@ -16,6 +16,8 @@ import { dismissFloatingElements } from "@revolt/ui";
 import { RenderModal } from "./modals";
 import { Modals } from "./types";
 
+export { LegalLink } from "./LegalLink";
+
 export type ActiveModal = {
   /**
    * Unique modal Id

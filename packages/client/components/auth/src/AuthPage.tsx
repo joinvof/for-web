@@ -21,7 +21,7 @@ import {
 } from "@revolt/app/menus/ContextMenu";
 import { useClientLifecycle } from "@revolt/client";
 import { State } from "@revolt/client/Controller";
-import { useModals } from "@revolt/modal";
+import { LegalLink, useModals } from "@revolt/modal";
 import { A, useLocation } from "@revolt/routing";
 import { useState } from "@revolt/state";
 import { IconButton, Symbol } from "@revolt/ui";
@@ -664,15 +664,15 @@ export function AuthPage(props: { children: JSX.Element }) {
               aria-label="Legal"
               style={{ "pointer-events": footerReady() ? "auto" : "none" }}
             >
-              <a href="/legal/terms.html" target="_blank">
+              <LegalLink href="/legal/terms.html">
                 <Trans>Terms</Trans>
-              </a>
-              <a href="/legal/privacy.html" target="_blank">
+              </LegalLink>
+              <LegalLink href="/legal/privacy.html">
                 <Trans>Privacy</Trans>
-              </a>
-              <a href="/legal/help.html" target="_blank">
+              </LegalLink>
+              <LegalLink href="/legal/help.html">
                 <Trans>Help</Trans>
-              </a>
+              </LegalLink>
             </nav>
           </Footer>
         </Content>
