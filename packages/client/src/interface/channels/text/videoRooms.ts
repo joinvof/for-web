@@ -33,6 +33,8 @@ export interface VideoRoomState {
   canSetUp: boolean;
   /** I may name and delete replays */
   canEdit: boolean;
+  /** How many are watching, for hosts */
+  watching?: number;
 }
 
 export interface StreamSetup {
@@ -100,8 +102,12 @@ export async function checkVideoRooms() {
   }
 }
 
-export const fetchRoom = (auth: Auth, channel: string) =>
-  call<VideoRoomState>("room", auth, { channel });
+/** @param watching keeps my place, as a room can have a limit on viewers */
+export const fetchRoom = (auth: Auth, channel: string, watching = false) =>
+  call<VideoRoomState>("room", auth, {
+    channel,
+    ...(watching && { watching: "1" }),
+  });
 
 /** A private link to one video, and when it stops working */
 export const fetchWatch = (auth: Auth, channel: string, video: string) =>
