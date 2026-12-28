@@ -30,6 +30,7 @@ import { DeleteEmojiModal } from "./modals/DeleteEmoji";
 import { DeleteMessageModal } from "./modals/DeleteMessage";
 import { DeleteRoleModal } from "./modals/DeleteRole";
 import { DeleteServerModal } from "./modals/DeleteServer";
+import { DeviceProblemModal } from "./modals/DeviceProblem";
 import { EditBotUsernameModal } from "./modals/EditBotUsername";
 import { EditCategoryModal } from "./modals/EditCategory";
 import { EditEmailModal } from "./modals/EditEmail";
@@ -155,6 +156,8 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <EditUsernameModal {...modalProps} />;
     case "emoji_preview":
       return <EmojiPreviewModal {...modalProps} />;
+    case "device_problem":
+      return <DeviceProblemModal {...modalProps} {...props} />;
     case "error2":
       return <Error2Modal {...modalProps} />;
     case "image_viewer":
