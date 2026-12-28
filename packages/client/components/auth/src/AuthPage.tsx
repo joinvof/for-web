@@ -263,6 +263,14 @@ const Footer = styled("footer", {
 let hasMountedAuthFlow = false;
 
 /**
+ * How long the footer links ignore taps after the page appears.
+ *
+ * On phones they sit where "Log Out" was in the settings menu, so a second tap
+ * on it would open one of them.
+ */
+const FOOTER_TAP_GUARD_MS = 1000;
+
+/**
  * How long after the last keystroke the bubble keeps showing typing
  */
 const TYPING_IDLE_MS = 1000;
@@ -293,11 +301,18 @@ export function AuthPage(props: { children: JSX.Element }) {
   const [erroring, setErroring] = createSignal(false);
   const [succeeding, setSucceeding] = createSignal(false);
   const [errorCount, setErrorCount] = createSignal(0);
+  const [footerReady, setFooterReady] = createSignal(false);
   let typingTimer: ReturnType<typeof setTimeout> | undefined;
   let errorTimer: ReturnType<typeof setTimeout> | undefined;
   let successTimer: ReturnType<typeof setTimeout> | undefined;
 
+  const footerTimer = setTimeout(
+    () => setFooterReady(true),
+    FOOTER_TAP_GUARD_MS,
+  );
+
   onCleanup(() => {
+    clearTimeout(footerTimer);
     clearTimeout(typingTimer);
     clearTimeout(errorTimer);
     clearTimeout(successTimer);
@@ -615,7 +630,11 @@ export function AuthPage(props: { children: JSX.Element }) {
           </div>
 
           <Footer>
-            <nav aria-label="Legal">
+            {/* The source code link is on the Terms, Privacy and Help pages */}
+            <nav
+              aria-label="Legal"
+              style={{ "pointer-events": footerReady() ? "auto" : "none" }}
+            >
               <a href="/legal/terms.html" target="_blank">
                 <Trans>Terms</Trans>
               </a>
@@ -624,9 +643,6 @@ export function AuthPage(props: { children: JSX.Element }) {
               </a>
               <a href="/legal/help.html" target="_blank">
                 <Trans>Help</Trans>
-              </a>
-              <a href="https://github.com/joinvof/for-web" target="_blank">
-                <Trans>Source code</Trans>
               </a>
             </nav>
           </Footer>
