@@ -15,6 +15,7 @@ import { Portal } from "solid-js/web";
 import { Motion, Presence } from "solid-motionone";
 
 import { flip, offset, shift } from "@floating-ui/dom";
+import { Trans } from "@lingui/solid/macro";
 import type { Channel } from "stoat.js";
 import { cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
@@ -48,6 +49,11 @@ interface Props {
    * Text replacement
    */
   onTextReplacement: (node: string) => void;
+
+  /**
+   * Called when the picker is closed with the Done button
+   */
+  onDone?: () => void;
 
   /**
    * Channel to pick emoji for
@@ -103,6 +109,7 @@ export function CompositionMediaPicker(props: Props) {
                 setShow={setShow}
                 onMessage={props.onMessage}
                 onTextReplacement={props.onTextReplacement}
+                onDone={props.onDone}
               />
             </Motion>
           </Portal>
@@ -113,7 +120,10 @@ export function CompositionMediaPicker(props: Props) {
 }
 
 function Picker(
-  props: Pick<Props, "onMessage" | "onTextReplacement" | "channel"> & {
+  props: Pick<
+    Props,
+    "onMessage" | "onTextReplacement" | "onDone" | "channel"
+  > & {
     anchor: Accessor<HTMLElement | undefined>;
     show: Accessor<"gif" | "emoji" | undefined>;
     setShow: Setter<"gif" | "emoji" | undefined>;
@@ -163,7 +173,7 @@ function Picker(
       ref={setFloating}
       style={
         fixed()
-          ? { position: "absolute", bottom: 0, right: 0 }
+          ? { position: "absolute", bottom: "var(--inset-bottom)", right: 0 }
           : {
               position: position.strategy,
               top: `${position.y ?? 0}px`,
@@ -206,6 +216,17 @@ function Picker(
             <EmojiPicker channel={props.channel} />
           </Match>
         </Switch>
+
+        <Footer>
+          <Button
+            onPress={() => {
+              props.setShow();
+              props.onDone?.();
+            }}
+          >
+            <Trans>Done</Trans>
+          </Button>
+        </Footer>
       </Container>
     </Base>
   );
@@ -221,7 +242,8 @@ const Base = styled("div", {
     width: "400px",
     height: "400px",
     maxWidth: "100%",
-    maxHeight: "calc(100% - max(env(keyboard-inset-height), 72px))",
+    maxHeight:
+      "calc(100% - max(env(keyboard-inset-height), var(--inset-bottom), 72px))",
     marginBottom: "env(keyboard-inset-height)",
   },
 });
@@ -250,6 +272,22 @@ const Container = styled("div", {
     fill: "var(--md-sys-color-on-surface)",
     boxShadow: "0 0 3px var(--md-sys-color-shadow)",
     background: "var(--md-sys-color-surface-container)",
+  },
+});
+
+/**
+ * Keeps the Done button in reach while the emojis scroll
+ */
+const Footer = styled("div", {
+  base: {
+    flexShrink: 0,
+    marginTop: "auto",
+    display: "flex",
+    paddingInline: "var(--gap-md)",
+
+    "& > button": {
+      flexGrow: 1,
+    },
   },
 });
 
