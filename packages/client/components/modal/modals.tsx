@@ -43,6 +43,7 @@ import { Error2Modal } from "./modals/Error2";
 import { ImageViewerModal } from "./modals/ImageViewer";
 import { InviteModal } from "./modals/Invite";
 import { InviteFriendModal } from "./modals/InviteFriend";
+import { IosPushSetupModal } from "./modals/IosPushSetup";
 import { JoinServerModal } from "./modals/JoinServer";
 import { KickMemberModal } from "./modals/KickMember";
 import { LeaveServerModal } from "./modals/LeaveServer";
@@ -164,6 +165,8 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <InviteFriendModal {...modalProps} />;
     case "member_invites":
       return <MemberInvitesModal {...modalProps} />;
+    case "ios_push_setup":
+      return <IosPushSetupModal {...modalProps} />;
     case "join_server":
       return <JoinServerModal {...modalProps} />;
     case "kick_member":

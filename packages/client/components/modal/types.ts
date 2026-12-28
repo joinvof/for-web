@@ -174,6 +174,9 @@ export type Modals =
       error: unknown;
     }
   | {
+      type: "ios_push_setup";
+    }
+  | {
       type: "image_viewer";
       embed?: ImageEmbed;
       gif?: VideoEmbed;
