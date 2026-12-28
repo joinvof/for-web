@@ -306,6 +306,8 @@ export function UserContextMenu(props: {
   function canEditIdentity() {
     return (
       props.member &&
+      // VOF: bot names are locked, VOF Guard only lets Jeremy (the owner) change them
+      (!props.user.bot || props.member.server?.owner?.self) &&
       (props.user.self
         ? props.member!.server!.havePermission("ChangeNickname") ||
           props.member!.server!.havePermission("ChangeAvatar")
