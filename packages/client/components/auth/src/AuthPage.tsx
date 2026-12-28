@@ -26,6 +26,7 @@ import { A, useLocation } from "@revolt/routing";
 import { useState } from "@revolt/state";
 import { IconButton, Symbol } from "@revolt/ui";
 
+import WingedV from "../../../public/assets/web/vof-logo-large.webp";
 import Wordmark from "../../../public/assets/web/wordmark.svg?component-solid";
 import { AppUpsell } from "./AppUpsell";
 import { BubbleMood, BubbleProvider, FlowBase, FlowBubble } from "./flows/Flow";
@@ -88,40 +89,65 @@ const Hero = styled("section", {
   },
 });
 
+/**
+ * Large logo in the middle of the side panel
+ */
+const HeroLogo = styled("div", {
+  base: {
+    flex: 1,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "clamp(20px, 3vh, 36px)",
+    minHeight: 0,
+
+    // the V is navy, so it needs a light tile to show up on the panel
+    "& > div": {
+      display: "grid",
+      placeItems: "center",
+      width: "clamp(200px, min(21vw, 42vh), 420px)",
+      aspectRatio: "1",
+      background: "#fff",
+      borderRadius: "22%",
+      boxShadow: "0 24px 60px rgba(0, 0, 0, 0.35)",
+    },
+
+    "& img": {
+      width: "78%",
+      height: "auto",
+    },
+
+    "& > span": {
+      fontSize: "clamp(4rem, min(7vw, 14vh), 8.5rem)",
+      fontWeight: 700,
+      letterSpacing: "-0.01em",
+      lineHeight: 1,
+    },
+  },
+});
+
+/**
+ * Small wordmark in the top bar, for screens too narrow for the side panel
+ */
 const Brand = styled("div", {
   base: {
-    position: "relative",
-    zIndex: 1,
-    width: "132px",
-    height: "auto",
-
     display: "flex",
     gap: "14px",
 
     "& svg": {
-      width: "100%",
+      display: "none",
       height: "auto",
       fill: "currentColor",
-    },
-  },
-  variants: {
-    header: {
-      true: {
-        width: "auto",
 
-        "& svg": {
-          display: "none",
+      "@media (max-width: 900px)": {
+        display: "block",
+        width: "104px",
+        color: "var(--md-sys-color-on-surface)",
+      },
 
-          "@media (max-width: 900px)": {
-            display: "block",
-            width: "104px",
-            color: "var(--md-sys-color-on-surface)",
-          },
-
-          "@media (max-width: 460px)": {
-            width: "92px",
-          },
-        },
+      "@media (max-width: 460px)": {
+        width: "92px",
       },
     },
   },
@@ -503,15 +529,18 @@ export function AuthPage(props: { children: JSX.Element }) {
       <Titlebar />
       <Page>
         <Hero>
-          <Brand aria-hidden="true">
-            <Wordmark />
-          </Brand>
+          <HeroLogo aria-hidden="true">
+            <div>
+              <img src={WingedV} alt="" />
+            </div>
+            <span>VOF</span>
+          </HeroLogo>
           <AppUpsell />
         </Hero>
 
         <Content>
           <Topbar>
-            <Brand header>
+            <Brand>
               <Show
                 when={
                   (lifecycle.state() === State.Error ||
