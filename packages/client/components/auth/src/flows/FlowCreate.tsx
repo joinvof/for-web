@@ -1,12 +1,12 @@
 import { Trans, useLingui } from "@lingui/solid/macro";
-import { Show } from "solid-js";
+import { Show, createSignal } from "solid-js";
 import { styled } from "styled-system/jsx";
 
 import { useApi, useClientLifecycle } from "@revolt/client";
 import { useInstance } from "@revolt/instance";
-import { useModals } from "@revolt/modal";
+import { LegalLink, useModals } from "@revolt/modal";
 import { A, useNavigate, useParams } from "@revolt/routing";
-import { Button, iconSize } from "@revolt/ui";
+import { Button, Checkbox, iconSize } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import MdArrowBack from "@material-design-icons/svg/filled/arrow_back.svg?component-solid";
@@ -60,6 +60,32 @@ function EmailPrivacyHint() {
 }
 
 /**
+ * Start of the sign-up codes handed out for the private family server, the only
+ * place the Terms let people aged 13 to 17 join
+ */
+const FAMILY_KID_PREFIX = "CLUBKID-";
+
+const Agreement = styled("div", {
+  base: {
+    width: "100%",
+    fontSize: "0.95rem",
+    lineHeight: 1.45,
+
+    // the label wraps on phones, so the box can't have a fixed height
+    "& mdui-checkbox": {
+      height: "auto",
+      alignItems: "center",
+    },
+
+    "& a": {
+      color: "var(--md-sys-color-primary)",
+      textDecoration: "underline",
+      fontWeight: 650,
+    },
+  },
+});
+
+/**
  * Flow for creating a new account
  */
 export default function FlowCreate() {
@@ -71,6 +97,9 @@ export default function FlowCreate() {
   const { login } = useClientLifecycle();
   const { config, isStoat } = useInstance();
 
+  const [invite, setInvite] = createSignal(code ?? "");
+  const isFamilyKid = () => invite().startsWith(FAMILY_KID_PREFIX);
+
   /**
    * Create an account
    * @param data Form Data
@@ -78,6 +107,14 @@ export default function FlowCreate() {
   async function create(data: FormData) {
     if (!passwordsMatch(data)) {
       throw new Error(t`The two passwords don't match. Please check them.`);
+    }
+
+    if (!data.get("agree")) {
+      throw new Error(
+        isFamilyKid()
+          ? t`Please tick the box to say your parent or guardian agreed.`
+          : t`Please tick the box to say you're at least 18 and agree to the Terms.`,
+      );
     }
 
     const email = data.get("email") as string;
@@ -118,8 +155,48 @@ export default function FlowCreate() {
           ]}
         />
         <Show when={config.features.invite_only}>
-          <Fields fields={[{ field: "invite", value: code }]} />
+          <div
+            onInput={(event) =>
+              setInvite((event.target as HTMLInputElement).value)
+            }
+          >
+            <Fields fields={[{ field: "invite", value: code }]} />
+          </div>
         </Show>
+        <Agreement>
+          {/* two separate boxes, so a tick never carries over to the other */}
+          <Show
+            when={isFamilyKid()}
+            fallback={
+              <Checkbox name="agree">
+                <span>
+                  <Trans>
+                    I'm at least 18 and I agree to the{" "}
+                    <LegalLink href="/legal/terms.html">Terms</LegalLink> and{" "}
+                    <LegalLink href="/legal/privacy.html">
+                      Privacy Policy
+                    </LegalLink>
+                    .
+                  </Trans>
+                </span>
+              </Checkbox>
+            }
+          >
+            <Checkbox name="agree">
+              <span>
+                <Trans>
+                  I'm 13 to 17, my parent or guardian said I can join, and we
+                  agree to the{" "}
+                  <LegalLink href="/legal/terms.html">Terms</LegalLink> and{" "}
+                  <LegalLink href="/legal/privacy.html">
+                    Privacy Policy
+                  </LegalLink>
+                  .
+                </Trans>
+              </span>
+            </Checkbox>
+          </Show>
+        </Agreement>
         <Button type="submit" size="md">
           <Trans>Create account</Trans>
         </Button>

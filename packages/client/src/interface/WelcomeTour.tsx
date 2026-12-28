@@ -14,6 +14,7 @@ import { Portal } from "solid-js/web";
 import { styled } from "styled-system/jsx";
 
 import { useClient } from "@revolt/client";
+import { LegalLink } from "@revolt/modal";
 import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
 
@@ -530,17 +531,11 @@ export function WelcomeTour() {
             </Buttons>
             <Show when={last()}>
               <Links>
-                <a href="/legal/terms.html" target="_blank">
-                  Terms
-                </a>
+                <LegalLink href="/legal/terms.html">Terms</LegalLink>
                 {" · "}
-                <a href="/legal/privacy.html" target="_blank">
-                  Privacy
-                </a>
+                <LegalLink href="/legal/privacy.html">Privacy</LegalLink>
                 {" · "}
-                <a href="/legal/help.html" target="_blank">
-                  Help &amp; tips
-                </a>
+                <LegalLink href="/legal/help.html">Help &amp; tips</LegalLink>
               </Links>
             </Show>
           </Panel>

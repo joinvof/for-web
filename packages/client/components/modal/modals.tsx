@@ -46,6 +46,7 @@ import { InviteFriendModal } from "./modals/InviteFriend";
 import { JoinServerModal } from "./modals/JoinServer";
 import { KickMemberModal } from "./modals/KickMember";
 import { LeaveServerModal } from "./modals/LeaveServer";
+import { LegalModal } from "./modals/Legal";
 import { LinkWarningModal } from "./modals/LinkWarning";
 import { MemberInvitesModal } from "./modals/MemberInvites";
 import { MFAEnableTOTPModal } from "./modals/MFAEnableTOTP";
@@ -169,6 +170,8 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <KickMemberModal {...modalProps} />;
     case "leave_server":
       return <LeaveServerModal {...modalProps} />;
+    case "legal":
+      return <LegalModal {...modalProps} />;
     case "link_warning":
       return <LinkWarningModal {...modalProps} />;
     case "reader":

@@ -325,19 +325,25 @@ const Config: SettingsConfiguration<{ server: Server }> = {
               },
             },
             {
-              href: "/legal/help.html",
               icon: <Symbol size={20}>help</Symbol>,
               title: <Trans>Help & tips</Trans>,
+              onClick() {
+                openModal({ type: "legal", href: "/legal/help.html" });
+              },
             },
             {
-              href: "/legal/terms.html",
               icon: <Symbol size={20}>gavel</Symbol>,
               title: <Trans>Terms</Trans>,
+              onClick() {
+                openModal({ type: "legal", href: "/legal/terms.html" });
+              },
             },
             {
-              href: "/legal/privacy.html",
               icon: <Symbol size={20}>shield</Symbol>,
               title: <Trans>Privacy</Trans>,
+              onClick() {
+                openModal({ type: "legal", href: "/legal/privacy.html" });
+              },
             },
             {
               href: "https://github.com/joinvof/for-web",
