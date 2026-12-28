@@ -34,6 +34,7 @@ const SKIP_HOSTS = [
   "discord.com",
   "tenor.com",
   "giphy.com",
+  "gifbox.me",
   "imgur.com",
   "docs.google.com",
   "drive.google.com",
