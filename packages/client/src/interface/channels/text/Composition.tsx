@@ -402,6 +402,7 @@ export function MessageComposition(props: Props) {
               <CompositionMediaPicker
                 onMessage={sendMessage}
                 onTextReplacement={(text) => setNodeReplacement([text])}
+                onDone={() => setNodeReplacement(["_focus"])}
                 channel={props.channel}
               >
                 {(triggerProps) => (
