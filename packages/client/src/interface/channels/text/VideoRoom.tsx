@@ -111,7 +111,7 @@ function VideoPanel(props: { channelId: string }) {
   async function check() {
     let now: VideoRoomState;
     try {
-      now = await fetchRoom(auth(), props.channelId);
+      now = await fetchRoom(auth(), props.channelId, !!playing());
     } catch (err) {
       if (err instanceof VideoRefusal) {
         setRoom();
@@ -146,7 +146,8 @@ function VideoPanel(props: { channelId: string }) {
   }
 
   function checkIfSeen() {
-    if (document.visibilityState === "visible") void check();
+    // Someone can listen with the page hidden, and still counts as watching
+    if (document.visibilityState === "visible" || playing()) void check();
   }
 
   void check();
@@ -191,6 +192,11 @@ function VideoPanel(props: { channelId: string }) {
               <Trans>Shows</Trans>
             </Match>
           </Switch>
+          <Show when={room()?.watching}>
+            <Small>
+              <Trans>{room()!.watching} watching</Trans>
+            </Small>
+          </Show>
         </Heading>
         <Show when={room()?.live && !playing()?.live}>
           <Button size="xs" onPress={() => play(room()!.live!.id, true)}>
