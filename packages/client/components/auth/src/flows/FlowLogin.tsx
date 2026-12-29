@@ -8,7 +8,7 @@ import { useError } from "@revolt/i18n";
 import { useModals } from "@revolt/modal";
 import { A, Navigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
-import { Button, Column, Row, Text, iconSize } from "@revolt/ui";
+import { Button, Column, Text, iconSize } from "@revolt/ui";
 
 import MdArrowBack from "@material-design-icons/svg/filled/arrow_back.svg?component-solid";
 
@@ -136,7 +136,11 @@ export default function FlowLogin() {
 
           <Form onSubmit={select}>
             <Fields fields={["username"]} />
-            <Row align justify>
+            {/* stacked, as the full width button pushes Cancel off a phone screen */}
+            <Column gap="sm" align>
+              <Button type="submit" size="md">
+                <Trans>Confirm</Trans>
+              </Button>
               <Button
                 variant="text"
                 onPress={() =>
@@ -147,10 +151,7 @@ export default function FlowLogin() {
               >
                 <MdArrowBack {...iconSize("1.2em")} /> <Trans>Cancel</Trans>
               </Button>
-              <Button type="submit" size="md">
-                <Trans>Confirm</Trans>
-              </Button>
-            </Row>
+            </Column>
           </Form>
         </Match>
       </Switch>

@@ -75,8 +75,8 @@ const cards = (): Card[] => [
     body: (
       <>
         <p>
-          The home of the <b>Voices of Freedom</b> community, from the MarkZ
-          Telegram family.
+          You're in the <b>MarkZ Show Community</b>, the new home of Voices of
+          Freedom from Telegram.
         </p>
         <ul>
           <li>Built for members, invite only.</li>
