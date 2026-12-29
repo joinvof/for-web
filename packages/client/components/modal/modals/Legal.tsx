@@ -6,6 +6,7 @@ import { Trans, useLingui } from "@lingui/solid/macro";
 import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
+import { canGetHelp, openGetHelp } from "@revolt/common/lib/help";
 import { Button, Dialog, DialogProps, IconButton } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
@@ -54,6 +55,19 @@ export function LegalModal(props: DialogProps & Modals & { type: "legal" }) {
     page.addEventListener("click", (event) => {
       const link = (event.target as Element).closest?.("a");
       if (!link || link.protocol === "mailto:") return;
+
+      // VOF: the Help pages point here for anything they don't answer
+      if (
+        link.origin === location.origin &&
+        link.pathname === "/get-help" &&
+        canGetHelp()
+      ) {
+        event.preventDefault();
+        // going back closes this; opening sooner would close that window too
+        window.addEventListener("popstate", openGetHelp, { once: true });
+        history.back();
+        return;
+      }
 
       if (
         link.origin !== location.origin ||

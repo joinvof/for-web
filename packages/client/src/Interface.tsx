@@ -27,6 +27,7 @@ import { setRoleColourTheme } from "../components/ui/components/utils/readableCo
 import { AcceptTerms } from "./interface/AcceptTerms";
 import { usePrimarySidebar } from "./interface/channels/text/channelTabsLayout";
 import { FriendRequestAlert } from "./interface/FriendRequestAlert";
+import { GetHelpHost } from "./interface/help/GetHelp";
 import { ModGuideHost } from "./interface/ModGuideButton";
 import { PhoneBar } from "./interface/navigation/PhoneBar";
 import { useRememberPlace } from "./interface/navigation/places";
@@ -151,6 +152,7 @@ const Interface = (props: { children: JSX.Element }) => {
             <WelcomeTour />
             <AcceptTerms />
             <ModGuideHost />
+            <GetHelpHost />
           </Match>
         </Switch>
 

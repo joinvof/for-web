@@ -15,6 +15,7 @@ import { decodeTime, ulid } from "ulid";
 
 import { DraftMessages, Messages } from "@revolt/app";
 import { useClient } from "@revolt/client";
+import { isHelpDesk } from "@revolt/common/lib/help";
 import { Keybind, KeybindAction, createKeybind } from "@revolt/keybinds";
 import { useNavigate, useSmartParams } from "@revolt/routing";
 import { useVoice } from "@revolt/rtc";
@@ -30,6 +31,7 @@ import {
 import { VoiceChannelCallCardMount } from "@revolt/ui/components/features/voice/callCard/VoiceCallCard";
 
 import { HeaderIcon } from "../../common/CommonHeader";
+import { HelpDesk } from "../../help/HelpDesk";
 import { ChannelHeader } from "../ChannelHeader";
 import { ChannelPageProps } from "../ChannelPage";
 
@@ -111,11 +113,14 @@ export function TextChannel(props: ChannelPageProps) {
   // Behind the video nobody reads them, so they stay unread
   const chatCovered = () => onStagePage() && voice.enlarged && !stageChat();
 
+  // VOF: the Help Desk shows tickets instead, and seeing those is enough
+  const seenAll = () => atEnd() || isHelpDesk(props.channel.id);
+
   // Mark channel as read whenever it is marked as unread
   createEffect(
     on(
       // must be at the end of the conversation
-      () => props.channel.unread && atEnd() && !chatCovered(),
+      () => props.channel.unread && seenAll() && !chatCovered(),
       (unread) => {
         if (unread) {
           if (document.hasFocus()) {
@@ -135,7 +140,7 @@ export function TextChannel(props: ChannelPageProps) {
 
   // Mark as read on re-focus
   function onFocus() {
-    if (props.channel.unread && atEnd() && !chatCovered()) {
+    if (props.channel.unread && seenAll() && !chatCovered()) {
       props.channel.ack();
     }
   }
@@ -288,7 +293,14 @@ export function TextChannel(props: ChannelPageProps) {
               <VoiceChannelCallCardMount channel={props.channel} />
             </Show>
 
-            <Show when={stageChat()} fallback={<Chat />}>
+            <Show
+              when={stageChat()}
+              fallback={
+                <Show when={isHelpDesk(props.channel.id)} fallback={<Chat />}>
+                  <HelpDesk channel={props.channel} />
+                </Show>
+              }
+            >
               {(slot) => (
                 <Portal
                   mount={slot()}

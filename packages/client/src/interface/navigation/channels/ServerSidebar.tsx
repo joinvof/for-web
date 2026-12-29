@@ -14,6 +14,7 @@ import type { Channel, Server, ServerFlags } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
 import { getChannelIcon, useDevice } from "@revolt/common";
+import { canGetHelp, openGetHelp, unreadHelp } from "@revolt/common/lib/help";
 import { KeybindAction, createKeybind } from "@revolt/keybinds";
 import { TextWithEmoji } from "@revolt/markdown";
 import { useModals } from "@revolt/modal";
@@ -283,6 +284,19 @@ export const ServerSidebar = (props: Props) => {
               <Trans>All messages</Trans>
             </OverflowingText>
           </MenuButton>
+          <Show when={canGetHelp(props.server.id)}>
+            <MenuButton
+              size="normal"
+              noDrawer
+              alert={unreadHelp() || undefined}
+              icon={<Symbol>support_agent</Symbol>}
+              onClick={openGetHelp}
+            >
+              <OverflowingText>
+                <Trans>Get help</Trans>
+              </OverflowingText>
+            </MenuButton>
+          </Show>
           <Show when={staffCategory() || hasModGuide(props.server.id)}>
             <StaffSection>
               <Show

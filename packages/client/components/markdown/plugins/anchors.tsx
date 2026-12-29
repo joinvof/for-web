@@ -7,6 +7,7 @@ import { cva } from "styled-system/css";
 import { MessageContextMenu, useMessage } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { getChannelIcon } from "@revolt/common/lib/channels";
+import { openGetHelp } from "@revolt/common/lib/help";
 import { shouldOpenReader } from "@revolt/common/lib/reader";
 import { DefaultHost, useInstance } from "@revolt/instance";
 import { useModals } from "@revolt/modal";
@@ -54,13 +55,14 @@ function inAppScope(link: URL, root: string): boolean {
   return (
     [
       root,
+      location.origin,
       "https://stoat.chat",
       "https://beta.stoat.chat",
       "https://old.stoat.chat",
       "https://revolt.chat",
       "https://app.revolt.chat",
     ].includes(link.origin) &&
-    /\/(i|app|home|pwa|dev|invite|bot|friends|server|channel)\/?/.test(
+    /\/(i|app|home|pwa|dev|invite|bot|friends|get-help|server|channel)\/?/.test(
       link.pathname,
     )
   );
@@ -235,6 +237,17 @@ export function RenderAnchor(
             disabled={localProps.disabled}
             href={internalUrl()}
             title={localProps.title ?? localProps.href}
+            onClick={(event) => {
+              // VOF: opens on top of this room, so there's nowhere to go
+              if (
+                url.pathname !== "/get-help" ||
+                event.ctrlKey ||
+                event.metaKey
+              )
+                return;
+              event.preventDefault();
+              openGetHelp();
+            }}
           />
         );
       }

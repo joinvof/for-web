@@ -24,6 +24,7 @@ import FlowVerify from "@revolt/auth/src/flows/FlowVerify";
 import FlowWelcome from "@revolt/auth/src/flows/FlowWelcome";
 import { ClientContext, SoundContext, useClient } from "@revolt/client";
 import { DeviceContext } from "@revolt/common";
+import { openGetHelp } from "@revolt/common/lib/help";
 import { I18nProvider } from "@revolt/i18n";
 import { InstanceContext } from "@revolt/instance";
 import { KeybindContext } from "@revolt/keybinds";
@@ -70,6 +71,16 @@ function SettingsRedirect() {
   const { openModal } = useModals();
 
   onMount(() => openModal({ type: "settings", config: "user" }));
+  return <PWARedirect />;
+}
+
+/**
+ * VOF: open Get help and redirect to last active path. The bot links here when
+ * staff have answered.
+ */
+function GetHelpRedirect() {
+  // after the check at start-up, which would close the window again
+  onMount(() => setTimeout(openGetHelp));
   return <PWARedirect />;
 }
 
@@ -162,6 +173,7 @@ const routes = () => (
       <Route path="/dev" component={DevelopmentPage} />
       <Route path="/discover/*" component={Discover} />
       <Route path="/settings" component={SettingsRedirect} />
+      <Route path="/get-help" component={GetHelpRedirect} />
       <Route path="/invite/:code" component={InviteRedirect} />
       <Route path="/bot/:code" component={BotRedirect} />
       <Route path="/friends" component={Friends} />
