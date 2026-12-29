@@ -28,6 +28,7 @@ import MdPersonAdd from "@material-design-icons/svg/outlined/person_add.svg?comp
 import MdSettings from "@material-design-icons/svg/outlined/settings.svg?component-solid";
 
 import MdKeep from "../../svg/keep.svg?component-solid";
+import { ModGuideIcon } from "../ModGuideButton";
 import { HeaderIcon } from "../common/CommonHeader";
 
 import { canIHasSidebar, SidebarState } from "./text/TextChannel";
@@ -213,6 +214,8 @@ export function ChannelHeader(props: Props) {
           <MdPersonAdd />
         </Button>
       </Show>
+
+      <ModGuideIcon serverId={props.channel.serverId} />
 
       <Show when={props.sidebarState}>
         <IconButton
