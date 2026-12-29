@@ -22,6 +22,7 @@ import {
   checkFriendInvites,
   friendInvitesStatus,
 } from "@revolt/common/lib/friendInvites";
+import { canGetHelp, openGetHelp, unreadHelp } from "@revolt/common/lib/help";
 import { useInstance } from "@revolt/instance";
 import { KeybindAction, createKeybind } from "@revolt/keybinds";
 import { useModals } from "@revolt/modal";
@@ -473,6 +474,14 @@ export const ServerList = (props: Props) => {
       <Shadow>
         <div />
       </Shadow>
+      <Show when={canGetHelp()}>
+        <PlaceButton
+          icon="support_agent"
+          label={t`Get help`}
+          count={unreadHelp()}
+          onClick={openGetHelp}
+        />
+      </Show>
       <Show when={showInvite()}>
         <Tooltip placement="right" content={t`Invite a friend`}>
           <a

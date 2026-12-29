@@ -30,7 +30,9 @@ import type { ChangelogResponse } from "./modals/Changelog";
 import { CropProcessOptions } from "./modals/CropProcess";
 
 /** VOF: pages in public/legal that open in a pop-up */
-export type LegalPath = `/legal/${"terms" | "privacy" | "help"}.html`;
+export type LegalPath =
+  | `/legal/${"terms" | "privacy" | "help"}.html`
+  | `/legal/guides/${string}.html#${string}`;
 
 export type Modals =
   | {

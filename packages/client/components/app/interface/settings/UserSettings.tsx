@@ -6,6 +6,7 @@ import { css } from "styled-system/css";
 
 import { useClient, useClientLifecycle } from "@revolt/client";
 import { friendInvitesStatus } from "@revolt/common/lib/friendInvites";
+import { canGetHelp, openGetHelp } from "@revolt/common/lib/help";
 import { useInstance } from "@revolt/instance";
 import { useUser } from "@revolt/markdown/users";
 import { useModals } from "@revolt/modal";
@@ -322,6 +323,15 @@ const Config: SettingsConfiguration<{ server: Server }> = {
               title: <Trans>Invite a friend</Trans>,
               onClick() {
                 openModal({ type: "invite_friend" });
+              },
+            },
+            {
+              id: "get_help",
+              hidden: !canGetHelp(),
+              icon: <Symbol size={20}>support_agent</Symbol>,
+              title: <Trans>Get help</Trans>,
+              onClick() {
+                openGetHelp();
               },
             },
             {
