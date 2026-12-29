@@ -14,16 +14,9 @@ import type { Server } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
 import { useClient } from "@revolt/client";
-import { useDevice } from "@revolt/common";
 import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
-import {
-  Button,
-  IconButton,
-  MenuButton,
-  OverflowingText,
-  Tooltip,
-} from "@revolt/ui";
+import { Button, MenuButton, OverflowingText } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { setAllOpen } from "./channels/text/allFeed";
@@ -87,42 +80,32 @@ export function ModGuideHost() {
 }
 
 /**
- * VOF: opens the guide from the top of the room list
+ * VOF: whether this person has a guide for this server
+ */
+export const hasModGuide = (serverId?: string) =>
+  !!serverId && guide()?.server === serverId;
+
+/**
+ * VOF: opens the guide
+ */
+export const openModGuide = () => setOpen(true);
+
+/**
+ * VOF: opens the guide from the staff section of the room list
  */
 export function ModGuideButton(props: { server: Server }) {
   return (
-    <Show when={guide()?.server === props.server.id}>
+    <Show when={hasModGuide(props.server.id)}>
       <MenuButton
         size="normal"
         noDrawer
         icon={<Symbol>shield_person</Symbol>}
-        onClick={() => setOpen(true)}
+        onClick={openModGuide}
       >
         <OverflowingText>
           <Trans>Mod Guide</Trans>
         </OverflowingText>
       </MenuButton>
-    </Show>
-  );
-}
-
-/**
- * VOF: the same, as an icon above a room. The room list is often closed on
- * computers; phones have no space for it.
- */
-export function ModGuideIcon(props: { serverId?: string }) {
-  const { t } = useLingui();
-  const { layout } = useDevice();
-
-  return (
-    <Show when={layout() !== "phone" && guide()?.server === props.serverId}>
-      <Show when={guide()}>
-        <Tooltip placement="bottom" content={t`Mod Guide`}>
-          <IconButton onPress={() => setOpen(true)} aria-label={t`Mod Guide`}>
-            <Symbol>shield_person</Symbol>
-          </IconButton>
-        </Tooltip>
-      </Show>
     </Show>
   );
 }

@@ -41,14 +41,17 @@ import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import MdChevronRight from "@material-design-icons/svg/filled/chevron_right.svg?component-solid";
 import MdSettings from "@material-symbols/svg-400/outlined/settings-fill.svg?component-solid";
 
-import { ModGuideButton } from "../../ModGuideButton";
+import { ModGuideButton, hasModGuide } from "../../ModGuideButton";
 import { allOpen, setAllOpen } from "../../channels/text/allFeed";
 
 import { SidebarBase } from "./common";
 import {
   OrderedCategory,
   applyChannelOrdering,
+  isStaffCategory,
   orderedCategories,
+  placeStaffCategory,
+  seesStaffSection,
 } from "./ordering";
 
 interface Props {
@@ -117,9 +120,12 @@ export const ServerSidebar = (props: Props) => {
       props.server.channels.map((channel) => [channel.id, channel]),
     );
 
-    return orderedCategories(
-      props.server.categories,
-      props.server.channels.map((channel) => channel.id),
+    return placeStaffCategory(
+      orderedCategories(
+        props.server.categories,
+        props.server.channels.map((channel) => channel.id),
+      ),
+      seesStaffSection(props.server),
     ).map((category) => ({
       ...category,
       channels: category.channelIds
@@ -127,6 +133,8 @@ export const ServerSidebar = (props: Props) => {
         .filter((channel) => channel),
     }));
   });
+
+  const staffCategory = () => categories().find(isStaffCategory);
 
   // TODO: this does not filter visible channels at the moment because the state for categories is not stored anywhere
   /** Gets a list of channels that are currently not hidden inside a closed category */
@@ -184,7 +192,8 @@ export const ServerSidebar = (props: Props) => {
       const ids = event.ids.filter((id) => id !== "default");
 
       props.server.edit({
-        categories: ["default", ...ids]
+        // the staff section isn't among the ones that can be dragged
+        categories: [staffCategory()?.id, "default", ...ids]
           .map((id) => categories().find((category) => category.id === id)!)
           .filter((category) => category)
           .map(({ id, title, channelIds }) => ({
@@ -274,7 +283,28 @@ export const ServerSidebar = (props: Props) => {
               <Trans>All messages</Trans>
             </OverflowingText>
           </MenuButton>
-          <ModGuideButton server={props.server} />
+          <Show when={staffCategory() || hasModGuide(props.server.id)}>
+            <StaffSection>
+              <Show
+                when={staffCategory()}
+                fallback={<ModGuideButton server={props.server} />}
+              >
+                {(category) => (
+                  <Category
+                    server={props.server}
+                    category={category()}
+                    channelId={props.channelId}
+                    menuGenerator={props.menuGenerator}
+                    dragDisabled={() => true}
+                    setDragDisabled={() => void 0}
+                    noOrdering={noOrdering}
+                    handleOrdering={handleOrdering}
+                    first={<ModGuideButton server={props.server} />}
+                  />
+                )}
+              </Show>
+            </StaffSection>
+          </Show>
           <Show
             when={categories().find((category) => category.id === "default")}
           >
@@ -298,7 +328,10 @@ export const ServerSidebar = (props: Props) => {
             //TODO - No channel ordering on mobile due to usability issue
             //Consider adding a way to enable reordering with dragHandles in server settings
             disabled={isMobile || hasCoarsePointer || noOrdering()}
-            items={categories().filter((category) => category.id !== "default")}
+            items={categories().filter(
+              (category) =>
+                category.id !== "default" && category !== staffCategory(),
+            )}
             onChange={(ids) => handleOrdering({ type: "categories", ids })}
           >
             {(entry) => (
@@ -319,6 +352,24 @@ export const ServerSidebar = (props: Props) => {
     </SidebarBase>
   );
 };
+
+/**
+ * VOF: sets the staff rooms and tools apart from the members' rooms
+ */
+const StaffSection = styled("div", {
+  base: {
+    marginBlock: "var(--gap-sm)",
+    marginInline: "var(--gap-sm)",
+    overflow: "hidden",
+    borderRadius: "var(--borderRadius-lg)",
+    border:
+      "1px solid color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent)",
+    paddingTop: "var(--gap-sm)",
+    background:
+      "color-mix(in srgb, var(--md-sys-color-primary) 8%, var(--md-sys-color-surface-container-low))",
+    "& > div": { background: "transparent" },
+  },
+});
 
 const ChannelList = styled("div", {
   base: {
@@ -406,6 +457,10 @@ function Category(
   } & Pick<Props, "menuGenerator"> & {
       dragDisabled: Accessor<boolean>;
       setDragDisabled: (value: boolean) => void;
+      /**
+       * Shown above the rooms while the category is open
+       */
+      first?: JSX.Element;
     },
 ) {
   const state = useState();
@@ -438,6 +493,7 @@ function Category(
           </CategoryBase>
         </div>
       </Show>
+      <Show when={isOpen()}>{props.first}</Show>
       <Draggable
         dropIndicator
         type="channels"

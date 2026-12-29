@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 
-import { applyChannelOrdering, orderedCategories } from "./ordering";
+import {
+  applyChannelOrdering,
+  isStaffCategory,
+  orderedCategories,
+  placeStaffCategory,
+} from "./ordering";
 
 describe("orderedCategories", () => {
   const category = (id: string, channels: string[]) => ({
@@ -55,6 +60,36 @@ describe("orderedCategories", () => {
     expect(orderedCategories(undefined, [])).toEqual([
       { id: "default", title: "Default", channelIds: [] },
     ]);
+  });
+});
+
+describe("placeStaffCategory", () => {
+  const list = [
+    { id: "default", title: "Default", channelIds: ["a"] },
+    { id: "news", title: "News", channelIds: ["b"] },
+    { id: "s", title: "\u{1F6E1}\uFE0F Staff", channelIds: ["alerts", "bugs"] },
+  ];
+
+  test("staff see it first, with nothing else changed", () => {
+    expect(placeStaffCategory(list, true)).toEqual([list[2], list[0], list[1]]);
+  });
+
+  test("others see no staff category, but keep a room they were let into", () => {
+    expect(placeStaffCategory(list, false)).toEqual([
+      { id: "default", title: "Default", channelIds: ["alerts", "bugs", "a"] },
+      list[1],
+    ]);
+  });
+
+  test("changes nothing without one", () => {
+    expect(placeStaffCategory(list.slice(0, 2), false)).toEqual(
+      list.slice(0, 2),
+    );
+  });
+
+  test("only goes by the exact name", () => {
+    expect(isStaffCategory({ title: "STAFF" })).toBe(true);
+    expect(isStaffCategory({ title: "Meet the Staff" })).toBe(false);
   });
 });
 

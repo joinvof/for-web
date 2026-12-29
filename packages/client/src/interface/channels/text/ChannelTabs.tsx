@@ -15,9 +15,16 @@ import { ulid } from "ulid";
 import { ChannelContextMenu } from "@revolt/app";
 import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
+import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { floating } from "@revolt/ui/directives";
 
-import { orderedCategories } from "../../navigation/channels/ordering";
+import { hasModGuide, openModGuide } from "../../ModGuideButton";
+import {
+  isStaffCategory,
+  orderedCategories,
+  placeStaffCategory,
+  seesStaffSection,
+} from "../../navigation/channels/ordering";
 
 import { allOpen, setAllOpen } from "./allFeed";
 import { usePrimarySidebar } from "./channelTabsLayout";
@@ -31,6 +38,11 @@ const SIDE_KEY = "VOF_CHANNEL_TABS_SIDE";
  * Layout key for showing the admin pin buttons
  */
 const EDIT_PINS_KEY = "VOF_CHANNEL_TABS_EDIT_PINS";
+
+/**
+ * Layout key remembering whether the staff box among the tabs is open
+ */
+const STAFF_KEY = "VOF_CHANNEL_TABS_STAFF";
 
 /**
  * Channels in a category named "Pinned" are pinned for everyone
@@ -169,12 +181,13 @@ export function ChannelTabs(props: {
     state.layout.toggleSectionState(EDIT_PINS_KEY, false);
 
   /**
+   * VOF: staff get their own rooms in a box of their own, in server order.
    * Pinned channels (those in a category named "Pinned") stay first in server order, the same for everyone. The rest
    * follow with the most recently active channel on top, like Telegram.
    */
   const groups = createMemo(() => {
     const server = props.channel.server;
-    if (!server) return { pinned: [], recent: [] };
+    if (!server) return { pinned: [], recent: [], staff: [] };
 
     const byId = new Map(server.channels.map((ch) => [ch.id, ch]));
     const pick = (ids: string[]) =>
@@ -182,10 +195,14 @@ export function ChannelTabs(props: {
         .map((id) => byId.get(id))
         .filter((ch): ch is Channel => !!ch && ch.type === "TextChannel");
 
-    const categories = orderedCategories(
-      server.categories,
-      server.channels.map((ch) => ch.id),
+    const categories = placeStaffCategory(
+      orderedCategories(
+        server.categories,
+        server.channels.map((ch) => ch.id),
+      ),
+      seesStaffSection(server),
     );
+    const staffCategory = categories.find(isStaffCategory);
 
     const pinned = pick(
       categories
@@ -194,7 +211,9 @@ export function ChannelTabs(props: {
     );
     const recent = pick(
       categories
-        .filter((category) => !isPinned(category.title))
+        .filter(
+          (category) => !isPinned(category.title) && category !== staffCategory,
+        )
         .flatMap((category) => category.channelIds),
     )
       .map((ch, index) => ({ ch, index }))
@@ -209,10 +228,35 @@ export function ChannelTabs(props: {
       })
       .map(({ ch }) => ch);
 
-    return { pinned, recent };
+    return {
+      pinned,
+      recent,
+      staff: pick(staffCategory?.channelIds ?? []),
+    };
   });
 
-  const count = () => groups().pinned.length + groups().recent.length;
+  const hasGuide = () => hasModGuide(props.channel.serverId);
+
+  // folded until opened, since the whole box would push the other rooms away
+  const staffOpen = () => state.layout.getSectionState(STAFF_KEY, false);
+  const toggleStaff = () => state.layout.toggleSectionState(STAFF_KEY, false);
+
+  /** Folded, the box only keeps the room being read */
+  const staffTabs = () =>
+    staffOpen()
+      ? groups().staff
+      : groups().staff.filter((ch) => ch.id === props.channel.id);
+
+  /** Staff rooms with something new, out of view because the box is folded */
+  const staffWaiting = () =>
+    staffOpen()
+      ? []
+      : groups().staff.filter((ch) => ch.id !== props.channel.id && ch.unread);
+  const staffMentions = () =>
+    staffWaiting().reduce((sum, ch) => sum + (ch.mentions?.size ?? 0), 0);
+
+  const count = () =>
+    groups().staff.length + groups().pinned.length + groups().recent.length;
 
   // keep the selected tab in view
   createEffect(
@@ -232,7 +276,12 @@ export function ChannelTabs(props: {
   createEffect(
     on(
       () =>
-        [...groups().pinned, ...groups().recent].map((ch) => ch.name).join(),
+        [
+          hasGuide(),
+          ...[...staffTabs(), ...groups().pinned, ...groups().recent].map(
+            (ch) => ch.name,
+          ),
+        ].join(),
       () => requestAnimationFrame(measure),
     ),
   );
@@ -264,7 +313,7 @@ export function ChannelTabs(props: {
     server.edit({ categories });
   };
 
-  const renderTab = (ch: Channel) => (
+  const renderTab = (ch: Channel, staff = false) => (
     <Tab
       role="tab"
       type="button"
@@ -307,7 +356,7 @@ export function ChannelTabs(props: {
           </>
         )}
       </Show>
-      <Show when={canPin() && editingPins()}>
+      <Show when={canPin() && editingPins() && !staff}>
         <PinButton
           role="button"
           tabIndex={-1}
@@ -446,6 +495,58 @@ export function ChannelTabs(props: {
             </Emoji>
             <Name class="vof-tab-name">All</Name>
           </Tab>
+          <Show when={groups().staff.length || hasGuide()}>
+            <Staff placement={props.placement} aria-label="Staff">
+              <Tab
+                type="button"
+                placement={props.placement}
+                aria-expanded={staffOpen()}
+                title={staffOpen() ? "Hide staff rooms" : "Show staff rooms"}
+                onClick={toggleStaff}
+              >
+                <StaffLabel>
+                  Staff
+                  <Chevron
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                    // points at the rooms while they are folded away
+                    data-side={props.placement === "side" ? "" : undefined}
+                    data-open={staffOpen() ? "" : undefined}
+                  >
+                    <path
+                      d="M9 5l7 7-7 7"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3"
+                    />
+                  </Chevron>
+                </StaffLabel>
+                <Show when={staffWaiting().length}>
+                  <Show
+                    when={staffMentions()}
+                    fallback={<Dot aria-label="unread" />}
+                  >
+                    <Count>{staffMentions()}</Count>
+                  </Show>
+                </Show>
+              </Tab>
+              <Show when={staffOpen() && hasGuide()}>
+                <Tab
+                  type="button"
+                  placement={props.placement}
+                  onClick={openModGuide}
+                >
+                  <Emoji placement={props.placement}>
+                    <Symbol size={props.placement === "side" ? 24 : 18}>
+                      shield_person
+                    </Symbol>
+                  </Emoji>
+                  <Name class="vof-tab-name">Mod Guide</Name>
+                </Tab>
+              </Show>
+              <For each={staffTabs()}>{(ch) => renderTab(ch, true)}</For>
+            </Staff>
+          </Show>
           <Show when={groups().pinned.length}>
             <Pinned placement={props.placement} aria-label="Pinned channels">
               <PinMark aria-hidden>
@@ -456,10 +557,10 @@ export function ChannelTabs(props: {
                   />
                 </svg>
               </PinMark>
-              <For each={groups().pinned}>{renderTab}</For>
+              <For each={groups().pinned}>{(ch) => renderTab(ch)}</For>
             </Pinned>
           </Show>
-          <For each={groups().recent}>{renderTab}</For>
+          <For each={groups().recent}>{(ch) => renderTab(ch)}</For>
         </List>
         <Show when={moreAfter()}>
           <PageArrow
@@ -747,6 +848,50 @@ const Pinned = styled("div", {
         marginBottom: "6px",
       },
     },
+  },
+});
+
+/**
+ * VOF: box around the staff rooms and tools
+ */
+const Staff = styled("div", {
+  base: {
+    flexShrink: 0,
+    display: "flex",
+    gap: "2px",
+    borderRadius: "var(--borderRadius-lg)",
+    border:
+      "1px solid color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent)",
+    background:
+      "color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent)",
+  },
+  variants: {
+    placement: {
+      top: { marginBlock: "4px", marginInline: "4px 6px" },
+      side: { flexDirection: "column", marginBlock: "4px 6px" },
+    },
+  },
+});
+
+const StaffLabel = styled("span", {
+  base: {
+    display: "flex",
+    alignItems: "center",
+    gap: "3px",
+    fontWeight: 700,
+    color: "var(--md-sys-color-primary)",
+  },
+});
+
+const Chevron = styled("svg", {
+  base: {
+    flexShrink: 0,
+    width: "14px",
+    height: "14px",
+    transition: "transform 0.15s",
+    "&[data-open]": { transform: "rotate(180deg)" },
+    "&[data-side]": { transform: "rotate(90deg)" },
+    "&[data-side][data-open]": { transform: "rotate(-90deg)" },
   },
 });
 
