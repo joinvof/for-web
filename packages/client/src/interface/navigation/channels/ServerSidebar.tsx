@@ -41,6 +41,7 @@ import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import MdChevronRight from "@material-design-icons/svg/filled/chevron_right.svg?component-solid";
 import MdSettings from "@material-symbols/svg-400/outlined/settings-fill.svg?component-solid";
 
+import { ModGuideButton } from "../../ModGuideButton";
 import { allOpen, setAllOpen } from "../../channels/text/allFeed";
 
 import { SidebarBase } from "./common";
@@ -273,6 +274,7 @@ export const ServerSidebar = (props: Props) => {
               <Trans>All messages</Trans>
             </OverflowingText>
           </MenuButton>
+          <ModGuideButton server={props.server} />
           <Show
             when={categories().find((category) => category.id === "default")}
           >
