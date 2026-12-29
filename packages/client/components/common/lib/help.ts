@@ -75,6 +75,8 @@ export interface DeskSummary {
   level: "mods" | "admins";
   /** Moderators can't see this one */
   hidden: boolean;
+  /** Kept as evidence: never deleted, and nobody can open its pictures */
+  kept?: boolean;
   urgent: boolean;
   by: HelpPerson;
   claimedBy: HelpPerson | null;
@@ -92,6 +94,8 @@ export interface DeskSummary {
 
 export interface DeskTicket extends DeskSummary {
   admin: boolean;
+  /** How many pictures are locked away, when it's kept as evidence */
+  lockedPictures?: number;
   member: {
     here: boolean;
     joinedAt: number;
@@ -214,7 +218,9 @@ export type DeskAction =
   | "solve"
   | "reopen"
   | "pass"
-  | "back";
+  | "back"
+  | "keep"
+  | "unkeep";
 export const deskAction = (
   auth: Auth,
   id: number,

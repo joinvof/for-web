@@ -23,6 +23,7 @@ import {
   type DeskOverview,
   type DeskSummary,
   type DeskTicket,
+  HelpRefusal,
   deskAction,
   fetchDesk,
   fetchDeskTicket,
@@ -250,7 +251,12 @@ function TicketRow(props: {
 function Pills(props: { ticket: DeskSummary }) {
   return (
     <>
-      <Show when={props.ticket.level === "admins"}>
+      <Show when={props.ticket.kept}>
+        <Pill tone="now">
+          <Trans>Evidence</Trans>
+        </Pill>
+      </Show>
+      <Show when={props.ticket.level === "admins" && !props.ticket.kept}>
         <Pill tone="now">
           <Trans>Admins</Trans>
         </Pill>
@@ -297,6 +303,7 @@ function OneTicket(props: {
   const [writing, setWriting] = createSignal<"reply" | "note" | "pass">(
     "reply",
   );
+  const [askKeep, setAskKeep] = createSignal(false);
   const [fill, setFill] = createSignal<{ text: string }>();
   let gone = false;
   onCleanup(() => (gone = true));
@@ -311,6 +318,8 @@ function OneTicket(props: {
       show((await fetchDeskTicket(auth(), props.id)).ticket);
       setProblem("");
     } catch (err) {
+      // deleted, or not ours to see any more
+      if (err instanceof HelpRefusal) setTicket();
       setProblem((err as Error).message);
     }
   }
@@ -442,9 +451,82 @@ function OneTicket(props: {
                     <Trans>Give back to moderators</Trans>
                   </Button>
                 </Show>
+                {/* "kept" is missing if the service is older than the app */}
+                <Show when={now().admin && now().kept !== undefined}>
+                  <Button
+                    size="sm"
+                    variant="text"
+                    isDisabled={busy()}
+                    onPress={() => setAskKeep((is) => !is)}
+                  >
+                    <Show
+                      when={now().kept}
+                      fallback={<Trans>Keep as evidence</Trans>}
+                    >
+                      <Trans>Stop keeping</Trans>
+                    </Show>
+                  </Button>
+                </Show>
               </Actions>
 
-              <Show when={now().hidden}>
+              <Show when={askKeep()}>
+                <Card>
+                  <p>
+                    <Show
+                      when={now().kept}
+                      fallback={
+                        <Trans>
+                          <strong>Keep this as evidence?</strong> It won't be
+                          deleted, even if the member solves it or deletes their
+                          account. Only admins will see it, and nobody can open
+                          its pictures, not even you.
+                        </Trans>
+                      }
+                    >
+                      <Trans>
+                        <strong>Stop keeping this?</strong> Its pictures open
+                        again, and it's deleted like any other ticket. If it was
+                        solved more than 90 days ago, that happens right away.
+                      </Trans>
+                    </Show>
+                  </p>
+                  <Actions>
+                    <Button
+                      size="sm"
+                      isDisabled={busy()}
+                      onPress={async () => {
+                        await press(now().kept ? "unkeep" : "keep");
+                        setAskKeep(false);
+                      }}
+                    >
+                      <Show
+                        when={now().kept}
+                        fallback={<Trans>Yes, keep it</Trans>}
+                      >
+                        <Trans>Yes, stop keeping it</Trans>
+                      </Show>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="text"
+                      onPress={() => setAskKeep(false)}
+                    >
+                      <Trans>Cancel</Trans>
+                    </Button>
+                  </Actions>
+                </Card>
+              </Show>
+
+              <Show when={now().kept}>
+                <Small>
+                  <Trans>
+                    Kept as evidence. Only admins can see this ticket, and it's
+                    never deleted. Pictures locked away: {now().lockedPictures}
+                  </Trans>
+                </Small>
+              </Show>
+
+              <Show when={now().hidden && !now().kept}>
                 <Small>
                   <Trans>
                     Only admins can see this ticket. Moderators only see that
