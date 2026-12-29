@@ -644,15 +644,20 @@ class Voice {
     try {
       const room = this.room();
       if (!room) throw "invalid state";
-      if (this.stage()) {
-        // Never opens the microphone on a stage, unless that was the button
-        if (this.canTalk)
-          await room.localParticipant.setMicrophoneEnabled(!!fromMute);
-      } else {
-        await room.localParticipant.setMicrophoneEnabled(
-          (this.#settings.micOn || !!fromMute) &&
-            !room.localParticipant.isMicrophoneEnabled,
-        );
+      try {
+        if (this.stage()) {
+          // Never opens the microphone on a stage, unless that was the button
+          if (this.canTalk)
+            await room.localParticipant.setMicrophoneEnabled(!!fromMute);
+        } else {
+          await room.localParticipant.setMicrophoneEnabled(
+            (this.#settings.micOn || !!fromMute) &&
+              !room.localParticipant.isMicrophoneEnabled,
+          );
+        }
+      } catch (e) {
+        // A blocked microphone is no reason to keep someone from listening
+        this.onDeviceErr("microphone", e);
       }
 
       this.#settings.deafen = !this.#settings.deafen;
@@ -690,7 +695,7 @@ class Voice {
         this.sound.playSound("mute");
       }
     } catch (e) {
-      this.onErr(e);
+      this.onDeviceErr("microphone", e);
     }
   }
 
@@ -704,7 +709,7 @@ class Voice {
 
       this.#setVideo(room.localParticipant.isCameraEnabled);
     } catch (e) {
-      this.onErr(e);
+      this.onDeviceErr("camera", e);
     }
   }
 
@@ -1001,6 +1006,22 @@ class Voice {
   get canTalk() {
     const people = this.stage();
     return people ? onStage(people.me) : this.speakingPermission;
+  }
+
+  /**
+   * The browser wouldn't give us the microphone or camera. Say what to do about
+   * it, or the button seems to do nothing.
+   */
+  private onDeviceErr(device: "microphone" | "camera", e: unknown) {
+    const problem = (
+      {
+        NotAllowedError: "blocked",
+        NotFoundError: "missing",
+        NotReadableError: "busy",
+      } as const
+    )[(e as Error)?.name];
+    if (problem) this.openModal({ type: "device_problem", device, problem });
+    else this.onErr(e);
   }
 
   private onErr(e: unknown) {

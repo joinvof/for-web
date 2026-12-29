@@ -170,6 +170,11 @@ export type Modals =
       emoji: Emoji;
     }
   | {
+      type: "device_problem";
+      device: "microphone" | "camera";
+      problem: "blocked" | "missing" | "busy";
+    }
+  | {
       type: "error2";
       error: unknown;
     }
