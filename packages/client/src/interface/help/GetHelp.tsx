@@ -12,6 +12,7 @@ import {
 import { Portal } from "solid-js/web";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
+import { useNavigate } from "@solidjs/router";
 import type { Message } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
@@ -32,7 +33,9 @@ import {
   replyToTicket,
   resetHelp,
 } from "@revolt/common/lib/help";
+import { useModals } from "@revolt/modal";
 import { LegalLink } from "@revolt/modal/LegalLink";
+import { useState } from "@revolt/state";
 import { Button, IconButton } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
@@ -243,6 +246,7 @@ function HelpWindow(props: { check: () => Promise<void> }) {
               <Switch>
                 <Match when={page().at === "list"}>
                   <Safety />
+                  <NotHere />
                   <Button
                     isDisabled={openCount() >= helpOverview()!.maxOpen}
                     onPress={() => setPage({ at: "topics" })}
@@ -282,6 +286,7 @@ function HelpWindow(props: { check: () => Promise<void> }) {
 
                 <Match when={page().at === "topics"}>
                   <Safety />
+                  <NotHere />
                   <Heading>
                     <Trans>What do you need help with?</Trans>
                   </Heading>
@@ -316,6 +321,9 @@ function HelpWindow(props: { check: () => Promise<void> }) {
                             )}
                           </For>
                         </Card>
+                      </Show>
+                      <Show when={chosen === "other"}>
+                        <NotHere />
                       </Show>
                       <Show when={chosen === "person"}>
                         <Card>
@@ -478,6 +486,54 @@ function Safety() {
         </Trans>
       </p>
     </SafetyBox>
+  );
+}
+
+/** What staff don't answer, with the room where people do talk about it */
+function NotHere() {
+  const client = useClient();
+  const navigate = useNavigate();
+  const { closeAll } = useModals();
+  const state = useState();
+  const room = () =>
+    client()
+      .servers.get(helpOverview()!.server)
+      ?.channels.find((channel) => /\bRV Discussion\b/i.test(channel.name));
+
+  function go() {
+    const path = room()!.path;
+    // closing the window goes back one page, so leave after that
+    window.addEventListener(
+      "popstate",
+      () => {
+        closeAll(); // Settings may be open under it
+        navigate(path);
+        state.appDrawer()?.setShown(true); // on phones: show the room, not the list
+      },
+      { once: true },
+    );
+    history.back();
+  }
+
+  return (
+    <Card>
+      <p>
+        <Trans>
+          <strong>
+            Get help is for problems with VOF, your account or your safety.
+          </strong>{" "}
+          Staff can't answer RV, currency or investment questions here.
+        </Trans>
+      </p>
+      <Show when={room()}>
+        <Button size="sm" variant="text" onPress={go}>
+          <Trans>Go to RV Discussion</Trans>
+          <Symbol size={18} marginInlineStart="6px">
+            arrow_forward
+          </Symbol>
+        </Button>
+      </Show>
+    </Card>
   );
 }
 
