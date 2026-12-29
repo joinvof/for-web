@@ -268,6 +268,8 @@ const Container = styled("div", {
   base: {
     paddingRight: "var(--gap-md)",
     width: "var(--layout-width-channel-sidebar)",
+
+    _phone: { width: "100%" },
   },
 });
 

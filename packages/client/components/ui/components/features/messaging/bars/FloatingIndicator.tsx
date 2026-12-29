@@ -29,6 +29,12 @@ export const FloatingIndicator = styled("div", {
     backgroundColor:
       "color-mix(in srgb, var(--md-sys-color-primary) 55%, transparent)",
 
+    // VOF: always over message text on phones, so let less of it through
+    _phone: {
+      backgroundColor:
+        "color-mix(in srgb, var(--md-sys-color-primary) 92%, transparent)",
+    },
+
     animation: "slideIn 340ms cubic-bezier(0.2, 0.9, 0.5, 1.16) forwards",
   },
   variants: {

@@ -61,6 +61,9 @@ export function scrollable(
   const props = accessor();
   if (!props) return;
 
+  // VOF: a finger never hovers, so with a touchscreen it must always scroll
+  const showOnHover = props.showOnHover && !navigator.maxTouchPoints;
+
   if (props.offsetTop) {
     el.style.paddingTop = props.offsetTop + "px";
   }
@@ -68,7 +71,7 @@ export function scrollable(
   el.classList.add(
     ...scrollableStyles({
       direction: props.direction,
-      showOnHover: props.showOnHover,
+      showOnHover,
     }).split(" "),
   );
 
@@ -76,7 +79,7 @@ export function scrollable(
     props.class.split(" ").forEach((cls) => el.classList.add(cls));
   }
 
-  if (props.showOnHover) {
+  if (showOnHover) {
     const showClass = hoverStyles({ direction: props.direction }).split(" ");
 
     /**
