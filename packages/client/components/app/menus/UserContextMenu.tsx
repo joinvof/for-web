@@ -261,7 +261,7 @@ export function UserContextMenu(props: {
   function canClearStatus() {
     return (
       !props.user.self &&
-      (!!client().user?.privileged || canTimeout()) &&
+      (!!client().user?.privileged || canModerate()) &&
       (!!props.user.status?.text || !props.user.online)
     );
   }
@@ -330,9 +330,19 @@ export function UserContextMenu(props: {
   }
 
   /**
-   * Whether the user can timeout this member
+   * VOF: bots are for admins only. Of the staff roles, only ADMIN can ban, so that is
+   * how we tell. VOF Guard has the final say (staffActionReason in its server.mjs).
    */
-  function canTimeout() {
+  function isLockedBot() {
+    return (
+      !!props.user.bot && !props.member?.server?.havePermission("BanMembers")
+    );
+  }
+
+  /**
+   * Whether the user is a moderator who outranks this member
+   */
+  function canModerate() {
     return (
       !props.user.self &&
       props.member?.server?.havePermission("TimeoutMembers") &&
@@ -341,11 +351,19 @@ export function UserContextMenu(props: {
   }
 
   /**
+   * Whether the user can timeout this member
+   */
+  function canTimeout() {
+    return canModerate() && !isLockedBot();
+  }
+
+  /**
    * Whether the user can kick this member
    */
   function canKick() {
     return (
       !props.user.self &&
+      !isLockedBot() &&
       props.member?.server?.havePermission("KickMembers") &&
       props.member.inferiorTo(props.member.server.member!)
     );
