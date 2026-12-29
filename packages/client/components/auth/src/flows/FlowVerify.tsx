@@ -88,8 +88,17 @@ export default function FlowVerify() {
         </FlowTitle>
       </Match>
       <Match when={state().state === "error"}>
-        <FlowTitle>
-          <Trans>Failed to verify!</Trans>
+        <FlowTitle
+          subtitle={
+            <Trans>
+              This link has already been used or has run out. If you tapped it
+              before, your account is probably verified already: try logging in.
+              If login says your email isn't verified, tap Resend verification
+              for a new link.
+            </Trans>
+          }
+        >
+          <Trans>This link didn't work</Trans>
         </FlowTitle>
         {/* <Text class="body" size="small">
           {t(
@@ -99,8 +108,13 @@ export default function FlowVerify() {
           )}
         </Text> TODO */}
         <A href="/login/auth">
+          <Button size="md">
+            <Trans>Log in</Trans>
+          </Button>
+        </A>
+        <A href="/login/resend">
           <Button variant="text">
-            <Trans>Go back to login</Trans>
+            <Trans>Resend verification</Trans>
           </Button>
         </A>
       </Match>
