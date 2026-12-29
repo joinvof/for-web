@@ -163,6 +163,12 @@ function EventText(props: { message: TicketMessage }) {
       <Match when={props.message.text === "given_back"}>
         <Trans>{props.message.by} gave it back to the moderators</Trans>
       </Match>
+      <Match when={props.message.text === "kept"}>
+        <Trans>{props.message.by} is keeping it as evidence</Trans>
+      </Match>
+      <Match when={props.message.text === "not_kept"}>
+        <Trans>{props.message.by} stopped keeping it as evidence</Trans>
+      </Match>
     </Switch>
   );
 }
