@@ -9,12 +9,14 @@ import {
 } from "solid-js";
 import { Portal } from "solid-js/web";
 
+import { Trans } from "@lingui/solid/macro";
 import { css, cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 import { decodeTime, ulid } from "ulid";
 
 import { DraftMessages, Messages } from "@revolt/app";
 import { useClient } from "@revolt/client";
+import { useDevice } from "@revolt/common";
 import { isHelpDesk } from "@revolt/common/lib/help";
 import { Keybind, KeybindAction, createKeybind } from "@revolt/keybinds";
 import { useNavigate, useSmartParams } from "@revolt/routing";
@@ -25,6 +27,7 @@ import {
   BelowFloatingHeader,
   Header,
   NewMessages,
+  Symbol,
   Text,
   main,
 } from "@revolt/ui";
@@ -70,6 +73,23 @@ export function canIHasSidebar(ch: Channel) {
 export function TextChannel(props: ChannelPageProps) {
   const state = useState();
   const client = useClient();
+  const { layout } = useDevice();
+
+  // Sidebar state
+  const [sidebarState, setSidebarState] = createSignal<SidebarState>({
+    state: "default",
+  });
+
+  const sidebarShown = () =>
+    (state.layout.getSectionState(LAYOUT_SECTIONS.MEMBER_SIDEBAR, true) &&
+      canIHasSidebar(props.channel)) ||
+    sidebarState().state !== "default";
+
+  /** Close members, pins and search */
+  function closeSidebar() {
+    setSidebarState({ state: "default" });
+    state.layout.setSectionState(LAYOUT_SECTIONS.MEMBER_SIDEBAR, false, true);
+  }
 
   // Last unread message id
   const [lastId, setLastId] = createSignal<string>();
@@ -111,7 +131,9 @@ export function TextChannel(props: ChannelPageProps) {
     !!voice.stage() && voice.channel()?.id === props.channel.id;
   const stageChat = () => (onStagePage() ? voice.stageChat() : undefined);
   // Behind the video nobody reads them, so they stay unread
-  const chatCovered = () => onStagePage() && voice.enlarged && !stageChat();
+  const chatCovered = () =>
+    (onStagePage() && voice.enlarged && !stageChat()) ||
+    (layout() === "phone" && sidebarShown());
 
   // VOF: the Help Desk shows tickets instead, and seeing those is enough
   const seenAll = () => atEnd() || isHelpDesk(props.channel.id);
@@ -183,17 +205,20 @@ export function TextChannel(props: ChannelPageProps) {
   // Sidebar scroll target
   let sidebarScrollTargetElement!: HTMLDivElement;
 
-  // Sidebar state
-  const [sidebarState, setSidebarState] = createSignal<SidebarState>({
-    state: "default",
-  });
-
   // todo: in the future maybe persist per ID?
   createEffect(
     on(
       () => props.channel.id,
       () => setSidebarState({ state: "default" }),
     ),
+  );
+
+  // VOF: on phones the sidebar covers the chat, so get it out of the way when
+  // the member picks another room or a message from the pins or search
+  createEffect(
+    on([() => props.channel.id, highlightMessageId], () => {
+      if (layout() === "phone") closeSidebar();
+    }),
   );
 
   // If this is a server text channel, sync the members
@@ -313,16 +338,7 @@ export function TextChannel(props: ChannelPageProps) {
             </Show>
           </Show>
         </main>
-        <Show
-          when={
-            (state.layout.getSectionState(
-              LAYOUT_SECTIONS.MEMBER_SIDEBAR,
-              true,
-            ) &&
-              canIHasSidebar(props.channel)) ||
-            sidebarState().state !== "default"
-          }
-        >
+        <Show when={sidebarShown()}>
           <div
             ref={sidebarScrollTargetElement}
             use:scrollable={{
@@ -331,9 +347,18 @@ export function TextChannel(props: ChannelPageProps) {
               class: sidebar(),
             }}
             style={{
-              width: sidebarState().state !== "default" ? "360px" : "",
+              width:
+                layout() !== "phone" && sidebarState().state !== "default"
+                  ? "360px"
+                  : "",
             }}
           >
+            <Show when={layout() === "phone"}>
+              <BackToChat type="button" onClick={closeSidebar}>
+                <Symbol>arrow_back</Symbol>
+                <Trans>Back to chat</Trans>
+              </BackToChat>
+            </Show>
             <Switch
               fallback={
                 <MemberSidebar
@@ -433,6 +458,18 @@ const sidebar = cva({
     borderRadius: "var(--borderRadius-lg)",
     // color: "var(--colours-sidebar-channels-foreground)",
     // background: "var(--colours-sidebar-channels-background)",
+
+    // VOF: no room beside the chat on phones, so cover it. Same level as the
+    // new messages bar and the watermark, which come before and after it.
+    _phone: {
+      position: "absolute",
+      inset: 0,
+      zIndex: 10,
+      width: "100%",
+      borderRadius: 0,
+      background: "var(--md-sys-color-surface-container-low)",
+      overscrollBehavior: "contain",
+    },
   },
 });
 
@@ -443,6 +480,30 @@ const WideSidebarContainer = styled("div", {
   base: {
     paddingRight: "var(--gap-md)",
     width: "360px",
+
+    _phone: { width: "100%", paddingInline: "var(--gap-md)" },
+  },
+});
+
+/**
+ * Closes the sidebar on phones, stays in view while scrolling
+ */
+const BackToChat = styled("button", {
+  base: {
+    position: "sticky",
+    top: 0,
+    zIndex: 1,
+    width: "100%",
+    minHeight: "48px",
+    paddingInline: "14px",
+    display: "flex",
+    alignItems: "center",
+    gap: "var(--gap-md)",
+    fontWeight: 600,
+    cursor: "pointer",
+    color: "var(--md-sys-color-primary)",
+    background: "var(--md-sys-color-surface-container-low)",
+    borderBottom: "1px solid var(--md-sys-color-outline-variant)",
   },
 });
 

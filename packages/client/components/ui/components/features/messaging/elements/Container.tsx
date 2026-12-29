@@ -1,7 +1,7 @@
 import { JSX, Match, Show, Switch } from "solid-js";
 
 import { useLingui } from "@lingui/solid/macro";
-import { cva } from "styled-system/css";
+import { css, cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { useMessage } from "@revolt/app";
@@ -391,6 +391,11 @@ const infoText = cva({
 });
 
 /**
+ * Name, badges and time above a message
+ */
+const nameLine = css({ rowGap: "0" });
+
+/**
  * Additional styles for compact mode
  */
 const CompactInfo = styled(Row, {
@@ -555,7 +560,9 @@ export function MessageContainer(props: Props) {
           editing={props.editing}
         >
           <Show when={!props.tail && !props.compact}>
-            <Row gap="sm" align>
+            {/* VOF: badges, then the time, drop to a second line before the
+                name is ever cut short */}
+            <Row gap="sm" align wrap class={nameLine}>
               <OverflowingText>{props.username}</OverflowingText>
               <NonBreakingText class={infoText({ card: card() })}>
                 {props.info}

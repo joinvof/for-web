@@ -50,14 +50,16 @@ export function NewMessages(props: Props) {
     <Show when={props.lastId()}>
       <FloatingIndicator position="top" onClick={props.jumpBack}>
         <Ripple />
-        <span class={css({ flexGrow: 1 })}>
-          <Trans>
-            New messages since {dayjs(decodeTime(props.lastId()!)).fromNow()}
-          </Trans>
-        </span>
-        <span>
-          <Trans>Jump to the beginning</Trans>
-        </span>
+        <Texts>
+          <span class={css({ flexGrow: 1 })}>
+            <Trans>
+              New messages since {dayjs(decodeTime(props.lastId()!)).fromNow()}
+            </Trans>
+          </span>
+          <span>
+            <Trans>Jump to the beginning</Trans>
+          </span>
+        </Texts>
         <CancelIcon onClick={onCancel}>
           <MdClose {...iconSize(16)} />
         </CancelIcon>
@@ -65,6 +67,20 @@ export function NewMessages(props: Props) {
     </Show>
   );
 }
+
+/**
+ * VOF: one text above the other on phones, side by side elsewhere
+ */
+const Texts = styled("div", {
+  base: {
+    flexGrow: 1,
+    minWidth: 0,
+    display: "flex",
+    gap: "var(--gap-md)",
+
+    _phone: { flexDirection: "column", gap: "0" },
+  },
+});
 
 const CancelIcon = styled("div", {
   base: {
