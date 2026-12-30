@@ -620,12 +620,7 @@ function Entry(
     props.channel.server?.havePermission("InviteOthers"),
   );
 
-  const alertState = createMemo(
-    () =>
-      !props.active &&
-      props.channel.unread &&
-      (props.channel.mentions?.size || true),
-  );
+  const alertState = createMemo(() => !props.active && props.channel.unread);
 
   const inCall = () => props.channel.id === voice.channel()?.id;
 
@@ -651,6 +646,7 @@ function Entry(
         data-unread={props.channel.unread ? "" : undefined}
         data-mentions={props.channel.mentions?.size || undefined}
         alert={alertState()}
+        mentions={props.channel.mentions?.size}
         attention={attentionState()}
         icon={
           <>

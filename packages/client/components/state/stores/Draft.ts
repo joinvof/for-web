@@ -8,7 +8,6 @@ import { useInstance } from "@revolt/instance";
 
 import { AbstractStore } from ".";
 import { State } from "..";
-import { LAYOUT_SECTIONS } from "./Layout";
 
 export interface DraftData {
   /**
@@ -560,10 +559,10 @@ export class Draft extends AbstractStore<"draft", TypeDraft> {
       return;
     }
 
-    // We should not mention ourselves, otherwise use previous mention state
-    const shouldMention =
-      message.authorId !== selfId &&
-      this.state.layout.getSectionState(LAYOUT_SECTIONS.MENTION_REPLY);
+    // VOF: the person you answer always gets an @, unless you turn it off for
+    // that reply. Stoat leaves it off and remembers the last choice, so most
+    // people never heard about answers.
+    const shouldMention = message.authorId !== selfId;
 
     // Update the draft with new reply
     this.setDraft(message.channelId, (data) => ({
@@ -580,25 +579,15 @@ export class Draft extends AbstractStore<"draft", TypeDraft> {
   /**
    * Toggle reply mention
    *
-   * This has a side-effect of updating the MENTION_REPLY section state!
+   * Only for this reply; the next one starts with the mention on again
    * @param channelId Channel ID
    * @param messageId Message ID
    */
   toggleReplyMention(channelId: string, messageId: string) {
     this.setDraft(channelId, (data) => ({
-      replies: data.replies?.map((reply) => {
-        if (reply.id === messageId) {
-          // Save current mention reply state as new default
-          this.state.layout.setSectionState(
-            LAYOUT_SECTIONS.MENTION_REPLY,
-            !reply.mention,
-          );
-
-          return { ...reply, mention: !reply.mention };
-        }
-
-        return reply;
-      }),
+      replies: data.replies?.map((reply) =>
+        reply.id === messageId ? { ...reply, mention: !reply.mention } : reply,
+      ),
     }));
   }
 

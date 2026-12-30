@@ -45,6 +45,7 @@ export {
 export { List } from "./List";
 export { CircularProgress } from "./LoadingProgress";
 export { LoadingScreen } from "./LoadingScreen";
+export { MentionBadge } from "./MentionBadge";
 export { MenuItem } from "./Menu";
 export { MenuButton } from "./MenuButton";
 export { Radio2 } from "./Radio";

@@ -15,6 +15,7 @@ import { ulid } from "ulid";
 import { ChannelContextMenu } from "@revolt/app";
 import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
+import { MentionBadge } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { floating } from "@revolt/ui/directives";
 
@@ -241,6 +242,9 @@ export function ChannelTabs(props: {
   const staffOpen = () => state.layout.getSectionState(STAFF_KEY, false);
   const toggleStaff = () => state.layout.toggleSectionState(STAFF_KEY, false);
 
+  /** The room whose chat is open, and not the All tab in front of it */
+  const reading = (ch: Channel) => !allOpen() && ch.id === props.channel.id;
+
   /** Folded, the box only keeps the room being read */
   const staffTabs = () =>
     staffOpen()
@@ -249,9 +253,7 @@ export function ChannelTabs(props: {
 
   /** Staff rooms with something new, out of view because the box is folded */
   const staffWaiting = () =>
-    staffOpen()
-      ? []
-      : groups().staff.filter((ch) => ch.id !== props.channel.id && ch.unread);
+    staffOpen() ? [] : groups().staff.filter((ch) => !reading(ch) && ch.unread);
   const staffMentions = () =>
     staffWaiting().reduce((sum, ch) => sum + (ch.mentions?.size ?? 0), 0);
 
@@ -319,7 +321,7 @@ export function ChannelTabs(props: {
       type="button"
       placement={props.placement}
       data-channel={ch.id}
-      data-unread={ch.id !== props.channel.id && ch.unread ? "" : undefined}
+      data-unread={!reading(ch) && ch.unread ? "" : undefined}
       // `use:` directives do nothing on styled components, so attach by ref
       ref={(el: HTMLButtonElement) =>
         floating(el, () => ({
@@ -381,9 +383,9 @@ export function ChannelTabs(props: {
           </svg>
         </PinButton>
       </Show>
-      <Show when={ch.id !== props.channel.id && ch.unread}>
+      <Show when={!reading(ch) && ch.unread}>
         <Show when={ch.mentions?.size} fallback={<Dot aria-label="unread" />}>
-          <Count>{ch.mentions!.size}</Count>
+          <MentionBadge count={ch.mentions!.size} />
         </Show>
       </Show>
     </Tab>
@@ -526,7 +528,7 @@ export function ChannelTabs(props: {
                     when={staffMentions()}
                     fallback={<Dot aria-label="unread" />}
                   >
-                    <Count>{staffMentions()}</Count>
+                    <MentionBadge count={staffMentions()} />
                   </Show>
                 </Show>
               </Tab>
@@ -924,21 +926,5 @@ const Dot = styled("span", {
     height: "7px",
     borderRadius: "50%",
     background: "var(--md-sys-color-primary)",
-  },
-});
-
-const Count = styled("span", {
-  base: {
-    flexShrink: 0,
-    minWidth: "18px",
-    height: "18px",
-    padding: "0 5px",
-    borderRadius: "9px",
-    fontSize: "11px",
-    fontWeight: 700,
-    lineHeight: "18px",
-    textAlign: "center",
-    color: "white",
-    background: "var(--md-sys-color-error)",
   },
 });

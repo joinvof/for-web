@@ -22,6 +22,11 @@ interface Props {
   count?: number;
 
   /**
+   * Shown in red instead of the number
+   */
+  mark?: string;
+
+  /**
    * Whether the member is in this place
    */
   selected?: boolean;
@@ -78,7 +83,7 @@ export function PlaceButton(props: Props) {
         </Symbol>
       </Pill>
       <Show when={count()}>
-        <Count aria-hidden="true">{shownCount()}</Count>
+        <Count aria-hidden="true">{props.mark ?? shownCount()}</Count>
       </Show>
       <Label>{props.label}</Label>
     </Base>
