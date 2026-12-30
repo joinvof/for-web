@@ -28,7 +28,7 @@ export function ProfileActions(props: {
   const navigate = useNavigate();
   const client = useClient();
   const { openModal } = useModals();
-  const { addFriend, removeRequest } = useFriendRequests();
+  const { addFriend, removeRequest, canRequest } = useFriendRequests();
 
   const [publicBot] = createResource(
     () => props.user.bot && props.user.id,
@@ -61,7 +61,7 @@ export function ProfileActions(props: {
 
   return (
     <Actions width={props.width}>
-      <Show when={props.user.relationship === "None" && !props.user.bot}>
+      <Show when={canRequest(props.user, props.member)}>
         <Button onPress={() => addFriend(props.user)}>Add Friend</Button>
       </Show>
       <Show when={props.user.relationship === "Incoming"}>

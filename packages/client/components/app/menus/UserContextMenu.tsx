@@ -619,13 +619,13 @@ export function UserContextMenu(props: {
         when={
           !props.user.self &&
           !props.user.bot &&
-          (props.user.relationship === "None" ||
+          (friendRequests.canRequest(props.user, props.member) ||
             props.user.relationship === "Incoming" ||
             props.user.relationship === "Outgoing")
         }
       >
         <ContextMenuDivider />
-        <Show when={props.user.relationship === "None"}>
+        <Show when={friendRequests.canRequest(props.user, props.member)}>
           <ContextMenuButton
             symbol={
               <IconSlot>
