@@ -46,8 +46,9 @@ export function PhoneBar() {
           icon="menu"
           label={t`Rooms`}
           tour="rooms"
-          count={places.roomMentions()}
-          mark="@"
+          // one mark fits: answers matter more than likes
+          count={places.roomMentions() || places.roomHearts()}
+          mark={places.roomMentions() ? "@" : "♥\uFE0E"}
           selected={places.current() === "rooms"}
           // already in a server: only bring its list of rooms in
           href={

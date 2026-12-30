@@ -13,9 +13,10 @@ import { styled } from "styled-system/jsx";
 import { ulid } from "ulid";
 
 import { ChannelContextMenu } from "@revolt/app";
+import { unseenHearts } from "@revolt/common/lib/hearts";
 import { useNavigate } from "@revolt/routing";
 import { useState } from "@revolt/state";
-import { MentionBadge } from "@revolt/ui";
+import { HeartBadge, MentionBadge } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { floating } from "@revolt/ui/directives";
 
@@ -245,6 +246,11 @@ export function ChannelTabs(props: {
   /** The room whose chat is open, and not the All tab in front of it */
   const reading = (ch: Channel) => !allOpen() && ch.id === props.channel.id;
 
+  const hearts = (ch: Channel) =>
+    !reading(ch) &&
+    !state.notifications.isChannelMuted(ch) &&
+    unseenHearts(ch.id).length > 0;
+
   /** Folded, the box only keeps the room being read */
   const staffTabs = () =>
     staffOpen()
@@ -382,6 +388,9 @@ export function ChannelTabs(props: {
             />
           </svg>
         </PinButton>
+      </Show>
+      <Show when={hearts(ch)}>
+        <HeartBadge />
       </Show>
       <Show when={!reading(ch) && ch.unread}>
         <Show when={ch.mentions?.size} fallback={<Dot aria-label="unread" />}>

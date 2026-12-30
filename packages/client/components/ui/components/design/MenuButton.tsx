@@ -6,7 +6,7 @@ import { styled } from "styled-system/jsx";
 
 import { useState } from "@revolt/state";
 import { SlideState } from "../navigation/SlideDrawer";
-import { MentionBadge } from "./MentionBadge";
+import { HeartBadge, MentionBadge } from "./MentionBadge";
 import { Ripple } from "./Ripple";
 import { Unreads } from "./Unreads";
 
@@ -45,6 +45,11 @@ export type Props = {
   readonly mentions?: number;
 
   /**
+   * VOF: whether the member's posts here got new reactions
+   */
+  readonly hearts?: boolean;
+
+  /**
    * Hover actions
    */
   readonly actions?: JSX.Element;
@@ -70,6 +75,7 @@ export function MenuButton(
     "children",
     "alert",
     "mentions",
+    "hearts",
     "actions",
   ]);
   let ripple: MdRipple | undefined;
@@ -92,6 +98,11 @@ export function MenuButton(
       <Ripple ref={ripple} />
       {local.icon}
       <Content>{local.children}</Content>
+      <Show when={local.hearts}>
+        <span class="hover-hide">
+          <HeartBadge />
+        </span>
+      </Show>
       <Show when={local.alert}>
         <span class="hover-hide">
           <Show
