@@ -17,6 +17,7 @@ import { decodeTime, ulid } from "ulid";
 import { DraftMessages, Messages } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { useDevice } from "@revolt/common";
+import { markHeartSeen, unseenHearts } from "@revolt/common/lib/hearts";
 import { isHelpDesk } from "@revolt/common/lib/help";
 import {
   addUnseenMentions,
@@ -155,13 +156,29 @@ export function TextChannel(props: ChannelPageProps) {
     addUnseenMentions(id, type === "DirectMessage" ? [] : (mentions ?? []));
   });
 
+  function goTo(id: string) {
+    const there = () => navigate(`${props.channel.path}/${id}`);
+    if (highlightMessageId() !== id) return there();
+    // been there before: leave first, or nothing would move
+    navigate(props.channel.path);
+    setTimeout(there);
+  }
+
   /** Go to the oldest message for the member that they haven't seen */
   function jumpToMention() {
     const id = unseenMentions(props.channel.id)[0];
     if (!id) return;
     // also when it can't be found, such as after it was deleted
     markMentionSeen(props.channel.id, id);
-    navigate(`${props.channel.path}/${id}`);
+    goTo(id);
+  }
+
+  /** Go to the member's oldest post with reactions they haven't seen */
+  function jumpToHeart() {
+    const id = unseenHearts(props.channel.id)[0];
+    if (!id) return;
+    markHeartSeen(id);
+    goTo(id);
   }
 
   // Mark channel as read whenever it is marked as unread
@@ -289,6 +306,8 @@ export function TextChannel(props: ChannelPageProps) {
         atEnd={[atEnd, setEnd]}
         mentions={unseenMentions(props.channel.id)}
         onJumpToMention={jumpToMention}
+        hearts={unseenHearts(props.channel.id)}
+        onJumpToHeart={jumpToHeart}
       />
 
       <MessageComposition

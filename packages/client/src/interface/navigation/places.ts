@@ -1,6 +1,7 @@
 import { createEffect, createMemo, onCleanup } from "solid-js";
 
 import { useClient } from "@revolt/client";
+import { unseenHearts } from "@revolt/common/lib/hearts";
 import Instance from "@revolt/instance/Instance";
 import { useLocation, useSmartParams } from "@revolt/routing";
 import { useState } from "@revolt/state";
@@ -60,6 +61,19 @@ export function usePlaces() {
         ).length,
   );
 
+  /** Rooms where the member's posts got new reactions */
+  const roomHearts = createMemo(
+    () =>
+      state.ordering
+        .orderedServers(client())
+        .flatMap((server) => server.channels)
+        .filter(
+          (channel) =>
+            unseenHearts(channel.id).length &&
+            !state.notifications.isChannelMuted(channel),
+        ).length,
+  );
+
   /** Friend requests waiting for an answer */
   const friendRequests = createMemo(
     () =>
@@ -86,6 +100,7 @@ export function usePlaces() {
   return {
     current,
     roomMentions,
+    roomHearts,
     unreadMessages,
     friendRequests,
     conversationPath,

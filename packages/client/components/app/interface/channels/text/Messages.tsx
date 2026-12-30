@@ -29,7 +29,7 @@ import {
   ConversationStart,
   Deferred,
   JumpToBottom,
-  JumpToMention,
+  JumpToMine,
   MessageDivider,
 } from "@revolt/ui";
 import {
@@ -96,9 +96,15 @@ interface Props {
   mentions?: string[];
 
   /**
-   * VOF: go to the first of them
+   * VOF: the member's own posts with reactions they haven't seen
+   */
+  hearts?: string[];
+
+  /**
+   * VOF: go to one of these
    */
   onJumpToMention?: () => void;
+  onJumpToHeart?: () => void;
 }
 
 /**
@@ -1079,14 +1085,12 @@ export function Messages(props: Props) {
       </ListView2>
       <AnchorToEnd>
         <div>
-          <Show when={props.mentions?.length}>
-            {(count) => (
-              <JumpToMention
-                count={count()}
-                onClick={() => props.onJumpToMention?.()}
-              />
-            )}
-          </Show>
+          <JumpToMine
+            mentions={props.mentions?.length ?? 0}
+            hearts={props.hearts?.length ?? 0}
+            onMention={() => props.onJumpToMention?.()}
+            onHeart={() => props.onJumpToHeart?.()}
+          />
           <Show when={!atEnd()}>
             <JumpToBottom onClick={jumpToBottom} />
           </Show>

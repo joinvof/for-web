@@ -22,6 +22,7 @@ import { decodeTime } from "ulid";
 
 import { useClient } from "@revolt/client";
 import { isGif } from "@revolt/common/lib/gifs";
+import { hasUnseenHeart, markHeartSeen } from "@revolt/common/lib/hearts";
 import {
   markMentionSeen,
   unseenMentions,
@@ -135,24 +136,25 @@ export function Message(props: Props) {
   const [reactPicker, setReactPicker] = createSignal<MediaPickerProps>();
   let msgRef!: HTMLDivElement;
 
-  // VOF: a message for the member counts as seen once it stayed on screen for
-  // a moment, so scrolling past quickly doesn't count
-  const unseenMention = createMemo(
+  // VOF: a message for the member, or new reactions to their own, count as seen
+  // once it stayed on screen for a moment, so scrolling past quickly doesn't
+  const unseen = createMemo(
     () =>
       !props.isLink &&
-      unseenMentions(props.message.channelId).includes(props.message.id),
+      (unseenMentions(props.message.channelId).includes(props.message.id) ||
+        hasUnseenHeart(props.message.id)),
   );
   createEffect(() => {
-    if (!unseenMention()) return;
+    if (!unseen()) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
         clearTimeout(timer);
         if (entry.isIntersecting)
-          timer = setTimeout(
-            () => markMentionSeen(props.message.channelId, props.message.id),
-            700,
-          );
+          timer = setTimeout(() => {
+            markMentionSeen(props.message.channelId, props.message.id);
+            markHeartSeen(props.message.id);
+          }, 700);
       },
       // very long messages never fit, so a part of them is enough
       { threshold: 0.3 },

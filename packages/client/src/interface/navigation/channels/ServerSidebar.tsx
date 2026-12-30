@@ -14,6 +14,7 @@ import type { Channel, Server, ServerFlags } from "stoat.js";
 import { styled } from "styled-system/jsx";
 
 import { getChannelIcon, useDevice } from "@revolt/common";
+import { unseenHearts } from "@revolt/common/lib/hearts";
 import { canGetHelp, openGetHelp, unreadHelp } from "@revolt/common/lib/help";
 import { KeybindAction, createKeybind } from "@revolt/keybinds";
 import { TextWithEmoji } from "@revolt/markdown";
@@ -487,6 +488,7 @@ function Category(
         props.category.id === "default" ||
         isOpen() ||
         channel.unread ||
+        unseenHearts(channel.id).length > 0 ||
         channel.id === props.channelId,
     ),
   );
@@ -622,6 +624,11 @@ function Entry(
 
   const alertState = createMemo(() => !props.active && props.channel.unread);
 
+  const hearts = () =>
+    !props.active &&
+    !state.notifications.isChannelMuted(props.channel) &&
+    unseenHearts(props.channel.id).length > 0;
+
   const inCall = () => props.channel.id === voice.channel()?.id;
 
   const attentionState = createMemo(() =>
@@ -647,6 +654,7 @@ function Entry(
         data-mentions={props.channel.mentions?.size || undefined}
         alert={alertState()}
         mentions={props.channel.mentions?.size}
+        hearts={hearts()}
         attention={attentionState()}
         icon={
           <>

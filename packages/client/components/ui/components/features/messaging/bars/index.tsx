@@ -1,3 +1,3 @@
 export { JumpToBottom } from "./JumpToBottom";
-export { JumpToMention } from "./JumpToMention";
+export { JumpToMine } from "./JumpToMine";
 export { NewMessages } from "./NewMessages";
