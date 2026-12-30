@@ -301,6 +301,36 @@ export function UserContextMenu(props: {
   }
 
   /**
+   * VOF: whether we can take down this user's profile picture. Like the status, it
+   * belongs to the account, so VOF Guard does it for moderators.
+   */
+  function canRemovePicture() {
+    return (
+      !props.user.self &&
+      !props.user.bot &&
+      (!!client().user?.privileged || canModerate()) &&
+      !!props.user.avatar
+    );
+  }
+
+  /**
+   * Take down a bad or copied profile picture
+   */
+  async function removePicture() {
+    const user = props.user;
+
+    try {
+      await client().api.patch(`/users/${user.id as ""}`, {
+        remove: ["Avatar"],
+      });
+
+      client().users.updateUnderlyingObject(user.id, { avatar: undefined });
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  /**
    * Whether the user can edit identity on this server
    */
   function canEditIdentity() {
@@ -791,6 +821,24 @@ export function UserContextMenu(props: {
           destructive
         >
           <Trans>Remove status text</Trans>
+        </ContextMenuButton>
+      </Show>
+
+      {/* VOF: admins and moderators can take down a bad or copied profile picture */}
+      <Show when={canRemovePicture()}>
+        <Show when={!canClearStatus()}>
+          <ContextMenuDivider />
+        </Show>
+        <ContextMenuButton
+          symbol={
+            <IconSlot>
+              <Symbol size={16}>no_photography</Symbol>
+            </IconSlot>
+          }
+          onClick={removePicture}
+          destructive
+        >
+          <Trans>Remove profile picture</Trans>
         </ContextMenuButton>
       </Show>
 
