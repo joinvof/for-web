@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/solid/macro";
-import type { User } from "stoat.js";
+import type { ServerMember, User } from "stoat.js";
 
 import { useModals } from "@revolt/modal";
 import { useSnackbar } from "@revolt/ui";
@@ -48,5 +48,20 @@ export function useFriendRequests() {
     openModal({ type: "remove_friend_request", user });
   }
 
-  return { addFriend, removeRequest };
+  /**
+   * Whether to offer sending this user a friend request. Only admins can send MarkZ
+   * one. VOF keeps that name for MarkZ, and of the staff roles only ADMIN can ban, so
+   * that is how we tell. VOF Guard has the final say (markz_friends in its server.mjs).
+   */
+  function canRequest(user: User, member?: ServerMember) {
+    return (
+      user.relationship === "None" &&
+      !user.bot &&
+      (user.username.toLowerCase() !== "markz" ||
+        !!client().user?.privileged ||
+        !!member?.server?.havePermission("BanMembers"))
+    );
+  }
+
+  return { addFriend, removeRequest, canRequest };
 }
