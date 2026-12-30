@@ -189,12 +189,12 @@ const base = cva({
     },
     /**
      * VOF: each message sits in its own card, sized to its text. The row stops
-     * at the widest a card can be, so the toolbar stays next to it.
+     * at the widest a card can be, plus room for the toolbar beside it.
      */
     card: {
       true: {
         "--message-card-width": "calc(var(--message-size) * 42)",
-        maxWidth: "calc(var(--message-card-width) + 66px)",
+        maxWidth: "calc(var(--message-card-width) + 66px + 148px)",
         "&:hover .MessageCard": {
           borderColor: "var(--md-sys-color-outline)",
         },
@@ -319,9 +319,39 @@ const Body = styled("div", {
     {
       card: true,
       editing: true,
-      css: { flexGrow: 1 },
+      // outgrows the toolbar slot, so the editor gets the free space first
+      css: { flexGrow: 1000 },
     },
   ],
+});
+
+/**
+ * VOF: takes the free space right of a card, without ever narrowing the card,
+ * so the toolbar can sit against the card. When a long message leaves too
+ * little room, the toolbar goes back over the card's top right edge.
+ */
+const ToolbarSlot = styled("div", {
+  base: {
+    flex: "1 1 0",
+    minWidth: 0,
+    // widest toolbar: five 28px buttons
+    maxWidth: "140px",
+    height: 0,
+    position: "relative",
+    containerType: "inline-size",
+    // the card already keeps a gap on its right
+    marginInlineStart: "calc(-1 * var(--gap-md))",
+
+    "& .Toolbar": {
+      insetInlineEnd: 0,
+
+      "@container (min-width: 140px)": {
+        top: 0,
+        insetInlineStart: 0,
+        insetInlineEnd: "auto",
+      },
+    },
+  },
 });
 
 const Content = styled("div", {
@@ -420,6 +450,11 @@ export function MessageContainer(props: Props) {
    */
   const card = () => !props.compact && props.isLink !== true;
 
+  /**
+   * Whether to offer the hover toolbar
+   */
+  const toolbar = () => !isMobile && !!message && !props.isLink;
+
   return (
     <div
       id={message?.id}
@@ -440,14 +475,7 @@ export function MessageContainer(props: Props) {
       }
       use:floating={{ contextMenu: props.contextMenu }}
     >
-      <Show
-        when={
-          !isMobile &&
-          message &&
-          props.isLink !== true &&
-          props.isLink !== "hide"
-        }
-      >
+      <Show when={toolbar() && !card()}>
         <MessageToolbar />
       </Show>
 
@@ -633,6 +661,11 @@ export function MessageContainer(props: Props) {
           <Show when={card()}>{props.header}</Show>
           <Content>{props.children}</Content>
         </Body>
+        <Show when={toolbar() && card()}>
+          <ToolbarSlot>
+            <MessageToolbar />
+          </ToolbarSlot>
+        </Show>
       </Row>
     </div>
   );

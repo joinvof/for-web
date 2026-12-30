@@ -100,7 +100,7 @@ export function MessageToolbar() {
 const Base = styled("div", {
   base: {
     top: "-18px",
-    right: "16px",
+    insetInlineEnd: "16px",
     position: "absolute",
 
     alignItems: "center",
