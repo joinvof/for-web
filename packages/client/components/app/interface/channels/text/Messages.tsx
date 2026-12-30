@@ -29,6 +29,7 @@ import {
   ConversationStart,
   Deferred,
   JumpToBottom,
+  JumpToMention,
   MessageDivider,
 } from "@revolt/ui";
 import {
@@ -88,6 +89,16 @@ interface Props {
   jumpToBottomRef?: (fn: (nearby?: string) => void) => void;
 
   atEnd?: Signal<boolean>;
+
+  /**
+   * VOF: messages that tag or answer the member and weren't on screen yet
+   */
+  mentions?: string[];
+
+  /**
+   * VOF: go to the first of them
+   */
+  onJumpToMention?: () => void;
 }
 
 /**
@@ -1068,6 +1079,14 @@ export function Messages(props: Props) {
       </ListView2>
       <AnchorToEnd>
         <div>
+          <Show when={props.mentions?.length}>
+            {(count) => (
+              <JumpToMention
+                count={count()}
+                onClick={() => props.onJumpToMention?.()}
+              />
+            )}
+          </Show>
           <Show when={!atEnd()}>
             <JumpToBottom onClick={jumpToBottom} />
           </Show>

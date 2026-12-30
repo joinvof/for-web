@@ -1,11 +1,13 @@
 import {
   Accessor,
   createContext,
+  createEffect,
   createMemo,
   createSignal,
   For,
   JSX,
   Match,
+  onCleanup,
   onMount,
   Show,
   Switch,
@@ -20,6 +22,10 @@ import { decodeTime } from "ulid";
 
 import { useClient } from "@revolt/client";
 import { isGif } from "@revolt/common/lib/gifs";
+import {
+  markMentionSeen,
+  unseenMentions,
+} from "@revolt/common/lib/unseenMentions";
 import { useTime } from "@revolt/i18n";
 import { Markdown } from "@revolt/markdown";
 import { startsWithPackPUA } from "@revolt/markdown/emoji/UnicodeEmoji";
@@ -128,6 +134,35 @@ export function Message(props: Props) {
   const [isHovering, setIsHovering] = createSignal(false);
   const [reactPicker, setReactPicker] = createSignal<MediaPickerProps>();
   let msgRef!: HTMLDivElement;
+
+  // VOF: a message for the member counts as seen once it stayed on screen for
+  // a moment, so scrolling past quickly doesn't count
+  const unseenMention = createMemo(
+    () =>
+      !props.isLink &&
+      unseenMentions(props.message.channelId).includes(props.message.id),
+  );
+  createEffect(() => {
+    if (!unseenMention()) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        clearTimeout(timer);
+        if (entry.isIntersecting)
+          timer = setTimeout(
+            () => markMentionSeen(props.message.channelId, props.message.id),
+            700,
+          );
+      },
+      // very long messages never fit, so a part of them is enough
+      { threshold: 0.3 },
+    );
+    observer.observe(msgRef);
+    onCleanup(() => {
+      clearTimeout(timer);
+      observer.disconnect();
+    });
+  });
 
   /**
    * Determine whether this message only contains a GIF

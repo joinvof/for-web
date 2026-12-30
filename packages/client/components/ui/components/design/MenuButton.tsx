@@ -6,6 +6,7 @@ import { styled } from "styled-system/jsx";
 
 import { useState } from "@revolt/state";
 import { SlideState } from "../navigation/SlideDrawer";
+import { MentionBadge } from "./MentionBadge";
 import { Ripple } from "./Ripple";
 import { Unreads } from "./Unreads";
 
@@ -38,6 +39,12 @@ export type Props = {
   readonly alert?: number | boolean;
 
   /**
+   * VOF: how often the member was tagged or answered, shown as an @ in place of
+   * the plain alert
+   */
+  readonly mentions?: number;
+
+  /**
    * Hover actions
    */
   readonly actions?: JSX.Element;
@@ -62,6 +69,7 @@ export function MenuButton(
     "icon",
     "children",
     "alert",
+    "mentions",
     "actions",
   ]);
   let ripple: MdRipple | undefined;
@@ -86,11 +94,18 @@ export function MenuButton(
       <Content>{local.children}</Content>
       <Show when={local.alert}>
         <span class="hover-hide">
-          <Unreads
-            count={typeof local.alert === "number" ? local.alert : 0}
-            size={typeof local.alert === "number" ? "0.85rem" : "0.5rem"}
-            unread
-          />
+          <Show
+            when={local.mentions}
+            fallback={
+              <Unreads
+                count={typeof local.alert === "number" ? local.alert : 0}
+                size={typeof local.alert === "number" ? "0.85rem" : "0.5rem"}
+                unread
+              />
+            }
+          >
+            {(count) => <MentionBadge count={count()} />}
+          </Show>
         </span>
       </Show>
       {local.actions && (

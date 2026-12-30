@@ -18,6 +18,11 @@ import { DraftMessages, Messages } from "@revolt/app";
 import { useClient } from "@revolt/client";
 import { useDevice } from "@revolt/common";
 import { isHelpDesk } from "@revolt/common/lib/help";
+import {
+  addUnseenMentions,
+  markMentionSeen,
+  unseenMentions,
+} from "@revolt/common/lib/unseenMentions";
 import { Keybind, KeybindAction, createKeybind } from "@revolt/keybinds";
 import { useNavigate, useSmartParams } from "@revolt/routing";
 import { useVoice } from "@revolt/rtc";
@@ -125,18 +130,39 @@ export function TextChannel(props: ChannelPageProps) {
     ),
   );
 
+  // VOF: the All tab is only for servers
+  const allActive = () => allOpen() && !!props.channel.server;
+
   // VOF: next to an enlarged Live Stage video, the messages move there
   const voice = useVoice();
   const onStagePage = () =>
     !!voice.stage() && voice.channel()?.id === props.channel.id;
   const stageChat = () => (onStagePage() ? voice.stageChat() : undefined);
   // Behind the video nobody reads them, so they stay unread
+  // (nor behind the All tab, where an @ would be gone before anyone saw it)
   const chatCovered = () =>
+    allActive() ||
     (onStagePage() && voice.enlarged && !stageChat()) ||
     (layout() === "phone" && sidebarShown());
 
   // VOF: the Help Desk shows tickets instead, and seeing those is enough
   const seenAll = () => atEnd() || isHelpDesk(props.channel.id);
+
+  // VOF: remember who tagged or answered the member before the room is marked
+  // as read below. In private messages everything is for them anyway.
+  createEffect(() => {
+    const { id, type, mentions } = props.channel;
+    addUnseenMentions(id, type === "DirectMessage" ? [] : (mentions ?? []));
+  });
+
+  /** Go to the oldest message for the member that they haven't seen */
+  function jumpToMention() {
+    const id = unseenMentions(props.channel.id)[0];
+    if (!id) return;
+    // also when it can't be found, such as after it was deleted
+    markMentionSeen(props.channel.id, id);
+    navigate(`${props.channel.path}/${id}`);
+  }
 
   // Mark channel as read whenever it is marked as unread
   createEffect(
@@ -235,8 +261,7 @@ export function TextChannel(props: ChannelPageProps) {
     ),
   );
 
-  // VOF: the All tab is only for servers; picking any channel closes it
-  const allActive = () => allOpen() && !!props.channel.server;
+  // VOF: picking any channel closes the All tab
   if (params().messageId) setAllOpen(false);
   createEffect(
     on(
@@ -262,6 +287,8 @@ export function TextChannel(props: ChannelPageProps) {
         clearHighlightedMessage={() => navigate(".")}
         jumpToBottomRef={(ref) => (jumpToBottomRef = ref)}
         atEnd={[atEnd, setEnd]}
+        mentions={unseenMentions(props.channel.id)}
+        onJumpToMention={jumpToMention}
       />
 
       <MessageComposition

@@ -47,6 +47,19 @@ export function usePlaces() {
         ).length,
   );
 
+  /** Rooms where someone tagged or answered the member */
+  const roomMentions = createMemo(
+    () =>
+      state.ordering
+        .orderedServers(client())
+        .flatMap((server) => server.channels)
+        .filter(
+          (channel) =>
+            channel.mentions?.size &&
+            !state.notifications.isChannelMuted(channel),
+        ).length,
+  );
+
   /** Friend requests waiting for an answer */
   const friendRequests = createMemo(
     () =>
@@ -72,6 +85,7 @@ export function usePlaces() {
 
   return {
     current,
+    roomMentions,
     unreadMessages,
     friendRequests,
     conversationPath,

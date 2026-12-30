@@ -179,7 +179,7 @@ const cards = (): Card[] => [
           Daily Links <Gold>●</Gold>
         </Chip>
         <Chip>
-          Prayer Requests <Mentions>2</Mentions>
+          Prayer Requests <Mentions>@</Mentions>
         </Chip>
       </>
     ),
@@ -189,7 +189,10 @@ const cards = (): Card[] => [
           A <Gold>gold dot</Gold> means a channel has messages you haven't read.
         </li>
         <li>
-          A <b>red number</b> means someone mentioned you there.
+          A red <b>@</b> means someone tagged you or answered you there.
+        </li>
+        <li>
+          In the room, tap the round <b>@</b> button to go to that message.
         </li>
         <li>
           In the full channel list, unread channels are also <b>bright white</b>
@@ -291,7 +294,7 @@ function communityCard(card: Card, step: TourStep, icon?: string): Card {
       <For each={step.rooms}>
         {(room, i) => (
           <Chip>
-            {room} {i() ? <Mentions>2</Mentions> : <Gold>●</Gold>}
+            {room} {i() ? <Mentions>@</Mentions> : <Gold>●</Gold>}
           </Chip>
         )}
       </For>
