@@ -138,6 +138,11 @@ export type Modals =
       leaving?: boolean;
     }
   | {
+      type: "remove_from_stage";
+      userId: string;
+      name: string;
+    }
+  | {
       type: "delete_message";
       message: Message;
     }

@@ -59,6 +59,7 @@ import { PinMessageModal } from "./modals/PinMessage";
 import { PolicyChangeModal } from "./modals/PolicyChange";
 import { ReaderModal } from "./modals/Reader";
 import { RemoveFriendRequestModal } from "./modals/RemoveFriendRequest";
+import { RemoveFromStageModal } from "./modals/RemoveFromStage";
 import { RemoveMemberModal } from "./modals/RemoveMember";
 import { RemoveTimeoutModal } from "./modals/RemoveTimeout";
 import { RenameSessionModal } from "./modals/RenameSession";
@@ -142,6 +143,8 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <DeleteCategoryModal {...modalProps} />;
     case "end_stage":
       return <EndStageModal {...modalProps} />;
+    case "remove_from_stage":
+      return <RemoveFromStageModal {...modalProps} />;
     case "delete_message":
       return <DeleteMessageModal {...modalProps} />;
     case "delete_role":

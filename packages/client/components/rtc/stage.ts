@@ -13,7 +13,17 @@ const PATH = "/vof-stage";
 
 type Auth = [string, string];
 
-export type StageAction = "up" | "down" | "lower" | "mute";
+export type StageAction =
+  | "up"
+  | "down"
+  | "lower"
+  | "mute"
+  /** Out of the room until the show ends */
+  | "remove"
+  /** Let someone who was removed join again */
+  | "back";
+
+export type RemovedPerson = { id: string; name: string };
 
 /** What can be open next to the video */
 export type StageView = "people" | "chat";
@@ -103,6 +113,12 @@ export const runStage = (
   channel: string,
   user: string,
 ) => call(`/${action}`, auth, { channel, user });
+
+/** Who was removed from this show. Only staff may ask. */
+export const removedFromStage = (auth: Auth, channel: string) =>
+  call<{ removed: RemovedPerson[] }>("/removed", auth, { channel }).then(
+    (data) => data.removed,
+  );
 
 export const onStage = (p: Participant) => !!p.attributes.stage;
 export const isStageStaff = (p: Participant) => p.attributes.staff === "1";

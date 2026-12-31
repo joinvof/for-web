@@ -58,6 +58,8 @@ export function VoiceCallCardPreview(props: { channel: Channel }) {
       return voice.endedStage() === props.channel.id
         ? t`The show has ended. Thanks for coming!`
         : t`MarkZ or an admin opens it for a show.`;
+    if (voice.removedStage() === props.channel.id)
+      return t`Staff removed you from this show. You can join the next one.`;
     if (staged())
       return count()
         ? t`${count()} here now. Raise a hand to talk.`
