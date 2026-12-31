@@ -1,4 +1,14 @@
-import { For, JSX, Match, Show, Switch, onCleanup } from "solid-js";
+import {
+  For,
+  JSX,
+  Match,
+  Show,
+  Switch,
+  createEffect,
+  createMemo,
+  onCleanup,
+  untrack,
+} from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import type { Participant } from "livekit-client";
@@ -275,6 +285,16 @@ function StagePeopleList() {
   const voice = useVoice();
   const { t } = useLingui();
   const people = () => voice.stage();
+  const staff = createMemo(() => !!people() && isStageStaff(people()!.me));
+
+  // Other staff remove people too
+  createEffect(() => {
+    if (!staff()) return;
+    const check = () => void voice.checkStageRemoved();
+    untrack(check);
+    const timer = setInterval(check, 15_000);
+    onCleanup(() => clearInterval(timer));
+  });
 
   return (
     <List class={scrollableStyles()}>
@@ -297,6 +317,7 @@ function StagePeopleList() {
                   text={t`Bring up`}
                   primary
                 />
+                <RemoveButton person={person} />
               </PersonRow>
             )}
           </For>
@@ -310,6 +331,7 @@ function StagePeopleList() {
                   <Action person={person} action="mute" text={t`Mute`} />
                 </Show>
                 <Action person={person} action="down" text={t`Move down`} />
+                <RemoveButton person={person} />
               </PersonRow>
             )}
           </For>
@@ -319,6 +341,7 @@ function StagePeopleList() {
             {(person) => (
               <PersonRow person={person} plain>
                 <Action person={person} action="up" text={t`Bring up`} />
+                <RemoveButton person={person} />
               </PersonRow>
             )}
           </For>
@@ -331,6 +354,26 @@ function StagePeopleList() {
             </Note>
           </Show>
         </Section>
+        <Show when={voice.stageRemoved().length}>
+          <Section title={t`Removed (${voice.stageRemoved().length})`}>
+            <For each={voice.stageRemoved()}>
+              {(person) => (
+                <Person>
+                  <Avatar size={24} fallback={person.name} />
+                  <Name>{person.name}</Name>
+                  <Spacer />
+                  <Button
+                    size="xs"
+                    variant="tonal"
+                    onPress={() => voice.stageAction("back", person.id)}
+                  >
+                    <Trans>Let back in</Trans>
+                  </Button>
+                </Person>
+              )}
+            </For>
+          </Section>
+        </Show>
       </Show>
     </List>
   );
@@ -407,6 +450,40 @@ function Action(props: {
     >
       {props.text}
     </Button>
+  );
+}
+
+/**
+ * Take someone out of the show. Not admins or MarkZ, who run it.
+ */
+function RemoveButton(props: { person: Participant }) {
+  const voice = useVoice();
+  const { t } = useLingui();
+
+  return (
+    <Show
+      when={
+        !isStarter(props.person) &&
+        props.person.identity !== voice.stage()?.me.identity
+      }
+    >
+      <IconButton
+        size="xs"
+        variant="standard"
+        aria-label={t`Remove from the show`}
+        onPress={() =>
+          voice.askToRemove(
+            props.person.identity,
+            participantName(props.person),
+          )
+        }
+        use:floating={{
+          tooltip: { placement: "top", content: t`Remove from the show` },
+        }}
+      >
+        <Symbol>person_remove</Symbol>
+      </IconButton>
+    </Show>
   );
 }
 

@@ -46,11 +46,14 @@ import { InRoom } from "./components/InRoom";
 import { RoomAudioManager } from "./components/RoomAudioManager";
 import {
   checkStages,
+  isLive,
   isStage,
   isStageStaff,
   isStarter,
   onStage,
   refreshStage,
+  removedFromStage,
+  RemovedPerson,
   runStage,
   setHand,
   setShow,
@@ -128,6 +131,14 @@ class Voice {
   endedStage: Accessor<string | undefined>;
   #setEndedStage: Setter<string | undefined>;
 
+  /** The stage whose show staff removed me from */
+  removedStage: Accessor<string | undefined>;
+  #setRemovedStage: Setter<string | undefined>;
+
+  /** For staff: who was removed from the show that's on */
+  stageRemoved: Accessor<RemovedPerson[]>;
+  #setStageRemoved: Setter<RemovedPerson[]>;
+
   /** Where the room's messages go while they show next to the video */
   stageChat: Accessor<HTMLElement | undefined>;
   setStageChat: Setter<HTMLElement | undefined>;
@@ -180,6 +191,14 @@ class Voice {
     const [endedStage, setEndedStage] = createSignal<string>();
     this.endedStage = endedStage;
     this.#setEndedStage = setEndedStage;
+
+    const [removedStage, setRemovedStage] = createSignal<string>();
+    this.removedStage = removedStage;
+    this.#setRemovedStage = setRemovedStage;
+
+    const [stageRemoved, setStageRemoved] = createSignal<RemovedPerson[]>([]);
+    this.stageRemoved = stageRemoved;
+    this.#setStageRemoved = setStageRemoved;
 
     const [stageChat, setStageChat] = createSignal<HTMLElement>();
     this.stageChat = stageChat;
@@ -326,6 +345,8 @@ class Voice {
       this.#setRoom(room);
       this.#setChannel(channel);
       this.#setEndedStage();
+      this.#setRemovedStage();
+      this.#setStageRemoved([]);
       this.#setState("CONNECTING");
       this.#setVideo(false);
       this.#setScreenshare(false);
@@ -354,6 +375,9 @@ class Voice {
     room.addListener("disconnected", (reason) => {
       if (staged && reason === DisconnectReason.ROOM_DELETED) {
         this.#setEndedStage(channel.id);
+        if (this.room() === room) this.disconnect();
+      } else if (staged && reason === DisconnectReason.PARTICIPANT_REMOVED) {
+        this.#setRemovedStage(channel.id);
         if (this.room() === room) this.disconnect();
       } else this.#setState("DISCONNECTED");
     });
@@ -602,14 +626,40 @@ class Voice {
   }
 
   /**
-   * Bring someone up, move them down, lower their hand or mute them
+   * Bring someone up, move them down, lower their hand, mute them, remove them
+   * or let them back in
    */
   async stageAction(action: StageAction, userId: string) {
     try {
       await runStage(this.auth(), action, this.channel()!.id, userId);
+      if (action === "remove" || action === "back")
+        await this.checkStageRemoved();
     } catch (e) {
       this.onErr(e);
     }
+  }
+
+  askToRemove(userId: string, name: string) {
+    this.openModal({ type: "remove_from_stage", userId, name });
+  }
+
+  /**
+   * See who was removed, which only staff may know
+   */
+  async checkStageRemoved() {
+    const channel = this.channel()?.id;
+    if (!channel || !this.stage() || !isStageStaff(this.stage()!.me)) return;
+    try {
+      const removed = await removedFromStage(this.auth(), channel);
+      if (this.channel()?.id === channel) this.#setStageRemoved(removed);
+    } catch {
+      /* asked again soon */
+    }
+  }
+
+  /** That show is over, so they can join again */
+  forgetRemoved() {
+    this.#setRemovedStage();
   }
 
   disconnect() {
@@ -1050,6 +1100,11 @@ export function VoiceContext(props: { children: JSX.Element }) {
   );
 
   onMount(checkStages);
+
+  createEffect(() => {
+    const removed = voice.removedStage();
+    if (removed && !isLive(removed)) voice.forgetRemoved();
+  });
 
   createEffect(
     on(
