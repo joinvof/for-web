@@ -12,10 +12,12 @@ import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import MdArrowBack from "@material-design-icons/svg/filled/arrow_back.svg?component-solid";
 
 import { AgreeBox } from "../AgreeBox";
+import { EmailTypoPrompt } from "./EmailTypoPrompt";
 import { FlowTitle } from "./Flow";
 import { setFlowCheckEmail } from "./FlowCheck";
 import { Fields, Form, passwordsMatch } from "./Form";
 import { acceptedHeader } from "./accepted";
+import { likelyEmail } from "./emailTypo";
 
 const BackAction = styled("div", {
   base: {
@@ -82,6 +84,31 @@ export default function FlowCreate() {
   const [invite, setInvite] = createSignal(code ?? "");
   const isFamilyKid = () => invite().startsWith(FAMILY_KID_PREFIX);
 
+  let emailArea: HTMLDivElement | undefined;
+  const [typo, setTypo] = createSignal<{ typed: string; meant: string }>();
+  // The address they said is right, so we don't ask about it again
+  let keptEmail = "";
+
+  /**
+   * Ask about a likely typo in the email
+   * @param email Email as typed
+   * @returns Whether we're asking
+   */
+  function askAboutTypo(email: string) {
+    const meant = email === keptEmail ? undefined : likelyEmail(email);
+    if (!meant) setTypo(undefined);
+    else if (typo()?.typed !== email) setTypo({ typed: email, meant });
+    return !!meant;
+  }
+
+  /**
+   * The email field (an mdui element, which keeps its own value)
+   */
+  const emailField = () =>
+    emailArea!.querySelector<HTMLElement & { value: string }>(
+      "mdui-text-field",
+    )!;
+
   /**
    * Create an account
    * @param data Form Data
@@ -100,6 +127,11 @@ export default function FlowCreate() {
     }
 
     const email = data.get("email") as string;
+    if (askAboutTypo(email)) {
+      emailArea?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return false;
+    }
+
     const password = data.get("new-password") as string;
     const captcha = data.get("captcha") as string;
     const invite = data.get("invite") as string;
@@ -127,14 +159,37 @@ export default function FlowCreate() {
         <Trans>Join VOF</Trans>
       </FlowTitle>
       <Form onSubmit={create} captcha={config.features.captcha.key}>
-        <Fields
-          fields={[
-            // Stoat's privacy policy doesn't cover third party instances
-            isStoat ? { field: "email", hint: <EmailPrivacyHint /> } : "email",
-            "new-password",
-            "confirm-password",
-          ]}
-        />
+        <div
+          ref={emailArea}
+          onFocusOut={() => askAboutTypo(emailField().value)}
+          onInput={() => setTypo(undefined)}
+        >
+          <Fields
+            fields={[
+              // Stoat's privacy policy doesn't cover third party instances
+              isStoat
+                ? { field: "email", hint: <EmailPrivacyHint /> }
+                : "email",
+            ]}
+          />
+        </div>
+        <Show when={typo()} keyed>
+          {({ typed, meant }) => (
+            <EmailTypoPrompt
+              typed={typed}
+              meant={meant}
+              onUse={() => {
+                emailField().value = meant;
+                setTypo(undefined);
+              }}
+              onKeep={() => {
+                keptEmail = typed;
+                setTypo(undefined);
+              }}
+            />
+          )}
+        </Show>
+        <Fields fields={["new-password", "confirm-password"]} />
         <Show when={config.features.invite_only}>
           <div
             onInput={(event) =>
