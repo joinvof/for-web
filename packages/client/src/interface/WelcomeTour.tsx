@@ -238,7 +238,8 @@ const cards = (): Card[] => [
       <>
         <Box>
           <b>iPhone:</b> open in Safari, tap <b>Share</b>, then{" "}
-          <b>Add to Home Screen</b>.
+          <b>Add to Home Screen</b>. No Share button? Tap the <b>three lines</b>{" "}
+          left of the address first.
         </Box>
         <Box>
           <b>Android:</b> open in Chrome, tap <b>⋮</b>, then <b>Install app</b>{" "}
