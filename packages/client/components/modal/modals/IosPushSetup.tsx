@@ -78,13 +78,15 @@ export function IosPushSetupModal(
         <li>
           <Trans>
             Tap the <strong>Share</strong> button (a square with an arrow
-            pointing up). Don't see it? Tap the <strong>three dots</strong> next
-            to the address first.
+            pointing up). Don't see it? Tap the <strong>three lines</strong> to
+            the left of the address first, or the <strong>three dots</strong> on
+            older versions.
           </Trans>
         </li>
         <li>
           <Trans>
-            Scroll down and tap <strong>Add to Home Screen</strong>, then{" "}
+            Scroll down and tap <strong>Add to Home Screen</strong> (not in the
+            list? Tap <strong>View More</strong> first), then{" "}
             <strong>Add</strong>. If you see <strong>Open as Web App</strong>,
             leave it on.
           </Trans>
