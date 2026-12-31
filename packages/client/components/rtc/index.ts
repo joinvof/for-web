@@ -5,14 +5,19 @@ export { useVoice, VoiceContext } from "./state";
 export {
   type StageAction,
   type StagePeople,
+  canInvite,
   canStart,
   checkStages,
+  inviteBot,
+  inviteToStage,
   isLive,
   isStage,
   isStageStaff,
   isStarter,
   onStage,
   participantName,
+  showSince,
+  stageChannels,
 } from "./stage";
 
 export { InRoom } from "./components/InRoom";

@@ -1,10 +1,16 @@
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { useClient, useFriendRequests } from "@revolt/client";
 import { friendInvitesStatus } from "@revolt/common/lib/friendInvites";
 import { useModals } from "@revolt/modal";
 import { useSmartParams } from "@revolt/routing";
+import {
+  canInvite,
+  inviteToStage,
+  isLive,
+  stageChannels,
+} from "@revolt/rtc/stage";
 import { useState } from "@revolt/state";
-import { Slider, Symbol, Text } from "@revolt/ui";
+import { Slider, Symbol, Text, useSnackbar } from "@revolt/ui";
 import { useNavigate } from "@solidjs/router";
 import { type JSX, Match, Show, Switch } from "solid-js";
 import type { Channel, Message, ServerMember, User } from "stoat.js";
@@ -36,6 +42,8 @@ export function UserContextMenu(props: {
   const navigate = useNavigate();
   const { openModal, modals, showError } = useModals();
   const friendRequests = useFriendRequests();
+  const snackbar = useSnackbar();
+  const { t } = useLingui();
 
   // server context
   const params = useSmartParams();
@@ -370,6 +378,40 @@ export function UserContextMenu(props: {
   }
 
   /**
+   * VOF: the Live Stage show we can ask this member to join, if one is on
+   */
+  function stageToInviteTo() {
+    if (props.user.self || props.user.bot || !props.user.online) return;
+    return stageChannels()
+      .map((id) => client().channels.get(id))
+      .find(
+        (channel) =>
+          channel &&
+          channel.serverId === props.member?.server?.id &&
+          isLive(channel.id) &&
+          !channel.voiceParticipants.has(props.user.id) &&
+          canInvite(channel, client().user),
+      );
+  }
+
+  /**
+   * Send them a message, which also pops up if they have VOF open
+   */
+  async function invite() {
+    const name = props.member?.displayName ?? props.user.displayName;
+    try {
+      await inviteToStage(
+        client().authenticationHeader as [string, string],
+        stageToInviteTo()!.id,
+        props.user.id,
+      );
+      snackbar.show({ message: t`Invited ${name} to the Live Stage.` });
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  /**
    * Whether the user is a moderator who outranks this member
    */
   function canModerate() {
@@ -591,6 +633,20 @@ export function UserContextMenu(props: {
           onClick={mention}
         >
           <Trans>Mention</Trans>
+        </ContextMenuButton>
+      </Show>
+
+      {/* VOF: staff can ask someone to come to the show that is on */}
+      <Show when={stageToInviteTo()}>
+        <ContextMenuButton
+          symbol={
+            <IconSlot>
+              <Symbol size={16}>podcasts</Symbol>
+            </IconSlot>
+          }
+          onClick={invite}
+        >
+          <Trans>Invite to the Live Stage</Trans>
         </ContextMenuButton>
       </Show>
 
