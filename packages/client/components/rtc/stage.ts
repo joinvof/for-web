@@ -31,18 +31,35 @@ export type StageView = "people" | "chat";
 const [channels, setChannels] = createSignal<readonly string[]>([]);
 const [live, setLive] = createSignal<readonly string[]>([]);
 const [startRoles, setStartRoles] = createSignal<readonly string[]>([]);
+const [staffRoles, setStaffRoles] = createSignal<readonly string[]>([]);
+/** When each show that is on started */
+const [since, setSince] = createSignal<Readonly<Record<string, number>>>({});
+/** The bot that sends the invites, if they are set up */
+const [inviteBot, setInviteBot] = createSignal<string>();
 let checked = false;
 
 /** Whether a show is on, as of the last check */
 export const isLive = (channelId: string) => live().includes(channelId);
 
+/** All the stages we know of */
+export const stageChannels = channels;
+
+/** When the show that is on started, which tells it from the next one */
+export const showSince = (channelId: string) => since()[channelId];
+
+export { inviteBot };
+
+const holds = (roles: readonly string[], channel: Channel, me?: User) =>
+  !!me?.privileged ||
+  !!channel.server?.member?.roles.some((role) => roles.includes(role));
+
 /** Whether I may start and end shows here. The service has the final say. */
-export function canStart(channel: Channel, me?: User) {
-  return (
-    !!me?.privileged ||
-    !!channel.server?.member?.roles.some((role) => startRoles().includes(role))
-  );
-}
+export const canStart = (channel: Channel, me?: User) =>
+  holds(startRoles(), channel, me);
+
+/** Whether I may ask someone to come to the show. Only when that is set up. */
+export const canInvite = (channel: Channel, me?: User) =>
+  !!inviteBot() && holds(staffRoles(), channel, me);
 
 /** Whether a room is a stage. Without the service, no room is. */
 export const isStage = (channelId?: string) =>
@@ -84,11 +101,17 @@ export async function checkStages(again = false) {
       channels: string[];
       live?: string[];
       startRoles?: string[];
+      staffRoles?: string[];
+      since?: Record<string, number>;
+      bot?: string | null;
     }>("/status");
     batch(() => {
       if (!checked) setChannels(status.channels);
       setLive(status.live ?? []);
       setStartRoles(status.startRoles ?? []);
+      setStaffRoles(status.staffRoles ?? []);
+      setSince(status.since ?? {});
+      setInviteBot(status.bot ?? undefined);
     });
     checked = true;
   } catch {
@@ -113,6 +136,10 @@ export const runStage = (
   channel: string,
   user: string,
 ) => call(`/${action}`, auth, { channel, user });
+
+/** Staff: ask someone who is online to come to the show */
+export const inviteToStage = (auth: Auth, channel: string, user: string) =>
+  call("/invite", auth, { channel, user });
 
 /** Who was removed from this show. Only staff may ask. */
 export const removedFromStage = (auth: Auth, channel: string) =>

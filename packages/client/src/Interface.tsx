@@ -4,6 +4,7 @@ import {
   JSX,
   Match,
   onCleanup,
+  Show,
   Switch,
 } from "solid-js";
 
@@ -33,6 +34,7 @@ import { ModGuideHost } from "./interface/ModGuideButton";
 import { PhoneBar } from "./interface/navigation/PhoneBar";
 import { useRememberPlace } from "./interface/navigation/places";
 import { Sidebar } from "./interface/Sidebar";
+import { StageBar, StageInvite } from "./interface/StageLive";
 import { UpdateBar } from "./interface/UpdateBar";
 import { WelcomeTour } from "./interface/WelcomeTour";
 
@@ -112,6 +114,9 @@ const Interface = (props: { children: JSX.Element }) => {
       <AppRoot ref={rootRef} class="app_root">
         <Titlebar />
         <UpdateBar />
+        <Show when={isLoggedIn() && lifecycle.loadedOnce()}>
+          <StageBar />
+        </Show>
         <Switch fallback={<LoadingScreen />}>
           <Match when={!isLoggedIn()}>
             <Navigate href="/login" />
@@ -150,6 +155,7 @@ const Interface = (props: { children: JSX.Element }) => {
             </Layout>
             <PhoneBar />
             <FriendRequestAlert />
+            <StageInvite />
             <WelcomeTour />
             <AcceptTerms />
             <ModGuideHost />
