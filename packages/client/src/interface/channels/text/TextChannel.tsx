@@ -293,6 +293,7 @@ export function TextChannel(props: ChannelPageProps) {
       <Messages
         channel={props.channel}
         lastReadId={lastId}
+        onNothingNew={() => setLastId(undefined)}
         pendingMessages={(pendingProps) => (
           <DraftMessages
             channel={props.channel}

@@ -12,6 +12,7 @@ import {
   UserSystemMessage,
 } from "stoat.js";
 
+import { readOwnPost } from "@revolt/common/lib/newMessages";
 import { useNavigate, useSmartParams } from "@revolt/routing";
 import { useState } from "@revolt/state";
 
@@ -36,6 +37,10 @@ export function NotificationsWorker() {
    */
   function onMessage(message: Message) {
     const us = client().user!;
+
+    // VOF: a post of our own counts as read (once the client is done with it)
+    if (message.author?.self)
+      queueMicrotask(() => readOwnPost(message.channel, message.id));
 
     // Ignore if we are currently looking at the channel
     if (params().channelId === message.channelId && document.hasFocus()) return;
