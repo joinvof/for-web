@@ -86,7 +86,7 @@ export function LoadTheme() {
   // and used by Safari for its toolbars (theme variables only exist on body)
   createEffect(() => {
     document.documentElement.style.backgroundColor =
-      getCssProps()["--md-sys-color-surface-container-high"];
+      getCssProps()["--md-sys-color-surface-container-low"];
   });
 
   return <Masks />;
