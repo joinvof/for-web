@@ -13,6 +13,7 @@ import { Channel } from "stoat.js";
 
 import { useClient } from "@revolt/client";
 import { debounce } from "@revolt/common";
+import { BigFileRefusal, sendBigFile } from "@revolt/common/lib/bigFiles";
 import { createIsTimedOut } from "@revolt/common/lib/createIsTimedOut";
 import { useInstance } from "@revolt/instance";
 import { createKeybind, Keybind, KeybindAction } from "@revolt/keybinds";
@@ -30,6 +31,8 @@ import {
 } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { useSearchSpace } from "@revolt/ui/components/utils/autoComplete";
+
+import { BigUploads } from "./BigUploads";
 
 interface Props {
   /**
@@ -241,28 +244,73 @@ export function MessageComposition(props: Props) {
       }
     }
 
-    if (rejectedFiles.length > 0) {
-      const maxSizeFormatted = humanFileSize(maxSize);
-      let error;
-      if (rejectedFiles.length === 1) {
-        const file = rejectedFiles[0];
-        const fileSize = humanFileSize(file.size);
-        error = new Error(
-          t`The file "${file.name}" (${fileSize}) exceeds the maximum size limit of ${maxSizeFormatted}.`,
-        );
-        error.name = "File too large";
-      } else {
-        error = new Error(
-          t`${rejectedFiles.length} files exceed the maximum size limit of ${maxSizeFormatted} and were not uploaded.`,
-        );
-        error.name = "Files too large";
-      }
-      showError(error);
-    }
+    if (rejectedFiles.length > 0) sendBigFiles(rejectedFiles, maxSize);
 
     for (const file of validFiles) {
       state.draft.addFile(props.channel.id, file);
     }
+  }
+
+  /**
+   * VOF: files over the limit are sent on their own, if this room takes them
+   */
+  async function sendBigFiles(files: File[], maxSize: number) {
+    const channel = props.channel;
+    const tooLarge: File[] = [];
+
+    for (const file of files) {
+      try {
+        const done = await sendBigFile(
+          client()!.authenticationHeader as [string, string],
+          channel.id,
+          file,
+        );
+        if (!done) continue;
+        const name = file.name.replace(/[\\[\]*_~`<>|$:@#]/g, "\\$&");
+        const size = humanFileSize(file.size);
+        const until = new Date(done.until).toLocaleDateString(undefined, {
+          month: "long",
+          day: "numeric",
+        });
+        // <> keeps the server from making a preview card of the link
+        await channel.sendMessage(
+          `📦 [${name}](<${done.link}>)\n` + t`${size}, kept until ${until}`,
+        );
+      } catch (err) {
+        if (err instanceof BigFileRefusal && err.reason === "no_room") {
+          tooLarge.push(file);
+          continue;
+        }
+        const error = new Error(
+          err instanceof BigFileRefusal
+            ? err.message
+            : t`"${file.name}" wasn't sent. Check your connection and try again.`,
+        );
+        error.name = t`File not sent`;
+        showError(error);
+      }
+    }
+
+    if (tooLarge.length) showTooLarge(tooLarge, maxSize);
+  }
+
+  function showTooLarge(rejectedFiles: File[], maxSize: number) {
+    const maxSizeFormatted = humanFileSize(maxSize);
+    let error;
+    if (rejectedFiles.length === 1) {
+      const file = rejectedFiles[0];
+      const fileSize = humanFileSize(file.size);
+      error = new Error(
+        t`The file "${file.name}" (${fileSize}) exceeds the maximum size limit of ${maxSizeFormatted}.`,
+      );
+      error.name = "File too large";
+    } else {
+      error = new Error(
+        t`${rejectedFiles.length} files exceed the maximum size limit of ${maxSizeFormatted} and were not uploaded.`,
+      );
+      error.name = "Files too large";
+    }
+    showError(error);
   }
 
   /**
@@ -329,6 +377,7 @@ export function MessageComposition(props: Props) {
           onPressed={() => state.draft.popFromDraft(props.channel.id)}
         />
       </Show>
+      <BigUploads channelId={props.channel.id} />
       <FileCarousel
         files={draft().files ?? []}
         getFile={state.draft.getFile}

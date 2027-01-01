@@ -6,6 +6,7 @@ import { cva } from "styled-system/css";
 
 import { MessageContextMenu, useMessage } from "@revolt/app";
 import { useClient } from "@revolt/client";
+import { bigFileFrom, downloadBigFile } from "@revolt/common/lib/bigFiles";
 import { getChannelIcon } from "@revolt/common/lib/channels";
 import { openGetHelp } from "@revolt/common/lib/help";
 import { shouldOpenReader } from "@revolt/common/lib/reader";
@@ -255,7 +256,29 @@ export function RenderAnchor(
 
     // All other links
     const state = useState();
-    const { openModal } = useModals();
+    const { openModal, showError } = useModals();
+
+    // VOF: big files download from here, as only the app can say who's asking
+    const bigFile = bigFileFrom(url);
+    if (bigFile) {
+      const client = useClient();
+      return (
+        <LinkComponent
+          {...remoteProps}
+          class={link()}
+          disabled={localProps.disabled}
+          href={localProps.href}
+          title={localProps.title}
+          onClick={(event) => {
+            event.preventDefault();
+            downloadBigFile(
+              client().authenticationHeader as [string, string],
+              bigFile,
+            ).catch(showError);
+          }}
+        />
+      );
+    }
 
     // VOF: article links from bots and link cards open the instant read popup
     const { message } = useMessage();
