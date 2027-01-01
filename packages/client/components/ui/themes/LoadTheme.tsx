@@ -82,5 +82,12 @@ export function LoadTheme() {
       (meta as HTMLMetaElement).content = color;
   });
 
+  // VOF: page colour behind the app, seen in the safe areas at the screen edges
+  // and used by Safari for its toolbars (theme variables only exist on body)
+  createEffect(() => {
+    document.documentElement.style.backgroundColor =
+      getCssProps()["--md-sys-color-surface-container-low"];
+  });
+
   return <Masks />;
 }
