@@ -22,6 +22,7 @@ import { styled } from "styled-system/jsx";
 
 import { useClient, useClientLifecycle } from "@revolt/client";
 import { State } from "@revolt/client/Controller";
+import { firstNew } from "@revolt/common/lib/newMessages";
 import { useTime } from "@revolt/i18n";
 import { useState } from "@revolt/state";
 import {
@@ -76,6 +77,11 @@ interface Props {
    * Last read message id
    */
   lastReadId: Accessor<string | undefined>;
+
+  /**
+   * VOF: everything after the last read message is the member's own
+   */
+  onNothingNew?: () => void;
 
   /**
    * Clear the highlighted message
@@ -844,13 +850,25 @@ export function Messages(props: Props) {
     ),
   );
 
+  // VOF: where the new messages start; the member's own never count as new
+  const newFrom = createMemo(() => {
+    const loaded = messages();
+    // the list can still hold the previous room
+    if (loaded[0]?.channelId !== props.channel.id) return undefined;
+    return firstNew(loaded, props.lastReadId(), client().user?.id);
+  });
+
+  createEffect(() => {
+    if (newFrom() === null && atEnd()) props.onNothingNew?.();
+  });
+
   // We need to cache created objects to prevent needless re-rendering
   const objectCache = new Map();
 
   // Determine which messages have a tail and add message dividers
   const messagesWithTail = createMemo<ListEntry[]>(() => {
     const messagesWithTail: ListEntry[] = [];
-    const lastReadId = props.lastReadId() ?? "0";
+    const newFromId = newFrom() ?? "0";
 
     let blockedMessages = 0;
     let insertedUnreadDivider = false;
@@ -908,7 +926,7 @@ export function Messages(props: Props) {
           message.replyIds?.length ||
           // next message in history has already been read
           // so there will be a message divider present
-          (next.id.localeCompare(lastReadId) === -1 && !insertedUnreadDivider)
+          (next.id.localeCompare(newFromId) === -1 && !insertedUnreadDivider)
         ) {
           tail = false;
         }
@@ -919,7 +937,7 @@ export function Messages(props: Props) {
       // Try to add the unread divider
       if (
         !insertedUnreadDivider &&
-        message.id.localeCompare(lastReadId) === -1
+        message.id.localeCompare(newFromId) === -1
       ) {
         insertedUnreadDivider = true;
 

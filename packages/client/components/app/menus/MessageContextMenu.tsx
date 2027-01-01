@@ -3,6 +3,7 @@ import { Accessor, For, Match, Show, Switch } from "solid-js";
 import { File, ImageEmbed, Message, VideoEmbed, WebsiteEmbed } from "stoat.js";
 
 import { useClient, useUser } from "@revolt/client";
+import { idBefore } from "@revolt/common/lib/newMessages";
 import { useInstance } from "@revolt/instance";
 import { CustomEmoji, UnicodeEmoji } from "@revolt/markdown/emoji";
 import { useModals } from "@revolt/modal";
@@ -63,7 +64,8 @@ export function MessageContextMenu(props: {
    * Mark message as unread
    */
   function markAsUnread() {
-    props.message!.ack(true, false, true);
+    // VOF: the read mark goes in front of the message, so it counts as new
+    props.message!.channel?.ack(idBefore(props.message!.id), true, false, true);
   }
 
   /**
