@@ -20,12 +20,19 @@ import { useDevice } from "@revolt/common";
 import { markHeartSeen, unseenHearts } from "@revolt/common/lib/hearts";
 import { isHelpDesk } from "@revolt/common/lib/help";
 import {
+  isPrayerRoom,
+  onlyWallNews,
+  prayerOverview,
+  prayerTab,
+  setPrayerTab,
+} from "@revolt/common/lib/prayer";
+import {
   addUnseenMentions,
   markMentionSeen,
   unseenMentions,
 } from "@revolt/common/lib/unseenMentions";
 import { Keybind, KeybindAction, createKeybind } from "@revolt/keybinds";
-import { useNavigate, useSmartParams } from "@revolt/routing";
+import { useLocation, useNavigate, useSmartParams } from "@revolt/routing";
 import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
 import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
@@ -41,6 +48,7 @@ import { VoiceChannelCallCardMount } from "@revolt/ui/components/features/voice/
 
 import { HeaderIcon } from "../../common/CommonHeader";
 import { HelpDesk } from "../../help/HelpDesk";
+import { PrayerTabs, PrayerWall } from "../../prayer/PrayerWall";
 import { ChannelHeader } from "../ChannelHeader";
 import { ChannelPageProps } from "../ChannelPage";
 
@@ -134,6 +142,54 @@ export function TextChannel(props: ChannelPageProps) {
   // VOF: the All tab is only for servers
   const allActive = () => allOpen() && !!props.channel.server;
 
+  // VOF: the Prayer Requests room opens on its wall, unless the member came for
+  // a message. A link to a request (?prayer=12) always opens the wall.
+  const location = useLocation();
+  const wallShown = () =>
+    isPrayerRoom(props.channel.id) && prayerTab() === "wall" && !allActive();
+  createEffect(
+    on(
+      () => [props.channel.id, params().messageId, location.query.prayer],
+      ([, messageId, prayer], before) => {
+        if (prayer) setAllOpen(false);
+        if (prayer || !before || before[0] !== props.channel.id)
+          setPrayerTab(messageId && !prayer ? "chat" : "wall");
+        else if (messageId) setPrayerTab("chat");
+      },
+    ),
+  );
+
+  // VOF: the bot's lines about new requests are no news to someone on the wall.
+  // If members wrote something too, the Chat tab gets a dot instead.
+  const [chatNews, setChatNews] = createSignal(false);
+  createEffect(
+    on(
+      () => wallShown() && props.channel.unread && props.channel.lastMessageId,
+      async (newest) => {
+        setChatNews(false);
+        if (!newest) return;
+        const { channel } = props;
+        const after = client().channelUnreads.get(channel.id)?.lastMessageId;
+        let seen = false;
+        if (after && !channel.mentions?.size) {
+          const unread = await channel
+            .fetchMessages({ after, sort: "Oldest", limit: 100 })
+            .catch(() => []);
+          seen =
+            unread.length < 100 &&
+            onlyWallNews(
+              unread.map((message) => message.authorId),
+              prayerOverview()?.bot,
+            );
+        }
+        // something else may have come in, or they moved on
+        if (!wallShown() || channel.lastMessageId !== newest) return;
+        if (seen && document.hasFocus()) void channel.ack();
+        else setChatNews(!seen);
+      },
+    ),
+  );
+
   // VOF: next to an enlarged Live Stage video, the messages move there
   const voice = useVoice();
   const onStagePage = () =>
@@ -143,6 +199,7 @@ export function TextChannel(props: ChannelPageProps) {
   // (nor behind the All tab, where an @ would be gone before anyone saw it)
   const chatCovered = () =>
     allActive() ||
+    wallShown() ||
     (onStagePage() && voice.enlarged && !stageChat()) ||
     (layout() === "phone" && sidebarShown());
 
@@ -348,18 +405,27 @@ export function TextChannel(props: ChannelPageProps) {
             fallback={<AllFeed server={props.channel.server!} />}
           >
             <VideoRoom channel={props.channel} />
+            <Show when={isPrayerRoom(props.channel.id)}>
+              <PrayerTabs
+                tab={prayerTab()}
+                unread={chatNews()}
+                onPick={setPrayerTab}
+              />
+            </Show>
             <Show
               when={canConnect()}
               fallback={
-                <BelowFloatingHeader>
-                  <div>
-                    <NewMessages
-                      lastId={lastId}
-                      jumpBack={() => navigate(lastId()!)}
-                      dismiss={() => setLastId()}
-                    />
-                  </div>
-                </BelowFloatingHeader>
+                <Show when={!wallShown()}>
+                  <BelowFloatingHeader>
+                    <div>
+                      <NewMessages
+                        lastId={lastId}
+                        jumpBack={() => navigate(lastId()!)}
+                        dismiss={() => setLastId()}
+                      />
+                    </div>
+                  </BelowFloatingHeader>
+                </Show>
               }
             >
               <VoiceChannelCallCardMount channel={props.channel} />
@@ -368,9 +434,14 @@ export function TextChannel(props: ChannelPageProps) {
             <Show
               when={stageChat()}
               fallback={
-                <Show when={isHelpDesk(props.channel.id)} fallback={<Chat />}>
-                  <HelpDesk channel={props.channel} />
-                </Show>
+                <Switch fallback={<Chat />}>
+                  <Match when={isHelpDesk(props.channel.id)}>
+                    <HelpDesk channel={props.channel} />
+                  </Match>
+                  <Match when={wallShown()}>
+                    <PrayerWall channel={props.channel} />
+                  </Match>
+                </Switch>
               }
             >
               {(slot) => (

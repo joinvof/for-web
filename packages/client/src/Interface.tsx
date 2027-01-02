@@ -33,6 +33,7 @@ import { GetHelpHost } from "./interface/help/GetHelp";
 import { ModGuideHost } from "./interface/ModGuideButton";
 import { PhoneBar } from "./interface/navigation/PhoneBar";
 import { useRememberPlace } from "./interface/navigation/places";
+import { PrayerHost } from "./interface/prayer/PrayerHost";
 import { Sidebar } from "./interface/Sidebar";
 import { StageBar, StageInvite } from "./interface/StageLive";
 import { UpdateBar } from "./interface/UpdateBar";
@@ -160,6 +161,7 @@ const Interface = (props: { children: JSX.Element }) => {
             <AcceptTerms />
             <ModGuideHost />
             <GetHelpHost />
+            <PrayerHost />
             <HeartsHost />
           </Match>
         </Switch>

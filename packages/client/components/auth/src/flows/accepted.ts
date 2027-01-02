@@ -3,7 +3,7 @@
  * that they match the pages.
  */
 export const TERMS_DATE = "2026-12-22";
-export const PRIVACY_DATE = "2026-12-29";
+export const PRIVACY_DATE = "2027-01-01";
 
 /**
  * Header that tells VOF Guard what was ticked, so it can keep a record. The

@@ -52,6 +52,23 @@ const internalLink = cva({
   },
 });
 
+/** VOF: "Open and pray" in the bot's messages, a button big enough to tap */
+const prayerLink = cva({
+  base: {
+    display: "inline-block",
+    marginTop: "6px",
+    padding: "9px 18px",
+    borderRadius: "20px",
+    fontWeight: 650,
+    cursor: "pointer",
+    textDecoration: "none !important",
+    color: "var(--md-sys-color-on-primary) !important",
+    background: "var(--md-sys-color-primary)",
+  },
+});
+
+const PRAYER_PATH = /^\/pray\/\d+$/;
+
 function inAppScope(link: URL, root: string): boolean {
   return (
     [
@@ -63,7 +80,7 @@ function inAppScope(link: URL, root: string): boolean {
       "https://revolt.chat",
       "https://app.revolt.chat",
     ].includes(link.origin) &&
-    /\/(i|app|home|pwa|dev|invite|bot|friends|get-help|server|channel)\/?/.test(
+    /\/(i|app|home|pwa|dev|invite|bot|friends|get-help|pray|server|channel)\/?/.test(
       link.pathname,
     )
   );
@@ -234,7 +251,13 @@ export function RenderAnchor(
         return (
           <LinkComponent
             {...remoteProps}
-            class={link()}
+            class={
+              // only the bot's: in a sentence it would be in the way
+              PRAYER_PATH.test(url.pathname) &&
+              useMessage().message?.author?.bot
+                ? prayerLink()
+                : link()
+            }
             disabled={localProps.disabled}
             href={internalUrl()}
             title={localProps.title ?? localProps.href}
