@@ -52,6 +52,7 @@ import { MessagesPage } from "./interface/Messages";
 import { NotFoundPage } from "./interface/NotFound";
 import { ServerHome } from "./interface/ServerHome";
 import { ChannelPage } from "./interface/channels/ChannelPage";
+import { PrayerRedirect } from "./interface/prayer/PrayerHost";
 import "./serviceWorkerInterface";
 
 attachDevtoolsOverlay();
@@ -174,6 +175,7 @@ const routes = () => (
       <Route path="/discover/*" component={Discover} />
       <Route path="/settings" component={SettingsRedirect} />
       <Route path="/get-help" component={GetHelpRedirect} />
+      <Route path="/pray/:id" component={PrayerRedirect} />
       <Route path="/invite/:code" component={InviteRedirect} />
       <Route path="/bot/:code" component={BotRedirect} />
       <Route path="/friends" component={Friends} />
